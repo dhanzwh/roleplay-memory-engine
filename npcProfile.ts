@@ -29,7 +29,7 @@ export class NpcProfileRegistry {
     for (const [label,values] of sections) if(values.length) lines.push(`${label}: ${values.join('; ')}`);
     lines.push(`PROVENANCE: ${p.source}; refs=${p.sourceRefs.join(', ') || 'not supplied'}; confidence=${p.confidence}`);
     lines.push('INTERPRETATION: Treat these as stable tendencies, not deterministic scripts. Let the NPC reason independently; current events, mood, uncertainty, and relationship history may change the response. Do not flatten this character into a generic agreeable assistant.');
-    return lines.join('\\n');
+    return lines.join('\n');
   }
   toJSON(): NpcProfileSnapshot { return { version:1, profiles:this.list() }; }
   static fromJSON(snapshot: NpcProfileSnapshot): NpcProfileRegistry { if(snapshot.version!==1) throw new Error(`Unsupported NPC profile snapshot version: ${snapshot.version}`); const r=new NpcProfileRegistry(); for(const p of snapshot.profiles) r.upsert(p); return r; }
