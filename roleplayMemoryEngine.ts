@@ -318,6 +318,8 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   reviewWorldFact(factId:string,status:WorldReviewStatus,eventId:string,source:string,timestamp?:number) { return this.worldState.reviewFact(factId,status,eventId,source,timestamp); }
   registerNpcEvolution(input: Omit<NpcProfileEvolution,'reviewStatus'|'recordedAt'> & {reviewStatus?:NpcProfileReviewStatus;recordedAt?:number}) { return this.npcProfiles.proposeEvolution(input); }
   reviewNpcEvolution(id:string,status:NpcProfileReviewStatus) { return this.npcProfiles.reviewEvolution(id,status); }
+  recordKnowledgeWitness(eventId:string,characterId:string,factIds:string[] = []) { return this.knowledge.recordWitness(eventId,characterId,factIds); }
+  recordKnowledgeTelling(fromCharacterId:string,toCharacterId:string,eventId:string,factIds:string[] = [],evidence?:string,viaEventId?:string) { return this.knowledge.recordTelling(fromCharacterId,toCharacterId,eventId,factIds,evidence,viaEventId); }
   recordKnowledgeReport(input: Parameters<RoleplayKnowledgeGraph['recordReport']>[0]) { return this.knowledge.recordReport(input); }
   recordKnowledgeRumor(input: Parameters<RoleplayKnowledgeGraph['recordRumor']>[0]) { return this.knowledge.recordRumor(input); }
   recordKnowledgeInference(input: Parameters<RoleplayKnowledgeGraph['recordInference']>[0]) { return this.knowledge.recordInference(input); }
