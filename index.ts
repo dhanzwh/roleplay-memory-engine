@@ -54,3 +54,8 @@ export type {
 
 export { normalizeStructuredMemorySummary, parseStructuredMemorySummary, renderStructuredMemorySummaryMarkdown, groupMemoryRecordsByKind } from './memorySummary';
 export type { MemorySummaryCategory, MemorySummaryItem, MemorySummarySection, StructuredMemorySummary } from './memorySummary';
+
+export { NpcProfileRegistry } from './npcProfile';
+export type { NpcIdentityProfile, NpcProfileReviewStatus, NpcProfileSnapshot } from './npcProfile';
+export { SocialRelationshipGraph, classifyAddressTerm } from './socialRelations';
+export type { SocialEdge, SocialGraphSnapshot, SocialRelation, AddressUse, AddressCategory } from './socialRelations';
