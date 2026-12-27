@@ -113,6 +113,12 @@ test('historical knowledge retrieval blocks future and undated private grants wi
   assert.equal(graph.canAccessChunk('npc:historian',{knowledge:{visibility:'public',eventId:'event:future-announcement'}},ts('2026-12-31')),false);
   assert.equal(graph.canAccessChunk('npc:historian',{knowledge:{visibility:'public'}},ts('2026-12-31')),true);
 
+  graph.grant({characterId:'npc:historian',knowledgeId:'legacy:undated-witnessed',basis:'witnessed',evidence:'Legacy grant without a timed event.'});
+  assert.equal(graph.knows('npc:historian','legacy:undated-witnessed'),true);
+  assert.equal(graph.knows('npc:historian','legacy:undated-witnessed',ts('2026-12-31')),false);
+  graph.grant({characterId:'npc:historian',knowledgeId:'manual:timeless-profile',basis:'manual',evidence:'Explicit timeless canon.'});
+  assert.equal(graph.knows('npc:historian','manual:timeless-profile',ts('2026-12-31')),true);
+
   const legacyPrivateChunk={knowledge:{visibility:'private',knownBy:['npc:historian']}};
   assert.equal(graph.canAccessChunk('npc:historian',legacyPrivateChunk),true);
   assert.equal(graph.canAccessChunk('npc:historian',legacyPrivateChunk,ts('2026-12-31')),false);
