@@ -1,0 +1,132 @@
+# Changelog
+
+## v3.1 — Narrative Continuity Engine
+
+- Added `narrativeContinuity.ts` for scene state, character presence/activity, pending intentions, explicit departures/arrivals, event persistence, and rewind/replay.
+- Added conservative roleplay turn hints while retaining the original input and action/dialogue/narration segmentation.
+- Added `familyRelationships.ts` with directed biological/adoptive parent, spouse, and derived parent-in-law relations.
+- Added explicit family canon: Bapak and Ibu are Dhanu's biological parents; Hermawan and Citra are Nadia's parents and Dhanu's parents-in-law.
+- Added prompt-ready family canon rendering to guard against incorrectly calling Dhanu `menantu` when referring to Bapak or Ibu.
+- Added regression tests for intention-vs-completion, departure-vs-arrival, scene rewind, persistence, and biological-parent/in-law distinction.
+- Original lorebook remains outside the package and unchanged.
+
+## v3.2 — Temporal Intelligence + World State
+
+- Added `temporalWorldState.ts` with valid-time and recorded-time tracking, provenance, confidence, planned/active/superseded/cancelled/disputed states, historical queries, event audit records, JSON persistence, and rollback/replay.
+- Added explicit plan activation so future intentions do not mutate current world truth until the host application confirms completion.
+- Added atomic fact supersession so a new job, residence, ownership, or other single-valued state can replace an old fact while preserving the old valid-time interval.
+- Added disputed-fact handling so conflicting claims remain auditable without silently becoming confirmed current truth.
+- Added `temporalWorldState.test.ts` for planned-versus-current state, activation, historical lookup, supersession, persistence, rollback, and dispute handling.
+- Added v3.2 integration and limitation documentation to the README.
+- Kept all existing v3.1 modules unchanged; the new engine is a separate module and does not modify the immutable source lorebook.
+- Applied explanatory line comments to every executable line in the newly added TypeScript module and test file.
+
+## v3.3 — Character Mind & Social Relationship Semantics
+
+- Added `characterMind.ts` for character-specific memories, beliefs, suspicions, goals, intentions, emotions, and opinions.
+- Mind records carry provenance, confidence, story-time validity, status, and rewindable source-event IDs.
+- Character mind queries require an explicit character ID and never return another character's private mental records.
+- Beliefs and suspicions are rendered as subjective, not as objective world truth.
+- Added `socialRelations.ts` to separate explicit kinship/social relations from forms of address.
+- Indonesian address terms such as `Mas`, `Mbak`, `Kak`, `Bang`, `Om`, and `Tante` are stored as address usage only and never create biological or adoptive kinship edges.
+- Added explicit Dhanu/Satria/Siska canon: Satria is Dhanu's friend, CLO, trusted aide/right-hand man, and Siska's older brother; Siska is Dhanu's college friend; Satria is not Dhanu's biological brother; Dhanu addresses him as `Mas Satria`.
+- Added `characterMindSocial.test.ts` for privacy, subjective-belief semantics, address/kinship separation, persistence, and rewind behavior.
+
+## v3.4 — Advanced Entity Resolution + Speaker-Specific Addressing
+
+- Added `entityResolution.ts` with canonical identity registration, explicit alias handling, honorific-aware exact matching, type constraints, confidence tracking, ambiguity reporting, and JSON persistence.
+- Added `SpeakerAddressBook` so address terms are scoped to an ordered speaker-target pair rather than becoming global aliases of a person.
+- Added per-speaker preferred, allowed, forbidden, and unlisted address assessments with explicit correction suggestions.
+- Added separate prompt rendering for one speaker or multiple possible speakers, preventing an NPC from inheriting another NPC's forms of address.
+- Seeded Dhanu-to-Hermawan addressing as `Papah Hermawan` (preferred) and `Papah` (allowed); seeded Satria-to-Hermawan addressing as `Pak Hermawan` (preferred) with `Papah` and `Papah Hermawan` explicitly forbidden.
+- Added the explicit `REPORTS_TO` relationship from Satria to Hermawan because the user identified Hermawan as Satria's boss.
+- Preserved the v3.3 `Mas Satria` identity resolution while keeping `Mas` as address language rather than kinship evidence.
+- Added regression coverage for address isolation, identity ambiguity, shared-address ambiguity, professional versus familial address, prompt rendering, and persistence.
+- Added explanatory comments to every executable line in the new TypeScript module and test file.
+- Kept the original lorebook and all prior modules unchanged.
+
+
+## v3.4.1 — Corrected Hermawan speaker-specific family addresses
+
+- Updated Dhanu's Hermawan rule: `Papah Hermawan` remains preferred and `Papah` remains allowed.
+- Added Nadia-to-Hermawan `Papah` as Nadia's daughter-to-father address.
+- Added Mami Citra-to-Hermawan `Papah` as affectionate spouse/family language for Nadia's father figure; it does not assert that Hermawan is Citra's father.
+- Kept Satria-to-Hermawan `Pak Hermawan` preferred and `Papah` variants forbidden.
+- Added explicit Hermawan/Nadia and Citra/Nadia parent edges, Citra/Hermawan spouse edges, and Dhanu/Nadia spouse edges to the social canon.
+- Added regression coverage for Nadia and Citra target resolution, prompt rendering, and the distinction between Citra's spouse relationship and her address vocabulary.
+
+## v3.5 — Contradiction Detection & Fact Reconciliation
+
+- Added `factReconciliation.ts` with provenance-backed claims, scoped assertions, predicate cardinality, valid-time overlap checks, open conflict records, explicit claim selection, false-positive dismissal, query filtering, prompt rendering, and JSON persistence.
+- Added conservative built-in single-valued predicate rules while requiring callers to declare unknown predicate cardinality before automatic conflict detection.
+- Kept world facts, character beliefs, rumors, and plans in separate scopes so subjective knowledge does not overwrite objective state.
+- Withheld claims participating in unresolved contradictions from ordinary prompt retrieval and emitted explicit warnings instead of silently selecting a value.
+- Preserved rejected and superseded claims for audit rather than deleting source history.
+- Added `factReconciliation.test.ts` for contradiction detection, temporal non-overlap, multi-valued relations, scope isolation, explicit resolution, false-positive dismissal, and persistence.
+- Added explanatory comments to every executable line in the new module, new test file, and v3.4 relationship patch.
+- Kept the original lorebook immutable and outside the package.
+
+
+## v3.6 — Advanced Retrieval & Learning-to-Rank
+
+- Added `learningToRank.ts` with a normalized ranking feature schema, readable heuristic weights, dependency-free LambdaMART training, inference, JSON model validation/serialization, and nDCG@5/nDCG@10/MRR evaluation.
+- Added a second-stage reranker after BM25F, graph/entity expansion, roleplay facet searches, and RRF. The default heuristic mode works without labels; the LambdaMART mode requires a real trained model supplied by the app.
+- Added ranking signals for RRF agreement, lexical/semantic evidence, entity/graph mentions, current scene place, temporal proximity, recency, future-event penalties, roleplay-facet agreement, phrase matching, freshness, and a mild chunk-kind prior.
+- Preserved the hard knowledge permission gate before candidate retrieval and feature extraction. Ranking scores never grant access to private lore or character knowledge.
+- Added `captureRankingDiagnostics` to `planContext()` so the app can obtain permission-filtered chunk IDs and feature vectors for human relevance labelling without duplicating private memory text.
+- Added `createLTRTrainingRows()`; unlabelled candidates are skipped rather than silently labelled irrelevant, preventing accidental feedback-loop training.
+- Added `learningToRank.test.ts` for synthetic LambdaMART training/inference, model JSON round-trip, context-planner diagnostics, and strict permission isolation.
+- Documented AI-agent-oriented integration steps, offline feedback collection, query-level train/validation splits, model loading, and the distinction between the ready heuristic baseline and a genuinely trained LambdaMART model.
+- Kept the original lorebook read-only and outside the package; real-corpus evaluation was not run because the source lorebook was not included in the uploaded v3.5 archive.
+
+
+## v3.7 — Roleplay Memory Intelligence Engine
+
+- Added `memoryIntelligence.ts` with exact-source memory records, roleplay-turn awareness frames, conservative bilingual memory-kind cues, deterministic importance scoring, lossless exact-duplicate grouping, review-only near-duplicate suggestions, exact-text prompt rendering, and non-cryptographic change fingerprints.
+- Added `incrementalMemoryIndex.ts` to synchronize memory records by stable source/revision fingerprints, incrementally update the existing `LorebookSearch`, remove stale records per source, enforce review lifecycle and strict per-character access, and persist/verify derived index manifests and snapshots.
+- Added `roleplayMemoryEngine.ts` as the host-app facade for ingesting user/assistant turns, importing immutable lorebook chunks, reviewing records, analyzing turns, consolidating, searching, building standalone context, and serializing campaign memory state.
+- Integrated the accepted-memory lifecycle filter into `contextPlanner.ts` so a shared-index plan excludes candidate, disputed, rejected, and archived memory records from ordinary roleplay prompts; the pre-existing knowledge authorization gate remains authoritative.
+- Preserved the distinction between importance, confidence, review status, temporal validity, and access permission. Ranking or importance never grants truth or NPC access.
+- Preserved the distinction between speaker, addressee, scene presence, actual audience, entity mention, and explicit recognition. The engine reports missing or ambiguous metadata rather than guessing.
+- Kept exact duplicates lossless: all source records remain in the ledger, and non-identical near duplicates are only review suggestions.
+- Added incremental source updates so one changed message does not require rebuilding the full lorebook index. The original lorebook remains read-only and outside the package.
+- Added `roleplayMemoryEngine.test.ts` covering realistic action/dialogue ingestion, exact source preservation, audience/recognition boundaries, entity alias ambiguity, importance scoring, lossless consolidation, strict access, lifecycle filtering, incremental synchronization, shared `planContext()` integration, lorebook import, and persistence.
+- Added `AGENT_INTEGRATION_V3.7.md` and `MEMORY_ENGINE_DESIGN_V3.7.md` for coding-agent integration, architecture, privacy constraints, performance profile, and inference limitations.
+- Added explanatory comments to every executable line in all newly added/modified TypeScript modules and the new test file.
+- Verified strict TypeScript compilation and nine non-real-corpus regression test programs. The real-corpus integration test was not run because the original lorebook was not included in the uploaded v3.6 archive.
+
+## v3.8 — Episodic Memory & Geographic Identity
+
+- Added `episodicMemory.ts` to store one stable event record per visit, journey, celebration, milestone, or other occurrence, separate from the canonical location identity.
+- Added a conservative local candidate extractor that can split honeymoon and birthday cues into distinct candidate event IDs while preserving exact evidence text. Candidates remain unapproved and unknown until reviewed.
+- Added `episodeId` to source memory records, exact duplicate identity keys, and incremental-index fingerprints so memories attached to separate visits are never consolidated together.
+- Added `geographicIdentity.ts` and an offline ISO country/territory seed list with canonical ISO alpha-2 IDs, exact country names, formal names, and a small reviewed demonym set.
+- Added exact location hierarchy and descendant expansion so queries for a region can retrieve events attached to its registered child locations.
+- Added country and location filters to episodic retrieval, plus post-retrieval country filtering on ordinary BM25 memory hits.
+- Added compact country-lock rendering and generated-output validation so a Sweden-only context rejects Switzerland / Swiss substitutions unless the user explicitly permits both countries.
+- Added location-to-country inference only when the host supplies an exact registered location ID.
+- Expanded campaign snapshots to version 2 and retained compatibility with v3.7 version-1 snapshots.
+- Added agent integration and architecture documentation, including BM25 failure-mode analysis and host-app validation requirements.
+
+## v3.9 — Character Voice & Narrative Recall
+
+- Added `characterVoice.ts` for character-specific language fluency, permitted code-switching, prohibited languages, scene-sensitive register, and pair-specific pronouns/address forms.
+- Seeded the explicitly supplied Satria rules (`saya/Pak Dhanu` for professional scenes; `saya/kamu` or `Dhan` for daily scenes; no `gue/lu`) and Pak Ujang rules (Indonesian/Sundanese allowed; Javanese prohibited).
+- Added output checks for configured forbidden forms, common Javanese markers, unsupported language requests, and missing voice profiles.
+- Added `narrativeCausality.ts` for directed event-to-event links with candidate, accepted, disputed, rejected, and retracted lifecycle states.
+- Added reviewer-gated causal confirmation, bounded recall, per-NPC event access filtering, and rollback of links touching rewound episodes.
+- Integrated voice directives, voice validation, causal-link APIs, and opt-in causal recall into `RoleplayMemoryEngine`.
+- Advanced campaign snapshot schema to version 3 with migration support for v3.8 and v3.7 saves.
+
+
+## v4.0 — Indonesian Multilingual ColBERT Semantic Retrieval
+
+- Added an optional Jina-ColBERT-v2 semantic retrieval lane with an Android ONNX Runtime bridge and a third-party dynamic-weight INT8 derivative.
+- Added exact model and tokenizer artifact hashes, a checksum-verifying downloader, and CC BY-NC 4.0 personal non-commercial attribution notes.
+- Added a Jina-specific tokenizer contract pinned to upstream `artifact.metadata`: `[QueryMarker]`, `[DocumentMarker]`, fixed 32-position `[MASK]` query expansion with mask-token attention, 300-token reference document length, punctuation-aware document scoring, and 128-dimensional output.
+- Kept a deliberate 256-token document limit for the Android memory profile, separate from Jina's 300-token reference setting, and added a fail-closed tokenizer-marker validation method.
+- Added contiguous INT8 token-vector storage, float32 per-token scales, centroid shortlisting, token-level MaxSim, and a compact RPMI binary sidecar.
+- Added BM25F/ColBERT reciprocal-rank fusion, Indonesian/English retrieval metrics, and episode-grouped evaluation splits.
+- Added hard source-memory allowlists, character knowledge checks, country identity constraints, and episode identity filters before semantic scoring.
+- Added a native Android-to-TypeScript adapter that indexes changed records sequentially and falls back explicitly to BM25F when model inference is unavailable.
+- Verification: strict TypeScript compilation and 14 non-real-corpus test programs passed. The model weights were not downloaded or executed, Android/Kotlin Gradle compilation and tokenizer parity were not run, the POCO Pad was not benchmarked, and the real lorebook was not available for a corpus integration run.
