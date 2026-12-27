@@ -4,10 +4,13 @@ Thanks for helping improve Roleplay Memory Engine. This project prioritizes sour
 
 ## Before changing code
 
-1. Read AGENT_TASK.md and docs/INTEGRATION_SPEC.md.
-2. Inspect the current implementation and tests. Do not assume that a design note proves a feature exists.
-3. Keep the original user-authored lorebook read-only. Never commit it or generated private roleplay content.
-4. Preserve existing public APIs and save compatibility unless a migration is explicitly included.
+1. Read AGENT_TASK.md, AGENT_UPGRADE_GUIDE.md, and docs/INTEGRATION_SPEC.md.
+2. Identify the exact target-version section in AGENT_UPGRADE_GUIDE.md. Earlier versions are dependencies to reuse, not features to reimplement.
+3. Inspect the current implementation and tests. Do not assume that a design note proves a feature exists.
+4. Search for existing files, functions, types, and tests before adding new ones. Prefer one canonical implementation over parallel helpers.
+5. Keep the original user-authored lorebook read-only. Never commit it or generated private roleplay content.
+6. Preserve existing public APIs and save compatibility unless a migration is explicitly included.
+7. Update FILE_CATALOG.md whenever a file is added, removed, renamed, or its primary responsibility changes.
 
 ## Development
 
@@ -17,7 +20,7 @@ Requirements: Node.js 20+ and npm.
     npm run check
     npm test
 
-Generated JavaScript and declarations are written to dist/ and are ignored by Git.
+Generated JavaScript and declarations are written to dist/ and are ignored by Git.\n\nRun `npm run audit:repo` before committing. It checks for byte-identical files and repeated substantial TypeScript/JavaScript function bodies. Fix genuine duplicates by sharing the canonical implementation; do not silence the audit by excluding a reported file without a documented reason.
 
 ## Tests
 
