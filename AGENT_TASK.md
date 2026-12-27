@@ -163,3 +163,21 @@ When finished, provide:
 11. Confirmation of the lorebook's before/after SHA-256, or a clear statement that the lorebook was not available and therefore could not be verified.
 
 Never claim a build, test, benchmark, or device run succeeded unless it was actually executed.
+
+
+## v4.2 implementation notes: scene-relative time and retrieval evaluation
+
+The repository now contains a v4.2 scene-relative timeline implementation. Before integrating it into the host application:
+
+1. Read docs/RELATIVE_STORY_TIME_V4.2.md and docs/RETRIEVAL_EVALUATION.md.
+2. Supply storyTimeAnchor from the active fictional scene on every context-build request. Prefer an ISO YYYY-MM-DD date or a Unix-millisecond fictional timestamp plus an IANA timezone.
+3. Never substitute message creation time, database recordedAt, Date.now(), or the computer's current date for the active scene clock.
+4. Pass the active NPC IDs in perspectiveCharacterIds and enable strictKnowledge for NPC generation.
+5. Store each event's numeric fictional startTime/endTime when possible. Preserve a source-backed timeLabel when numeric time is unavailable.
+6. Do not treat an event as accepted or completed merely because a candidate extractor found a place and date. Preserve review state and event status.
+7. Keep event access grants explicit. Being in the same current scene does not grant knowledge of a past event.
+8. Inspect retrievalDiagnostics and use a human-labelled evaluation set before tuning ranking weights.
+
+The default nearby timeline window is -2, -1, 0, +1, +2, +3 calendar days. Hosts may override it with timelineOffsets or disable it with includeTimelineContext=false. Explicit date references in the current query take precedence over the nearby window.
+
+The host must pass a complete fictional date. If the scene clock lacks enough information to determine a month/year, leave the reference unresolved instead of consulting the real-world clock.
