@@ -235,15 +235,8 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     this.revision++; // Records the explicit removal for campaign persistence and diagnostics.
     this.consolidationCache = undefined; // Invalidates cached groups because this record no longer exists.
     return true; // Confirms that the memory was removed.
-  } // Ends remove. // Removes a memory from the active ledger and the derived index when the host intentionally deletes it.
-    if (!this.records.has(id)) return false; // Returns false without changing state when the ID is unknown.
-    this.records.delete(id); // Removes the source-backed record from the active memory ledger.
-    this.episodes.detachMemories([id]); // Removes only the memory link while preserving the episode's identity and other source references.
-    this.index.remove(id); // Removes the matching derived search postings.
-    this.revision++; // Records the explicit removal for campaign persistence and diagnostics.
-    this.consolidationCache = undefined; // Invalidates cached groups because this record no longer exists.
-    return true; // Confirms that the memory was removed.
   } // Ends remove.
+
   removeSource(sourceId: string): string[] { // Removes every derived segment for one exact source message in a single lifecycle operation.
     const ids = [...this.records.values()].filter(record => record.sourceId === sourceId).map(record => record.id); // Selects only records owned by the requested source.
     if (ids.length === 0) return []; // Keeps unknown and already-removed sources idempotent.
