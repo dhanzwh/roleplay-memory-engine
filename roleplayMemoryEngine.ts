@@ -235,7 +235,25 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     this.revision++; // Records the explicit removal for campaign persistence and diagnostics.
     this.consolidationCache = undefined; // Invalidates cached groups because this record no longer exists.
     return true; // Confirms that the memory was removed.
+  } // Ends remove.  remove(id: string): boolean { // Removes a memory from the active ledger and the derived index when the host intentionally deletes it.
+    if (!this.records.has(id)) return false; // Returns false without changing state when the ID is unknown.
+    this.records.delete(id); // Removes the source-backed record from the active memory ledger.
+    this.episodes.detachMemories([id]); // Removes only the memory link while preserving the episode's identity and other source references.
+    this.index.remove(id); // Removes the matching derived search postings.
+    this.revision++; // Records the explicit removal for campaign persistence and diagnostics.
+    this.consolidationCache = undefined; // Invalidates cached groups because this record no longer exists.
+    return true; // Confirms that the memory was removed.
   } // Ends remove.
+  removeSource(sourceId: string): string[] { // Removes every derived segment for one exact source message in a single lifecycle operation.
+    const ids = [...this.records.values()].filter(record => record.sourceId === sourceId).map(record => record.id); // Selects only records owned by the requested source.
+    if (ids.length === 0) return []; // Keeps unknown and already-removed sources idempotent.
+    for (const id of ids) this.records.delete(id); // Removes all source segments from the authoritative ledger.
+    this.episodes.detachMemories(ids); // Detaches only those source segments from episodes without deleting the episodes.
+    this.index.removeMany(ids); // Removes all matching index postings in one batch.
+    this.revision++; // Records one source-level deletion rather than one revision per segment.
+    this.consolidationCache = undefined; // Invalidates cached duplicate groups after the source lifecycle change.
+    return ids; // Returns removed segment IDs for audit and host diagnostics.
+  } // Ends removeSource.
 
   recordEpisode(input: EpisodicMemoryInput): EpisodicMemoryRecord { // Records one distinct visit, journey, celebration, milestone, or other story occurrence.
     if (input.countryId && !this.geography.getCountry(input.countryId)) throw new Error(`Unknown country ID for episode ${input.id}: ${input.countryId}`); // Rejects misspelled or unregistered country IDs before they become canon.
