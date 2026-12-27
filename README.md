@@ -168,6 +168,7 @@ The user's original lorebook is immutable source material.
 ## Documentation
 
 - [Agent integration task](./AGENT_TASK.md)
+- [Agent upgrade playbook](./AGENT_UPGRADE_GUIDE.md)
 - [Integration specification](./docs/INTEGRATION_SPEC.md)
 - [Architecture](./docs/ARCHITECTURE.md)
 - [Relative story time v4.2](./docs/RELATIVE_STORY_TIME_V4.2.md)
