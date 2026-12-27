@@ -179,14 +179,15 @@ function dateInTimeZone(timestamp: number, timeZone: string): string {
 function localMidnightAsUtc(date: string, timeZone: string): number {
   const parts = parseDateOnly(date);
   if (!parts) throw new Error('Invalid story date: ' + date);
-  let guess = Date.UTC(parts.year, parts.month - 1, parts.day);
+  const targetUtc = Date.UTC(parts.year, parts.month - 1, parts.day);
+  let guess = targetUtc;
   const formatter = new Intl.DateTimeFormat('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
     const formatted = formatter.formatToParts(new Date(guess));
     const values: Record<string, number> = {};
     for (const part of formatted) if (part.type !== 'literal') values[part.type] = Number(part.value);
     const representedAsUtc = Date.UTC(values.year, values.month - 1, values.day, values.hour, values.minute, values.second);
-    const difference = representedAsUtc - guess;
+    const difference = representedAsUtc - targetUtc;
     if (difference === 0) break;
     guess -= difference;
   }
