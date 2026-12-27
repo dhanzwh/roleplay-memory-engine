@@ -58,6 +58,8 @@ RoleplayKnowledgeGraph distinguishes:
 
 recordReport rejects a reporter who does not already know the information being transmitted. Historical telling requires a separately registered, timestamped utterance event as its viaEventId; the original secret event's date is not a substitute for when the conversation happened. recordRumor never promotes rumor to objective world canon. recordInference requires the character to already know every supporting knowledge ID. Knowledge grants retain source events and are filtered by the supplied fictional time. Historical retrieval fails closed for private grants without a source event or usable event timestamp; explicitly timeless manual/public grants and public facts without an event timestamp remain available.
 
+The host should use the timestamped event/utterance and report APIs. Reports, rumors, and inferences require a parseable fictional time at the integration boundary. Reports and inferences verify that their source character knew the evidence at that fictional time. A telling must cite the separate conversation event, and the source must already know the told information by then.
+
 Perspective permissions remain separate from identity injection:
 - activeSpeakerIds / identityCharacterIds select whose stable identity and relationship context is needed.
 - perspectiveCharacterIds selects whose private event-knowledge ledger and eligible memories may be used.
