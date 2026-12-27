@@ -1,4 +1,5 @@
 /** v4.6: canonical, source-backed NPC identity profiles. No campaign-specific characters are seeded here. */
+import { buildLorebookCatalog } from './entityCatalog';
 export type NpcProfileReviewStatus = 'candidate' | 'accepted' | 'disputed' | 'rejected' | 'archived';
 export interface NpcIdentityProfile {
   characterId: string; displayName: string; aliases: string[]; role?: string;
@@ -10,6 +11,39 @@ export interface NpcIdentityProfile {
 export interface NpcProfileSnapshot { version: 1; profiles: NpcIdentityProfile[]; }
 const list = (v: unknown, max = 40): string[] => Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string').map(x => x.trim()).filter(Boolean).map(x => x.slice(0, 500)))].slice(0, max) : [];
 const clone = (p: NpcIdentityProfile): NpcIdentityProfile => ({ ...p, aliases:[...p.aliases], personality:[...p.personality], traits:[...p.traits], values:[...p.values], motivations:[...p.motivations], fears:[...p.fears], habits:[...p.habits], emotionalTriggers:[...p.emotionalTriggers], decisionStyle:[...p.decisionStyle], socialBehavior:[...p.socialBehavior], boundaries:[...p.boundaries], contradictions:[...p.contradictions], relationshipContext:[...p.relationshipContext], sourceRefs:[...p.sourceRefs] });
+
+/** Converts the existing deterministic character catalogue into review-only NPC profiles. */
+export function createNpcProfileCandidatesFromLorebook(lorebookText: string): NpcIdentityProfile[] {
+  const catalog = buildLorebookCatalog(lorebookText);
+  return catalog.characters.map(character => {
+    const facts = character.facts ?? [];
+    const pick = (pattern: RegExp) => facts.filter(f => pattern.test(f)).slice(0, 12);
+    return {
+      characterId: character.id,
+      displayName: character.name,
+      aliases: character.aliases,
+      role: character.role,
+      personality: pick(/kepribadian|karakteristik|temperamen|sifat personal/i),
+      traits: pick(/keahlian|kemampuan|profil|ciri khusus|karakteristik/i),
+      values: pick(/nilai|prinsip|berkomitmen|mengutamakan|memegang teguh/i),
+      motivations: pick(/tujuan|ambisi|ingin |menginginkan|bertekad|berkomitmen/i),
+      fears: pick(/takut|khawatir|cemas|ketakutan/i),
+      habits: pick(/menggemari|menyukai|suka |sering |terbiasa|hobi/i),
+      emotionalTriggers: pick(/pemarah|gampang ngambek|sensitif|mudah tersinggung|posesif|protektif/i),
+      decisionStyle: pick(/kalkulatif|analitis|rasional|presisi|tegas|pragmatis|dingin saat bertindak/i),
+      socialBehavior: pick(/hangat|ramah|tertutup|loyal|setia|sopan|menghormati|sahabat/i),
+      boundaries: [],
+      contradictions: [],
+      relationshipContext: character.relationships,
+      sourceRefs: [character.source],
+      source: `lorebook-catalog:${character.source}`,
+      reviewStatus: 'candidate',
+      confidence: character.confidence,
+      notes: facts.join(' | ').slice(0, 2000),
+    };
+  });
+}
+
 export class NpcProfileRegistry {
   private profiles = new Map<string, NpcIdentityProfile>();
   upsert(input: NpcIdentityProfile): NpcIdentityProfile {
