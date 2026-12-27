@@ -130,3 +130,19 @@
 - Added hard source-memory allowlists, character knowledge checks, country identity constraints, and episode identity filters before semantic scoring.
 - Added a native Android-to-TypeScript adapter that indexes changed records sequentially and falls back explicitly to BM25F when model inference is unavailable.
 - Verification: strict TypeScript compilation and 14 non-real-corpus test programs passed. The model weights were not downloaded or executed, Android/Kotlin Gradle compilation and tokenizer parity were not run, the POCO Pad was not benchmarked, and the real lorebook was not available for a corpus integration run.
+
+ 
+## v4.2 — Scene-Relative Timeline, Retrieval Evaluation & Observability
+
+- Added scene-anchored relative date resolution for English and Indonesian expressions including yesterday, day before yesterday, tomorrow, day after tomorrow, kemarin lusa, lusa, and besok.
+- Added explicit calendar-label resolution such as "Sunday 12th" against the active scene month/year.
+- Added timezone-aware half-open calendar-day ranges and protection against falling back to the machine clock.
+- Integrated timeline retrieval into RoleplayMemoryEngine.buildContext(), including a bounded nearby-day window when the latest turn does not repeat a date.
+- Added compatibility matching for episodic records that have a human-readable timeLabel but no numeric story timestamp.
+- Preserved event review state, geography filters, and strict per-character knowledge checks before timeline results enter the prompt.
+- Added relative-day annotations and a scene timeline directive to prompt context.
+- Added retrieval diagnostics for lexical/timeline candidate counts, merged events, resolved references, and exact dates searched.
+- Added deterministic Precision@K, Recall@K, MRR, and nDCG@K evaluation utilities.
+- Added synthetic regression tests for date arithmetic, timezone boundaries, the Sunday 12th / Tuesday 14th Marriott scenario, and Nadia's event-knowledge isolation.
+- Added npm build/check/test scripts, GitHub Actions CI, contribution guidance, security guidance, and maintained project documentation.
+- Verification status: CI workflow has been committed but its first run is pending. No real lorebook, host application, Android device, or model runtime was tested.
