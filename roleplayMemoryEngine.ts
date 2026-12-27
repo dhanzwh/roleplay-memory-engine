@@ -412,8 +412,6 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     const timelineDirective = storyTimeResolution ? renderStoryTimeDirective(storyTimeResolution, options.storyTimeAnchor?.sceneId) : ''; // Renders the scene-relative calendar map as a compact model instruction.
     const storyTimestamp = options.storyTimeAnchor?.storyTime ?? (options.storyTimeAnchor?.date ? new Date(options.storyTimeAnchor.date).getTime() : undefined);
     const storyDate = storyDateFromAnchor(options.storyTimeAnchor);
-     const storyTimestamp = options.storyTimeAnchor?.storyTime ?? (options.storyTimeAnchor?.date ? new Date(options.storyTimeAnchor.date).getTime() : undefined);
-     const storyDate = storyDateFromAnchor(options.storyTimeAnchor);
     const queryLocationMentions = this.geography.findLocationMention(query); // Resolves exact registered venues, cities, and regions mentioned in the query before episode retrieval.
     const queryLocationIds = uniqueGeoStrings(queryLocationMentions.map(location => location.id)); // Keeps the canonical IDs of every exact location phrase found in the current turn.
     const allowedEpisodePlaceIds = this.geography.expandLocationDescendants(queryLocationIds); // Includes trusted child locations so a query for Bali can retrieve an event recorded at a villa inside Bali.
