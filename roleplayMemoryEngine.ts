@@ -29,9 +29,12 @@ import type { SemanticQueryVectors, SemanticSearchOptions, SemanticVectorDocumen
 import { reciprocalRankFuseSources } from './semanticFusion'; // Combines BM25F and ColBERT results by rank instead of mixing incompatible raw score scales.
 import { renderStoryTimeDirective, resolveStoryTimeOffsets, resolveStoryTimeText } from './relativeStoryTime'; // Anchors relative dates to the active fictional scene and exposes exact date windows for episodic recall.
 import type { StoryTimeAnchorInput, StoryTimeResolution } from './relativeStoryTime'; // Defines the host-supplied scene clock and auditable temporal resolution result.
+import { renderRoleplayModePrompt, resolveRoleplayMode as resolveCampaignRoleplayMode, validateRoleplayModeProfile } from './roleplayMode';
+import type { RoleplayModeDetectionInput, RoleplayModeProfile, RoleplayModeResolution } from './roleplayMode';
 
 export interface MemoryEngineSnapshot {
-  version: 5; // Identifies the v4.6 snapshot schema while the loader continues to accept older saves.
+  version: 6; // Identifies the v4.9 snapshot schema with persisted campaign genre/purpose presentation state.
+  roleplayMode: RoleplayModeProfile | null; // Persists the active per-session genre and purpose contract without changing source memories.
   revision: number; // Stores the engine-level revision for campaign-save and incremental-sync diagnostics.
   records: MemoryRecord[]; // Stores all source-backed memories without rewriting the original lorebook or chat text.
   indexManifest: MemoryIndexManifest; // Stores derived index fingerprints so stale or mismatched search state can be detected.
@@ -45,8 +48,9 @@ export interface MemoryEngineSnapshot {
   knowledge: KnowledgeGraphSnapshot;
 }
 
-export type LegacyV4MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'worldState' | 'knowledge'> & { version: 4; npcProfiles: NpcProfileSnapshot | LegacyNpcProfileSnapshot; social: SocialGraphSnapshot | LegacySocialGraphSnapshot };
-export type LegacyV3MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'npcProfiles' | 'social' | 'worldState' | 'knowledge'> & { version: 3 }; // Preserves the exact v4.5 snapshot shape for backward-compatible migration.
+export type LegacyV5MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'roleplayMode'> & { version: 5 }; // Preserves v4.8 campaigns before genre/purpose metadata existed.
+export type LegacyV4MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'worldState' | 'knowledge' | 'roleplayMode'> & { version: 4; npcProfiles: NpcProfileSnapshot | LegacyNpcProfileSnapshot; social: SocialGraphSnapshot | LegacySocialGraphSnapshot };
+export type LegacyV3MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'npcProfiles' | 'social' | 'worldState' | 'knowledge' | 'roleplayMode'> & { version: 3 }; // Preserves the exact v4.5 snapshot shape for backward-compatible migration.
 
 export interface LegacyV2MemoryEngineSnapshot { // Defines the v3.8 snapshot shape accepted for backward-compatible campaign loading.
   version: 2; // Identifies the snapshot schema that already contains event and geographic sidecars but not v3.9 modules.
@@ -179,9 +183,10 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   readonly knowledge: RoleplayKnowledgeGraph;
   private records = new Map<string, MemoryRecord>(); // Stores the authoritative source-backed memory ledger independently from search postings.
   private revision = 0; // Counts successful memory-ledger mutations independently from index-internal revisions.
+  private roleplayMode: RoleplayModeProfile | null = null; // Keeps presentation mode scoped to this campaign/session, not globally across the app.
   private consolidationCache?: { revision: number; similarityThreshold: number; maxComparisons: number; result: MemoryConsolidationResult }; // Caches expensive review suggestions until the source-backed memory ledger changes.
 
-  constructor(options: { index?: IncrementalMemoryIndex; searchConfig?: Partial<SearchConfig>; episodes?: EpisodicMemoryStore; geography?: GeographicIdentityRegistry; narrative?: NarrativeCausalMemoryEngine; voices?: CharacterVoiceRegistry; npcProfiles?: NpcProfileRegistry; social?: SocialRelationshipGraph; worldState?: TemporalWorldStateEngine; knowledge?: RoleplayKnowledgeGraph } = {}) { // Allows the app to inject existing campaign stores or use a self-contained low-cost memory engine.
+  constructor(options: { index?: IncrementalMemoryIndex; searchConfig?: Partial<SearchConfig>; episodes?: EpisodicMemoryStore; geography?: GeographicIdentityRegistry; narrative?: NarrativeCausalMemoryEngine; voices?: CharacterVoiceRegistry; npcProfiles?: NpcProfileRegistry; social?: SocialRelationshipGraph; worldState?: TemporalWorldStateEngine; knowledge?: RoleplayKnowledgeGraph; roleplayMode?: RoleplayModeProfile | null } = {}) { // Allows the app to inject existing campaign stores or use a self-contained low-cost memory engine.
     this.index = options.index ?? new IncrementalMemoryIndex(new LorebookSearch(options.searchConfig)); // Creates the local lexical index when the host does not inject an existing one.
     this.episodes = options.episodes ?? new EpisodicMemoryStore(); // Creates an independent event ledger so distinct trips are never merged by venue identity.
     this.geography = options.geography ?? createCoreGeographyRegistry(); // Seeds exact Sweden, Switzerland, and Indonesia identities while allowing more countries to be registered.
@@ -191,8 +196,29 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     this.social = options.social ?? new SocialRelationshipGraph();
     this.worldState = options.worldState ?? new TemporalWorldStateEngine();
     this.knowledge = options.knowledge ?? new RoleplayKnowledgeGraph();
+    this.roleplayMode = options.roleplayMode ? validateRoleplayModeProfile(options.roleplayMode) : null; // Restores only a validated campaign presentation profile; old snapshots remain mode-neutral.
     this.syncWorldPlacesFromGeography();
   } // Ends constructor.
+
+  getRoleplayMode(): RoleplayModeProfile | null { // Exposes the active campaign mode without allowing callers to mutate internal state.
+    return this.roleplayMode ? { ...this.roleplayMode } : null; // Returns a detached profile copy or null for legacy/unconfigured sessions.
+  }
+
+  setRoleplayMode(profile: unknown): RoleplayModeProfile { // Applies an explicit host-selected format profile after schema validation.
+    this.roleplayMode = validateRoleplayModeProfile(profile); // Rejects unsupported genre/purpose values before persistence.
+    return { ...this.roleplayMode }; // Returns a detached copy for the host response.
+  }
+
+  clearRoleplayMode(): void { // Removes the current mode so a session can return to its host-defined default format.
+    this.roleplayMode = null; // Does not delete campaign memories, episodes, or world state.
+  }
+
+  resolveRoleplayMode(input: RoleplayModeDetectionInput): RoleplayModeResolution { // Changes campaign mode only when the latest turn explicitly requests a different roleplay setup.
+    const result = resolveCampaignRoleplayMode(this.roleplayMode, input); // Uses deterministic intent/genre signals rather than incidental fantasy or business vocabulary.
+    if (result.changed && result.profile) this.roleplayMode = validateRoleplayModeProfile(result.profile); // Persists a validated replacement profile only after an explicit mode switch or clear bootstrap signal.
+    const profile = this.getRoleplayMode(); // Returns the current stored profile after applying any accepted transition.
+    return { ...result, profile, promptBlock: renderRoleplayModePrompt(profile) }; // Re-renders the block from the active profile so the previous genre cannot leak into the new one.
+  }
 
   get size(): number { // Reports the number of source-backed memory records currently stored.
     return this.records.size; // Uses the authoritative ledger rather than the search engine's internal document count.
@@ -583,10 +609,10 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   } // Ends buildContext.
 
   toJSON(): MemoryEngineSnapshot {
-    return { version:5, revision:this.revision, records:this.list(), indexManifest:this.index.toManifest(), episodes:this.episodes.toJSON(), geography:this.geography.toJSON(), narrative:this.narrative.toJSON(), voices:this.voices.toJSON(), npcProfiles:this.npcProfiles.toJSON(), social:this.social.toJSON(), worldState:this.worldState.toJSON(), knowledge:this.knowledge.toJSON() };
+    return { version:6, roleplayMode:this.getRoleplayMode(), revision:this.revision, records:this.list(), indexManifest:this.index.toManifest(), episodes:this.episodes.toJSON(), geography:this.geography.toJSON(), narrative:this.narrative.toJSON(), voices:this.voices.toJSON(), npcProfiles:this.npcProfiles.toJSON(), social:this.social.toJSON(), worldState:this.worldState.toJSON(), knowledge:this.knowledge.toJSON() };
   }
 
-  static fromJSON(snapshot: MemoryEngineSnapshot | LegacyV4MemoryEngineSnapshot | LegacyV3MemoryEngineSnapshot | LegacyV2MemoryEngineSnapshot | LegacyMemoryEngineSnapshot): RoleplayMemoryEngine {
+  static fromJSON(snapshot: MemoryEngineSnapshot | LegacyV5MemoryEngineSnapshot | LegacyV4MemoryEngineSnapshot | LegacyV3MemoryEngineSnapshot | LegacyV2MemoryEngineSnapshot | LegacyMemoryEngineSnapshot): RoleplayMemoryEngine {
     if (snapshot.indexManifest.version !== 1) throw new Error(`Unsupported memory-index manifest version: ${String(snapshot.indexManifest.version)}`); // Validates the derived-index manifest schema independently from the campaign snapshot schema.
     const restoredIndex = IncrementalMemoryIndex.fromRecords(snapshot.records, snapshot.indexManifest); // Rebuilds searchable postings from authoritative records and verifies their fingerprints.
     const episodes = 'episodes' in snapshot ? EpisodicMemoryStore.fromJSON(snapshot.episodes) : new EpisodicMemoryStore(); // Restores existing v3.8/v3.9 event identities or creates an empty store for v3.7 saves.
@@ -597,7 +623,8 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     const social = 'social' in snapshot && snapshot.social ? SocialRelationshipGraph.fromJSON(snapshot.social) : new SocialRelationshipGraph();
     const worldState = 'worldState' in snapshot && snapshot.worldState ? TemporalWorldStateEngine.fromJSON(snapshot.worldState) : new TemporalWorldStateEngine();
     const knowledge = 'knowledge' in snapshot && snapshot.knowledge ? RoleplayKnowledgeGraph.fromJSON(snapshot.knowledge) : new RoleplayKnowledgeGraph();
-    const engine = new RoleplayMemoryEngine({ index: restoredIndex, episodes, geography, voices, narrative, npcProfiles, social, worldState, knowledge });
+    const roleplayMode = 'roleplayMode' in snapshot && snapshot.roleplayMode ? validateRoleplayModeProfile(snapshot.roleplayMode) : null; // Adds no inferred mode to v1-v5 saves; a session remains neutral until its user or host selects one.
+    const engine = new RoleplayMemoryEngine({ index: restoredIndex, episodes, geography, voices, narrative, npcProfiles, social, worldState, knowledge, roleplayMode });
     for (const record of snapshot.records) engine.records.set(record.id, cloneRecord(record)); // Restores every source-backed memory including candidate, disputed, rejected, and archived history.
     engine.revision = snapshot.revision; // Restores the campaign-level memory revision after source/index verification succeeds.
     return engine; // Returns the restored engine only after all persisted identities and index manifests have been validated.
