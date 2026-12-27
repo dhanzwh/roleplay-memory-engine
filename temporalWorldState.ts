@@ -1,6 +1,11 @@
 /** v3.2 Temporal Intelligence + World State Engine. */ // Identifies the module and its responsibility.
 
-export type WorldFactKind = 'identity' | 'relationship' | 'employment' | 'ownership' | 'residence' | 'location' | 'attribute' | 'custom'; // Categorizes the domain represented by a fact.
+export type WorldFactKind = 'identity' | 'relationship' | 'employment' | 'ownership' | 'residence' | 'location' | 'attribute' | 'project' | 'organization' | 'place' | 'scene' | 'situation' | 'character' | 'asset' | 'lifecycle' | 'custom';
+export type WorldEntityKind = 'character' | 'organization' | 'project' | 'place' | 'scene' | 'situation' | 'asset' | 'event' | 'other';
+export type WorldReviewStatus = 'candidate' | 'accepted' | 'disputed' | 'rejected' | 'archived';
+export interface WorldAgeAnchor { years: number; asOfDate: string; birthdayMonthDay?: string; }
+export interface WorldEntity { id: string; kind: WorldEntityKind; name: string; aliases: string[]; description?: string; parentIds: string[]; tags: string[]; source: string; confidence: number; reviewStatus: WorldReviewStatus; createdAt: number; birthDate?: string; ageAnchor?: WorldAgeAnchor; }
+export interface WorldEntityInput extends Omit<WorldEntity, 'aliases' | 'parentIds' | 'tags' | 'confidence' | 'reviewStatus' | 'createdAt'> { aliases?: string[]; parentIds?: string[]; tags?: string[]; confidence?: number; reviewStatus?: WorldReviewStatus; createdAt?: number; } // Categorizes the domain represented by a fact.
 export type WorldFactStatus = 'planned' | 'active' | 'superseded' | 'cancelled' | 'disputed'; // Separates intentions, current facts, history, and uncertainty.
 export type WorldAssertion = 'canon' | 'observed' | 'told' | 'documented' | 'rumor' | 'inference'; // Records how a fact entered the world model.
 export type WorldEventKind = 'fact-created' | 'plan-activated' | 'fact-superseded' | 'plan-cancelled' | 'fact-disputed' | 'fact-corrected'; // Describes auditable world-state changes.
@@ -19,7 +24,8 @@ export interface WorldFact { // Defines one time-bounded statement about an enti
   assertion: WorldAssertion; // Distinguishes canon from observation, testimony, rumor, and inference.
   confidence: number; // Stores source confidence from zero to one without treating it as certainty.
   replacesFactId?: string; // Links a new fact to the older fact it explicitly replaces.
-  note?: string; // Preserves a short explanation or qualification for the fact.
+  note?: string;
+  reviewStatus?: WorldReviewStatus;
 }
 
 export interface WorldFactInput { // Defines the input required to create a fact or plan.
@@ -33,7 +39,8 @@ export interface WorldFactInput { // Defines the input required to create a fact
   source: string; // Requires provenance so unsupported facts cannot silently enter canon.
   assertion?: WorldAssertion; // Optionally classifies the evidence, defaulting to a direct canon assertion.
   confidence?: number; // Optionally sets evidence confidence, defaulting to full confidence.
-  note?: string; // Optionally records a qualification.
+  note?: string;
+  reviewStatus?: WorldReviewStatus;
 }
 
 export interface WorldFactChange { // Captures one reversible fact mutation inside an event.
@@ -51,12 +58,8 @@ export interface WorldStateEvent { // Records a single auditable mutation in chr
   rewound: boolean; // Marks whether this event is excluded from the reconstructed state.
 }
 
-export interface TemporalWorldSnapshot { // Defines the portable persistence format for the engine.
-  version: 1; // Identifies the snapshot schema version.
-  facts: WorldFact[]; // Stores the current reconstructed fact collection.
-  events: WorldStateEvent[]; // Stores the complete mutation history, including rewound events.
-  revision: number; // Tracks the number of accepted mutations.
-}
+export interface LegacyTemporalWorldSnapshot { version: 1; facts: WorldFact[]; events: WorldStateEvent[]; revision: number; }
+export interface TemporalWorldSnapshot { version: 2; entities: WorldEntity[]; facts: WorldFact[]; events: WorldStateEvent[]; revision: number; }
 
 export interface WorldQuery { // Defines filters for current, historical, or evidence-specific retrieval.
   subjectId?: string; // Optionally limits results to one entity.
@@ -64,8 +67,9 @@ export interface WorldQuery { // Defines filters for current, historical, or evi
   kind?: WorldFactKind; // Optionally limits results to one fact category.
   asOf?: number; // Optionally requests facts valid at a historical point in world time.
   includePlanned?: boolean; // Optionally includes future intentions without treating them as current truth.
-  includeDisputed?: boolean; // Optionally includes disputed statements with their uncertainty visible.
-  minConfidence?: number; // Optionally filters out evidence below a confidence threshold.
+  includeDisputed?: boolean;
+  includeCandidates?: boolean;
+  minConfidence?: number;
 }
 
 function cloneFact(fact: WorldFact): WorldFact { // Returns a defensive copy so callers cannot mutate engine state.
@@ -87,11 +91,12 @@ function validateFactInput(input: WorldFactInput): void { // Enforces minimum pr
   if (input.recordedAt !== undefined) validateTimestamp(input.recordedAt, 'recordedAt'); // Validates the recording timestamp.
 }
 
-export class TemporalWorldStateEngine { // Maintains current world truth and its temporal history.
-  private facts = new Map<string, WorldFact>(); // Stores the reconstructed latest state of every fact.
-  private events = new Map<string, WorldStateEvent>(); // Stores reversible world-state events by stable ID.
-  private revision = 0; // Tracks state changes for cache invalidation and synchronization.
-  private readonly baselineFacts = new Map<string, WorldFact>(); // Preserves the initial imported facts for deterministic replay.
+export class TemporalWorldStateEngine {
+  private facts = new Map<string, WorldFact>();
+  private entities = new Map<string, WorldEntity>();
+  private events = new Map<string, WorldStateEvent>();
+  private revision = 0;
+  private readonly baselineFacts = new Map<string, WorldFact>();
 
   constructor(initialFacts: WorldFact[] = []) { // Creates an engine from optional existing canon facts.
     for (const fact of initialFacts) { // Iterates through all supplied baseline facts.
