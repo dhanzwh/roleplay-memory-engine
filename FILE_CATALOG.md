@@ -25,7 +25,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `README.md` | Main project introduction. Explains the engine's capabilities, current development line, architecture, setup commands, host integration obligations, verification boundaries, immutable-source rule, and links to deeper documentation. |
 | `FILE_CATALOG.md` | This file. Provides an individual description for every repository file and identifies legacy documents versus current implementation modules. |
 | `AGENT_TASK.md` | Main task brief for a coding agent integrating the engine into a host roleplay application. It defines architecture constraints, integration expectations, testing obligations, and behaviors that must not be fabricated. |
-| `AGENT_UPGRADE_GUIDE.md` | Version-by-version implementation playbook for coding agents. It explains the goal, target files, implementation sequence, invariants, regression tests, and acceptance criteria for every documented milestone from v3.1 through v4.3, while marking the undocumented v4.1 gap explicitly. |
+| `AGENT_UPGRADE_GUIDE.md` | Version-by-version implementation playbook for coding agents. It explains the goal, target files, implementation sequence, invariants, regression tests, and acceptance criteria for every documented milestone from v3.1 through v4.4, while marking the undocumented v4.1 gap explicitly. |
 | `AGENT_INTEGRATION_V3.6.md` | Historical coding-agent integration guide for the v3.6 retrieval and learning-to-rank architecture. Retained for upgrade history and compatibility context, not as the current release specification. |
 | `AGENT_INTEGRATION_V3.7.md` | Historical coding-agent guide for memory ingestion, source preservation, turn awareness, review lifecycle, incremental indexing, and strict knowledge access introduced around v3.7. |
 | `AGENT_INTEGRATION_V3.8.md` | Historical integration guide for episode identity, geographic identity, separate visits, and country/location constraints. |
@@ -132,6 +132,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `tests/lexical-precision-v4.3.test.cjs` | v4.3 regressions for English morphology inside Indonesian-dominant sentences, mixed-language retrieval, typo correction, transposition, and query expansion diagnostics. |
 | `tests/relative-story-time.test.cjs` | Node test suite for scene-relative date parsing, local-day boundaries, timezone handling, unresolved references, and timeline-window calculations. |
 | `tests/retrieval-evaluation.test.cjs` | Node test suite for ranking metrics, graded nDCG behavior, duplicate-result handling, macro averages, and invalid parameters. |
+| `tests/source-lifecycle-v4.4.test.cjs` | v4.4 regressions for stable-ID source replacement, idempotent source removal, preservation of unrelated records, and episode-link detachment. |
 
 ## File-count and maintenance notes
 
