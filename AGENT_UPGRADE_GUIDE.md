@@ -378,6 +378,31 @@ There is no v4.1 heading in the current changelog and no dedicated v4.1 integrat
 
 **Acceptance:** no byte-identical repository files or repeated substantial TypeScript/JavaScript function bodies are reported by the audit; all tests pass; exact source text and hard knowledge gates remain intact.
 
+## v4.4 — Host Runtime Integration & Memory Lifecycle
+
+**Read:** `docs/ROLEPLAY_RUNTIME_INTEGRATION_V4.4.md`, `docs/INTEGRATION_SPEC.md`, and the v3.7/v4.2 sections above.
+
+**Primary files:** `roleplayMemoryEngine.ts`, `memoryIntelligence.ts`, `episodicMemory.ts`, `relativeStoryTime.ts`, host integration adapters, host chat request/stream lifecycle, and source-lifecycle regression tests.
+
+**Goal:** Connect the existing source-preserving memory engine to real host chat turns and reversible message lifecycle events without adding a second memory engine or weakening epistemic boundaries.
+
+**Agent steps:**
+
+1. Reuse the existing `RoleplayMemoryEngine.ingest()` path. It already segments mixed action/dialogue/narration while retaining exact source text and stable segment IDs.
+2. Require a stable host source ID for every user and assistant turn. Supply a source revision when available. Re-ingestion under the same source ID replaces its old derived segments and must be safe on retries.
+3. Add/use `removeSource(sourceId)` for a message deletion or rewind. Remove its records and index postings in one source-level operation, detach only those memory links from episodes, and preserve unrelated sources/events.
+4. Ingest assistant text only after a completed non-empty generation. Never persist partial streaming chunks as a final assistant turn.
+5. Keep user/assistant turns in candidate review state unless an explicit host workflow accepts them. Do not promote generated dialogue to canon automatically.
+6. Pass speaker, addressee, audience, witness, recognized-entity, scene, location, and access metadata only when explicitly resolved. Empty or missing values must remain unknown.
+7. Pass `storyTimeAnchor` only from an authoritative fictional scene date/time. Never pass wall-clock, database, or message-recorded time as story time. If the host has no valid anchor, omit it.
+8. If legacy and v4 retrieval run together, use shadow mode or v4 mode. Never inject both retrieved-memory blocks into one prompt. Preserve recent chat history as conversation context.
+9. Persist after successful ingestion/removal and test restart/restore. Keep edit, retry, regenerate, delete, and rewind semantics explicit.
+10. Preserve all host-specific adapter behavior and compare drifted vendor files before syncing. Do not overwrite app-specific search options or compatibility changes without a reviewed merge.
+
+**Required tests:** stable-ID re-ingestion, source-scoped removal, repeated removal idempotency, preservation of unrelated source records, episode-link detachment without episode deletion, action/dialogue source preservation, candidate review defaults, assistant completion-only ingestion, scene-time anchoring/no-clock fallback, prompt single-source mode, snapshot persistence, and strict NPC knowledge isolation.
+
+**Acceptance:** completed turns enter the memory ledger once; edits/retries replace the same source; rewinds remove only the selected source; no NPC gains knowledge from mere presence or mention; no fictional time is guessed from the real clock; and each prompt contains only one retrieved-memory block.
+
 ## Standard implementation sequence for every future version
 
 1. Confirm the requested version and read its scope above.
