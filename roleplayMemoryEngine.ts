@@ -400,6 +400,8 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     const storyTimeResolution = hasExplicitTemporalReference ? queryStoryTime : nearbyTimeline ?? queryStoryTime; // Uses exact query dates when supplied and otherwise the active-scene timeline window.
     const timelineRanges = storyTimeResolution?.references.map(reference => reference.range) ?? []; // Converts resolved fictional dates into exact day intervals for event retrieval.
     const timelineDirective = storyTimeResolution ? renderStoryTimeDirective(storyTimeResolution, options.storyTimeAnchor?.sceneId) : ''; // Renders the scene-relative calendar map as a compact model instruction.
+    const storyTimestamp = options.storyTimeAnchor?.storyTime ?? (options.storyTimeAnchor?.date ? new Date(options.storyTimeAnchor.date).getTime() : undefined);
+    const storyDate = storyDateFromAnchor(options.storyTimeAnchor);
      const storyTimestamp = options.storyTimeAnchor?.storyTime ?? (options.storyTimeAnchor?.date ? new Date(options.storyTimeAnchor.date).getTime() : undefined);
      const storyDate = storyDateFromAnchor(options.storyTimeAnchor);
     const queryLocationMentions = this.geography.findLocationMention(query); // Resolves exact registered venues, cities, and regions mentioned in the query before episode retrieval.
@@ -492,13 +494,29 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     if (episodeItems.length) sections.push(['EPISODIC MEMORIES (each bullet is a separate event; the same place may have multiple visits):', ...episodeItems.map(item => `- ${item.rendered}`)].join('\n')); // Adds visit-specific events so honeymoon and birthday memories remain separate.
     if (narrativeBlock) sections.push(narrativeBlock); // Adds only the explicitly requested, accepted, and perspective-authorized causal memory chain.
     if (geographicGuard) sections.push(geographicGuard); // Adds canonical country identity instructions whenever the query or retrieved events establish a country.
-    const identitySections = [...new Set([...(options.perspectiveCharacterIds ?? []), ...(options.identityCharacterIds ?? [])])].flatMap(id => [this.npcProfiles.renderForCharacter(id), this.social.renderForCharacter(id)]); // Adds identity and relationship context only for explicitly requested NPC perspectives.
-    if (identitySections.length) sections.push(['NPC IDENTITY & RELATIONSHIPS (individualized; source-backed):', ...identitySections].join('\n\n')); // Keeps stable character identity separate from generic event recall.
-    const memoryBlock = sections.length ? sections.join('\n\n') : 'ROLEPLAY MEMORY: No permitted, reviewed, matching source memory or episode is available.'; // Produces a safe no-memory state rather than encouraging the model to invent missing memories.
+    const identityIds=[...new Set([...(options.perspectiveCharacterIds ?? []), ...(options.identityCharacterIds ?? [])])];
+    const identitySections = identityIds.flatMap(id => [this.npcProfiles.renderForCharacter(id,storyTimestamp), this.social.renderForCharacter(id,storyTimestamp)]);
+    if (identitySections.length) sections.push(['NPC IDENTITY & RELATIONSHIPS (stable identity plus accepted time-valid changes):', ...identitySections].join('\n\n'));
+
+    const activeEntityIds=[...(options.activeWorldEntityIds ?? []),...identityIds];
+    const worldEvolutionBlock=options.includeWorldEvolution === false ? '' : this.worldState.renderEvolutionContext({asOf:storyTimestamp,asOfDate:storyDate,entityIds:activeEntityIds,queryText:query,includePlanned:options.includePlannedWorldChanges});
+    if (worldEvolutionBlock) {
+      const cost=countTokens(worldEvolutionBlock);
+      if(tokensUsed+cost<=tokenBudget){sections.push(worldEvolutionBlock);tokensUsed+=cost;}
+      else warnings.push('World evolution context was omitted because the remaining memory token budget could not fit it.');
+    }
+    const knowledgeSections=(options.perspectiveCharacterIds ?? []).map(id=>this.knowledge.renderKnowledgeForCharacter(id));
+    const knowledgeBlock=knowledgeSections.length ? knowledgeSections.join('\n\n') : '';
+    if(knowledgeBlock){
+      const cost=countTokens(knowledgeBlock);
+      if(tokensUsed+cost<=tokenBudget){sections.push(knowledgeBlock);tokensUsed+=cost;}
+      else warnings.push('NPC knowledge provenance was omitted because the remaining memory token budget could not fit it.');
+    }
+    const memoryBlock = sections.length ? sections.join('\n\n') : 'ROLEPLAY MEMORY: No permitted, reviewed, matching source memory or episode is available.';
     const retrievalDiagnostics = { lexicalEpisodeHits: lexicalEpisodeHits.length, timelineEpisodeHits: timelineEpisodeHits.length, mergedEpisodeHits: episodeHits.length, temporalReferences: queryStoryTime?.references.length ?? 0, timelineDates: timelineRanges.map(range => range.date) }; // Exposes candidate counts and exact queried dates for retrieval evaluation and regression analysis.
     if (options.storyTimeAnchor && !options.storyTimeAnchor.date && options.storyTimeAnchor.storyTime === undefined && !options.storyTimeAnchor.timeLabel) warnings.push('Timeline retrieval was not anchored because the host did not supply the active scene date or fictional timestamp.'); // Makes missing host clock metadata visible instead of silently falling back to the real date.
     if (storyTimeResolution?.unresolved.length) warnings.push(...storyTimeResolution.warnings); // Surfaces unresolved date references so the host can correct scene metadata rather than accepting a guessed date.
-    return { items, episodeItems, narrativeItems, narrativeBlock, memoryBlock, geographicGuard, countryLockIds, tokensUsed, tokenCountEstimated, candidatesConsidered: candidates.length, episodeCandidatesConsidered: episodeHits.length, awareness, storyTimeResolution, timelineDirective, retrievalDiagnostics, warnings }; // Returns source memories, episodes, timeline grounding, causal recall, diagnostics, and integration warnings.
+    return { items, episodeItems, narrativeItems, narrativeBlock, memoryBlock, geographicGuard, countryLockIds, tokensUsed, tokenCountEstimated, candidatesConsidered: candidates.length, episodeCandidatesConsidered: episodeHits.length, awareness, storyTimeResolution, timelineDirective, retrievalDiagnostics, worldEvolutionBlock, knowledgeBlock, warnings };
   } // Ends buildContext.
 
   toJSON(): MemoryEngineSnapshot { // Creates a v3.9 campaign snapshot without embedding or modifying the original lorebook file.
