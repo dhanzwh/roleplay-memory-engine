@@ -4,7 +4,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 
 **Repository:** `dhanzwh/roleplay-memory-engine`  
 **Catalog scope:** all tracked files present on the `main` branch when this catalog was written.  
-**Current package version:** `4.3.0`.
+**Current package version:** `4.4.0`.
 
 ## Repository automation and configuration
 
@@ -15,7 +15,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `.github/PULL_REQUEST_TEMPLATE.md` | Pull-request checklist covering the change summary, verification performed, documentation, compatibility, and source-lorebook immutability. |
 | `.github/workflows/ci.yml` | GitHub Actions workflow for installing the declared TypeScript toolchain, running strict type-checking, and building and executing regression tests on pushes, pull requests, and manual dispatch. |
 | `.gitignore` | Excludes generated build output, local dependencies, temporary files, and local-only artifacts from version control. It does not authorize ignoring or mutating the original lorebook. |
-| `package.json` | Defines the npm package metadata, v4.3.0 version, TypeScript build/check commands, repository audit command, automated test command, runtime requirement, and public package entry points. |
+| `package.json` | Defines the npm package metadata, v4.4.0 version, TypeScript build/check commands, repository audit command, automated test command, runtime requirement, and public package entry points. |
 | `tsconfig.json` | Configures strict TypeScript compilation targeting ES2022/CommonJS and emits JavaScript plus declaration files into the ignored `dist/` directory. |
 
 ## Project entry points and integration guidance
@@ -59,6 +59,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `docs/AGENT_HANDOFF_PROMPT.md` | Copyable handoff prompt for another coding agent. It directs the agent to inspect the repository, follow the documented contracts, avoid assumptions, and report verifiable changes. |
 | `docs/ARCHITECTURE.md` | High-level architecture map showing the main data flow between input parsing, memory/index layers, retrieval, filtering, context planning, and generation-time validation. |
 | `docs/INTEGRATION_SPEC.md` | Host-application integration contract. Defines the engine boundary and the metadata the host must provide rather than assuming that the library can infer scene state or character knowledge. |
+| `docs/ROLEPLAY_RUNTIME_INTEGRATION_V4.4.md` | v4.4 host-runtime contract for stable source IDs, idempotent ingestion, source-scoped removal, fictional scene-time anchors, review lifecycle, and single-source prompt injection. |
 | `docs/RELATIVE_STORY_TIME_V4.2.md` | Technical specification for resolving relative story dates against the active fictional scene clock, including timezone-aware day windows and timeline retrieval behavior. |
 | `docs/RETRIEVAL_EVALUATION.md` | Specification for labelled retrieval evaluation, ranking metrics, diagnostic interpretation, and the distinction between synthetic fixtures and real-corpus evidence. |
 | `docs/LEXICAL_PRECISION_V4.3.md` | v4.3 design and behavior note for code-switched English morphology, conservative edit-distance typo recovery, query expansion diagnostics, reuse of existing modules, and regression coverage. |
