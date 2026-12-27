@@ -38,6 +38,8 @@ export interface MemoryEngineSnapshot { // Defines the v3.9 campaign snapshot, i
   social: SocialGraphSnapshot; // Persists explicit relationships independently from address terms.
 } // Ends MemoryEngineSnapshot.
 
+export type LegacyV3MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'npcProfiles' | 'social'> & { version: 3 }; // Preserves the exact v4.5 snapshot shape for backward-compatible migration.
+
 export interface LegacyV2MemoryEngineSnapshot { // Defines the v3.8 snapshot shape accepted for backward-compatible campaign loading.
   version: 2; // Identifies the snapshot schema that already contains event and geographic sidecars but not v3.9 modules.
   revision: number; // Preserves the original campaign memory revision.
@@ -473,15 +475,15 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     return { version: 4, revision: this.revision, records: this.list(), indexManifest: this.index.toManifest(), episodes: this.episodes.toJSON(), geography: this.geography.toJSON(), narrative: this.narrative.toJSON(), voices: this.voices.toJSON(), npcProfiles: this.npcProfiles.toJSON(), social: this.social.toJSON() }; // Persists source memories, independent episodes, canonical geography, reviewed causal links, and character voice profiles.
   } // Ends toJSON.
 
-  static fromJSON(snapshot: MemoryEngineSnapshot | LegacyV2MemoryEngineSnapshot | LegacyMemoryEngineSnapshot | any): RoleplayMemoryEngine { // Restores v4.6 and older saves while migrating missing NPC sidecars to empty registries.
+  static fromJSON(snapshot: MemoryEngineSnapshot | LegacyV3MemoryEngineSnapshot | LegacyV2MemoryEngineSnapshot | LegacyMemoryEngineSnapshot): RoleplayMemoryEngine { // Restores v4.6 and older saves while migrating missing NPC sidecars to empty registries.
     if (snapshot.indexManifest.version !== 1) throw new Error(`Unsupported memory-index manifest version: ${String(snapshot.indexManifest.version)}`); // Validates the derived-index manifest schema independently from the campaign snapshot schema.
     const restoredIndex = IncrementalMemoryIndex.fromRecords(snapshot.records, snapshot.indexManifest); // Rebuilds searchable postings from authoritative records and verifies their fingerprints.
     const episodes = 'episodes' in snapshot ? EpisodicMemoryStore.fromJSON(snapshot.episodes) : new EpisodicMemoryStore(); // Restores existing v3.8/v3.9 event identities or creates an empty store for v3.7 saves.
     const geography = 'geography' in snapshot ? GeographicIdentityRegistry.fromJSON(snapshot.geography) : createCoreGeographyRegistry(); // Restores curated countries and places or seeds the default registry for v3.7 saves.
     const voices = snapshot.version >= 3 ? CharacterVoiceRegistry.fromJSON(snapshot.voices) : createCoreVoiceRegistry(); // Restores curated v3.9 voices or seeds only the explicit built-in Satria and Pak Ujang profiles for older saves.
     const narrative = snapshot.version >= 3 ? NarrativeCausalMemoryEngine.fromJSON(snapshot.narrative, episodes) : new NarrativeCausalMemoryEngine(episodes);
-    const npcProfiles = snapshot.version >= 4 && snapshot.npcProfiles ? NpcProfileRegistry.fromJSON(snapshot.npcProfiles) : new NpcProfileRegistry();
-    const social = snapshot.version >= 4 && snapshot.social ? SocialRelationshipGraph.fromJSON(snapshot.social) : new SocialRelationshipGraph(); // Restores reviewed causal links for v3.9 or starts an empty graph for older campaign saves.
+    const npcProfiles = 'npcProfiles' in snapshot && snapshot.npcProfiles ? NpcProfileRegistry.fromJSON(snapshot.npcProfiles) : new NpcProfileRegistry();
+    const social = 'social' in snapshot && snapshot.social ? SocialRelationshipGraph.fromJSON(snapshot.social) : new SocialRelationshipGraph(); // Restores reviewed causal links for v3.9 or starts an empty graph for older campaign saves.
     const engine = new RoleplayMemoryEngine({ index: restoredIndex, episodes, geography, voices, narrative, npcProfiles, social }); // Creates the facade around the restored source index and every sidecar memory engine.
     for (const record of snapshot.records) engine.records.set(record.id, cloneRecord(record)); // Restores every source-backed memory including candidate, disputed, rejected, and archived history.
     engine.revision = snapshot.revision; // Restores the campaign-level memory revision after source/index verification succeeds.
