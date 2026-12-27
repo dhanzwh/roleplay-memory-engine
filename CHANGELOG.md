@@ -1,5 +1,14 @@
 # Changelog
 
+## v4.4 — Host Runtime Integration & Memory Lifecycle
+
+- Added source-scoped `RoleplayMemoryEngine.removeSource()` for idempotent message deletion and rewind without deleting unrelated source records or episode identities.
+- Documented stable source-ID ingestion, same-ID replacement, completion-only assistant ingestion, candidate review defaults, and explicit attribution requirements.
+- Added v4.4 integration guidance for authoritative fictional scene-time anchors and explicit shadow/V4 prompt modes that prevent duplicate memory-block injection.
+- Added source lifecycle regression tests for replacement, idempotent removal, and episode-link detachment.
+- Kept the existing ingestion, knowledge-isolation, episodic, timeline, and retrieval implementations as the canonical components; no parallel memory engine or retriever was introduced.
+- The original lorebook remains read-only and outside the repository.
+
 ## v4.3 — Lexical Precision + Repository Integrity
 
 - Extended the existing multilingual analyzer so English light-stemming variants are added inside Indonesian-dominant, code-switched sentences while preserving exact surface tokens.
