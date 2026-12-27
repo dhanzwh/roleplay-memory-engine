@@ -1,4 +1,4 @@
-# v4.8.0 — World State Grounding & Scene Causality
+# v4.9.0 — Campaign Genre, Purpose & Presentation Recognition\n\n- Added deterministic, explicit-intent genre/purpose detection and session-scoped presentation profiles.\n- Added D&D tabletop, modern simulation, mystery investigation, and general genre-narrative prompt contracts.\n- Prevented incidental in-world vocabulary from switching an active roleplay mode; added explicit mode replacement and host bootstrap.\n- Persisted the active mode in snapshot schema v6 and preserved v1-v5 migration without assigning legacy sessions an inferred mode.\n- Added regression tests for D&D/modern switching, campaign bootstrap, false-positive avoidance, and snapshot compatibility.\n- v4.9 selects presentation only; tabletop rules and action adjudication remain future work.\n\n# v4.8.0 — World State Grounding & Scene Causality
 
 - Added source-backed environmental activity records on the existing temporal world-state ledger; no parallel store or snapshot migration.
 - Added exact location scoping, time-valid states, review gates, and explicit observation modalities/channels.
