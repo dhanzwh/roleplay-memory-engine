@@ -352,6 +352,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     return this.knowledge.recordUtterance(input);
   }
   recordKnowledgeTelling(fromCharacterId:string,toCharacterId:string,eventId:string,factIds:string[],evidence:string|undefined,viaEventId:string) {
+    if (viaEventId === eventId) throw new Error('A telling must reference a separate conversation/utterance event, not the original event being told.');
     const sourceEvent=this.knowledge.toJSON().events.find(event=>event.id===viaEventId);
     if (!sourceEvent || sourceEvent.time === undefined) throw new Error('A telling requires a separately registered conversation/utterance event with a fictional story timestamp.');
     this.validateKnowledgeStoryTime(sourceEvent.time,'A telling event');
