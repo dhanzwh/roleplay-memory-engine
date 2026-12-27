@@ -63,6 +63,6 @@ export type { SocialEdge, SocialGraphSnapshot, SocialRelation, AddressUse, Addre
 export { TemporalWorldStateEngine } from './temporalWorldState';
 export type { WorldEntity, WorldEntityInput, WorldEntityKind, WorldFact, WorldFactInput, WorldFactKind, WorldFactStatus, WorldReviewStatus, WorldAgeAnchor, TemporalWorldSnapshot, LegacyTemporalWorldSnapshot, WorldQuery } from './temporalWorldState';
 export { RoleplayKnowledgeGraph, buildKnowledgeGraph } from './knowledgeGraph';
-export type { KnowledgeBasis, KnowledgeEpistemicStatus, KnowledgeEvent, KnowledgeEventInput, KnowledgeFact, KnowledgeGrant, KnowledgeGrantInput, KnowledgeGraphSnapshot, LegacyKnowledgeGraphSnapshot } from './knowledgeGraph';
+export type { KnowledgeBasis, KnowledgeEpistemicStatus, KnowledgeEvent, KnowledgeEventInput, KnowledgeUtteranceInput, KnowledgeObservationInput, KnowledgeFact, KnowledgeGrant, KnowledgeGrantInput, KnowledgeGraphSnapshot, LegacyKnowledgeGraphSnapshot } from './knowledgeGraph';
 export type { NpcProfileEvolution, NpcEvolutionField, NpcEvolutionOperation, LegacyNpcProfileSnapshot } from './npcProfile';
 export type { LegacySocialGraphSnapshot, SocialRelationEvent, SocialEdgeStatus } from './socialRelations';
