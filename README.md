@@ -144,7 +144,8 @@ For events, prefer numeric fictional timestamps in startTime/endTime. A human-re
 | narrativeCausality.ts | Reviewed causal links and perspective-safe recall |
 | retrievalEvaluation.ts | Offline ranking metrics for labelled test sets |
 | tests/ | Synthetic regression tests |
-| FILE_CATALOG.md | Individual descriptions for every repository file |\n| docs/ | Architecture, integration contracts, and upgrade notes |
+| FILE_CATALOG.md | Individual descriptions for every repository file |
+| docs/ | Architecture, integration contracts, and upgrade notes |
 
 ## Project status and verification boundaries
 
@@ -170,7 +171,9 @@ The user's original lorebook is immutable source material.
 - [Integration specification](./docs/INTEGRATION_SPEC.md)
 - [Architecture](./docs/ARCHITECTURE.md)
 - [Relative story time v4.2](./docs/RELATIVE_STORY_TIME_V4.2.md)
-- [Retrieval evaluation v4.2](./docs/RETRIEVAL_EVALUATION.md)\n- [Lexical precision v4.3](./docs/LEXICAL_PRECISION_V4.3.md)\n- [Repository file catalog](./FILE_CATALOG.md)
+- [Retrieval evaluation v4.2](./docs/RETRIEVAL_EVALUATION.md)
+- [Lexical precision v4.3](./docs/LEXICAL_PRECISION_V4.3.md)
+- [Repository file catalog](./FILE_CATALOG.md)
 - [Changelog](./CHANGELOG.md)
 - [Contributing](./CONTRIBUTING.md)
 - [Security and private data](./SECURITY.md)
