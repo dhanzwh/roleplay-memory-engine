@@ -4,7 +4,7 @@
 
 A modular, source-preserving memory and retrieval engine for long-running AI roleplay. It is designed to keep events, people, places, chronology, character knowledge, and narrative continuity distinct instead of flattening a campaign into one vague summary.
 
-**Current development line: v4.3**  
+**Current development line: v4.4**  
 **Primary language: TypeScript**  
 **Runtime target: Node.js 20+ for the test/build toolchain; engine modules are designed for embedding in a host roleplay application.**
 
@@ -17,6 +17,16 @@ A modular, source-preserving memory and retrieval engine for long-running AI rol
 - Enforces explicit per-character knowledge and witness boundaries before prompt assembly.
 - Preserves geography, identity, provenance, review state, and character-specific voice constraints.
 - Exposes retrieval diagnostics and ranking metrics so failures can be measured instead of guessed.
+
+## v4.4 highlights
+
+### Host runtime lifecycle
+
+The engine now exposes source-scoped removal for message edits, deletion, and rewind. Stable source IDs allow the existing ingestion path to replace a message's derived segments on retry without accumulating duplicate memories. Assistant output should be ingested only after a completed response, and conversational records remain candidates until explicitly reviewed.
+
+Host integrations must pass only authoritative fictional scene-time anchors and must not inject legacy and v4 retrieved-memory blocks together. Use shadow mode for comparison or v4 mode for the single prompt source.
+
+See [Runtime Integration v4.4](./docs/ROLEPLAY_RUNTIME_INTEGRATION_V4.4.md).
 
 ## v4.3 highlights
 
