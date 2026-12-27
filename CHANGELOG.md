@@ -145,4 +145,4 @@
 - Added deterministic Precision@K, Recall@K, MRR, and nDCG@K evaluation utilities.
 - Added synthetic regression tests for date arithmetic, timezone boundaries, the Sunday 12th / Tuesday 14th Marriott scenario, and Nadia's event-knowledge isolation.
 - Added npm build/check/test scripts, GitHub Actions CI, contribution guidance, security guidance, and maintained project documentation.
-- Verification status: CI workflow has been committed but its first run is pending. No real lorebook, host application, Android device, or model runtime was tested.
+- Verification: GitHub Actions CI passed strict TypeScript type-check, TypeScript build, and all 14 synthetic regression tests. No real lorebook, host application, Android device, or model runtime was tested.
