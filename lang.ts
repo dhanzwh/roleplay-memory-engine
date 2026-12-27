@@ -344,6 +344,9 @@ export function analyze(text: string, o: AnalyzeOptions = {}): Tok[] {
         const lang = langOf(r.sent);
         if (lang === 'id') {
           v.push(...idStems(r.s));
+          // Indonesian sentences often contain English action words and adjectives.
+          // Keep English morphology as a secondary additive path for those tokens.
+          v.push(...enStems(r.s));
         } else if (lang === 'en') {
           v.push(...enStems(r.s));
           if (hasStrongIdAffix(r.s)) v.push(...idStems(r.s));
