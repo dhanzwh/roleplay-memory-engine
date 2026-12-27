@@ -168,6 +168,21 @@ When finished, provide:
 Never claim a build, test, benchmark, or device run succeeded unless it was actually executed.
 
 
+## v4.4 implementation notes: host runtime lifecycle
+
+Read `docs/ROLEPLAY_RUNTIME_INTEGRATION_V4.4.md` and the v4.4 section in `AGENT_UPGRADE_GUIDE.md` before host integration.
+
+- Reuse `RoleplayMemoryEngine.ingest()` for exact, source-preserving user and assistant turns.
+- Use stable source IDs and source revisions. Re-ingestion under the same ID replaces that source's derived segments.
+- Use `removeSource(sourceId)` for edit/delete/rewind paths that remove the prior source. This must not delete unrelated records or episode identities.
+- Persist only completed assistant output, never partial stream chunks.
+- Keep new chat-derived memories as candidates until an explicit review workflow accepts them.
+- Pass no inferred speaker, addressee, audience, witness, identity-recognition, or knowledge grants.
+- Pass `storyTimeAnchor` only when the fictional scene date/time is explicit and authoritative. Never use the machine clock as story time.
+- If legacy and v4 retrieval both run, inject only one memory block. Shadow mode is preferred until the human-labelled evaluation corpus demonstrates parity.
+- Preserve recent chat as conversation context, not as a second retrieved-memory block.
+- Preserve app-specific source differences during vendoring and document any unresolved drift.
+
 ## v4.2 implementation notes: scene-relative time and retrieval evaluation
 
 The repository now contains a v4.2 scene-relative timeline implementation. Before integrating it into the host application:
