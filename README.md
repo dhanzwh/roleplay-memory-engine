@@ -18,6 +18,12 @@ A modular, source-preserving memory and retrieval engine for long-running AI rol
 - Preserves geography, identity, provenance, review state, and character-specific voice constraints.
 - Exposes retrieval diagnostics and ranking metrics so failures can be measured instead of guessed.
 
+## v4.5 highlights
+
+- Structured memory summaries with category grouping, readable Markdown rendering, source references, evidence labels, and explicit review states.
+- Legacy plain-text summary compatibility and bounded malformed-output fallback.
+- Presentation grouping never merges or deletes source records.
+
 ## v4.4 highlights
 
 ### Host runtime lifecycle
