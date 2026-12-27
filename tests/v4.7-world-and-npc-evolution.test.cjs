@@ -138,6 +138,7 @@ test('NPC telling requires a separate timestamped utterance event and becomes kn
   graph.registerEvent({id:'event:secret',title:'Secret project meeting',summary:'The factory budget was revised.',time:ts('2026-01-10'),participantIds:['npc:source'],visibility:'private'});
   graph.recordWitness('event:secret','npc:source');
   assert.throws(()=>engine.recordKnowledgeTelling('npc:source','npc:listener','event:secret',[],'A dated telling is required.','event:missing-utterance'),/timestamped/);
+  assert.throws(()=>engine.recordKnowledgeTelling('npc:source','npc:listener','event:secret',[],'Cannot reuse source event as a telling.','event:secret'),/separate conversation/);
   const utterance=engine.recordKnowledgeUtterance({
     id:'event:utterance:secret',
     speakerId:'npc:source',
