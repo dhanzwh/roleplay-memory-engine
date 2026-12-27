@@ -92,6 +92,7 @@ test('NPC knowledge reports, rumors and inferences preserve epistemic source', (
   graph.registerCharacter({id:'npc:observer',name:'Observer'});
   graph.registerEvent({id:'event:private-meeting',title:'Private meeting',summary:'The board discussed a confidential plan.',time:ts('2026-01-01'),participantIds:['npc:reporter'],visibility:'private'});
   graph.recordWitness('event:private-meeting','npc:reporter');
+  assert.throws(()=>graph.recordReport({id:'event:premature-report',reporterId:'npc:reporter',recipientId:'npc:recipient',knowledgeId:'event:event:private-meeting',evidence:'This report is dated before the meeting.',time:ts('2025-12-31')}),/did not know at the time/);
   graph.recordReport({id:'event:report',reporterId:'npc:reporter',recipientId:'npc:recipient',knowledgeId:'event:event:private-meeting',evidence:'Reporter told the recipient about the board meeting.',time:ts('2026-03-01')});
   assert.equal(graph.knows('npc:recipient','event:event:private-meeting',ts('2026-02-01')),false);
   assert.equal(graph.knows('npc:recipient','event:event:private-meeting',ts('2026-03-01')),true);
@@ -145,6 +146,15 @@ test('NPC telling requires a separate timestamped utterance event and becomes kn
     time:ts('2026-02-10'),
     visibility:'private',
   });
+  const prematureUtterance=engine.recordKnowledgeUtterance({
+    id:'event:utterance:premature',
+    speakerId:'npc:source',
+    text:'An impossible earlier telling.',
+    heardBy:['npc:listener'],
+    time:ts('2026-01-01'),
+    visibility:'private',
+  });
+  assert.throws(()=>engine.recordKnowledgeTelling('npc:source','npc:listener','event:secret',[],'The source did not know it yet.',prematureUtterance.id),/did not know that event/);
   engine.recordKnowledgeTelling('npc:source','npc:listener','event:secret',[],'The source told the listener in this conversation.',utterance.id);
   assert.equal(graph.knowsEvent('npc:listener','event:secret',ts('2026-02-09')),false);
   assert.equal(graph.knowsEvent('npc:listener','event:secret',ts('2026-02-10')),true);
