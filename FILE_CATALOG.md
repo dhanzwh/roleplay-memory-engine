@@ -4,8 +4,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 
 **Repository:** `dhanzwh/roleplay-memory-engine`  
 **Catalog scope:** all tracked files present on the `main` branch when this catalog was written.  
-**Current package version:** `4.7.0`.  
-**Current package version:** `4.6.0`.
+**Current package version:** `4.9.0`  
 
 ## Repository automation and configuration
 
@@ -65,13 +64,15 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `docs/ROLEPLAY_RUNTIME_INTEGRATION_V4.4.md` | v4.4 host-runtime contract for stable source IDs, idempotent ingestion, source-scoped removal, fictional scene-time anchors, review lifecycle, and single-source prompt injection. |
 | `docs/RELATIVE_STORY_TIME_V4.2.md` | Technical specification for resolving relative story dates against the active fictional scene clock, including timezone-aware day windows and timeline retrieval behavior. |
 | `docs/RETRIEVAL_EVALUATION.md` | Specification for labelled retrieval evaluation, ranking metrics, diagnostic interpretation, and the distinction between synthetic fixtures and real-corpus evidence. |
-| `V4.9_ROLEPLAY_MODE.md` | v4.9 specification for campaign genre/purpose recognition, explicit mode switching, genre-specific presentation contracts, and snapshot compatibility. |\n| `docs/LEXICAL_PRECISION_V4.3.md` | v4.3 design and behavior note for code-switched English morphology, conservative edit-distance typo recovery, query expansion diagnostics, reuse of existing modules, and regression coverage. |
+| `V4.9_ROLEPLAY_MODE.md` | v4.9 specification for campaign genre/purpose recognition, explicit mode switching, genre-specific presentation contracts, and snapshot compatibility. |
+| `docs/LEXICAL_PRECISION_V4.3.md` | v4.3 design and behavior note for code-switched English morphology, conservative edit-distance typo recovery, query expansion diagnostics, reuse of existing modules, and regression coverage. |
 
 ## Core roleplay, memory, and retrieval implementation
 
 | File | Description |
 |---|---|
-| `roleplayMode.ts` | Recognizes explicit session-level roleplay genre and purpose requests, selects a presentation contract, validates host-configured profiles, and prevents incidental scene vocabulary from switching campaigns. |\n| `roleplayInput.ts` | Parses one roleplay turn into action, dialogue, and narration segments while retaining the original source text and offsets. Exposes query views so retrieval can search distinct parts of a turn without flattening the user's intent. |
+| `roleplayMode.ts` | Recognizes explicit session-level roleplay genre and purpose requests, selects a presentation contract, validates host-configured profiles, and prevents incidental scene vocabulary from switching campaigns. |
+| `roleplayInput.ts` | Parses one roleplay turn into action, dialogue, and narration segments while retaining the original source text and offsets. Exposes query views so retrieval can search distinct parts of a turn without flattening the user's intent. |
 | `scene.ts` | Shared date, time, place, scene-header, relative-time reference, planned-date, text-splitting, and token-estimation utilities used by indexing and retrieval. |
 | `lang.ts` | Shared multilingual lexical analyzer. Performs Unicode-aware tokenization and folding, Indonesian affix stemming, English light stemming, Indonesian slang/canonical expansion, sentence-level language detection, and seeded Indonesian-English synonym vocabulary. |
 | `lorebookSearch.ts` | Main local lexical retrieval engine. Builds an incremental inverted index, performs BM25-style scoring, entity/session/context weighting, stemming/slang/synonym/fuzzy expansion, phrase and proximity reranking, time/place relevance, optional vector fusion, MMR diversification, snapshots, and search diagnostics. v4.3 adds bounded typo recovery and auditable lexical expansion traces here. |
@@ -116,7 +117,10 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `androidSemanticBridge.test.ts` | Regression tests for the TypeScript Android semantic bridge, including input/output contracts and error handling. |
 | `scripts/repository-audit.cjs` | Repository integrity checker. Scans repository files for byte-identical duplicates and parses substantial TypeScript/JavaScript function bodies to detect repeated implementations. It is wired into the npm test workflow. |
 
-## World and NPC evolution v4.7\n\n| File | Description |\n|---|---|\n| `docs/WORLD_AND_NPC_EVOLUTION_V4.7.md` | Current v4.7 specification for world/project/scene/place evolution, NPC profile and relationship changes, knowledge provenance, fictional time, host integration, and review rules. |\n\n## Tests and demonstrations
+## World and NPC evolution v4.7\n
+| File | Description |
+|---|---|
+| `docs/WORLD_AND_NPC_EVOLUTION_V4.7.md` | Current v4.7 specification for world/project/scene/place evolution, NPC profile and relationship changes, knowledge provenance, fictional time, host integration, and review rules. |\n\n## Tests and demonstrations
 
 | File | Description |
 |---|---|
@@ -138,7 +142,10 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `tests/lexical-precision-v4.3.test.cjs` | v4.3 regressions for English morphology inside Indonesian-dominant sentences, mixed-language retrieval, typo correction, transposition, and query expansion diagnostics. |
 | `tests/relative-story-time.test.cjs` | Node test suite for scene-relative date parsing, local-day boundaries, timezone handling, unresolved references, and timeline-window calculations. |
 | `tests/retrieval-evaluation.test.cjs` | Node test suite for ranking metrics, graded nDCG behavior, duplicate-result handling, macro averages, and invalid parameters. |
-| `tests/source-lifecycle-v4.4.test.cjs` | v4.4 regressions for stable-ID source replacement, idempotent source removal, preservation of unrelated records, and episode-link detachment. |\n| `tests/npc-identity-v4.6.test.cjs` | v4.6 regressions for NPC profile dimensions, provenance, candidate gating, lorebook candidate extraction, persistence, and explicit directed relationships. |\n| `tests/v4.7-world-and-npc-evolution.test.cjs` | v4.7 regressions for project phase history, age calculation/uncertainty, world review gates, personality evolution, relationship lifecycle, NPC knowledge provenance, and v5 context/snapshot persistence. |
+| `tests/source-lifecycle-v4.4.test.cjs` | v4.4 regressions for stable-ID source replacement, idempotent source removal, preservation of unrelated records, and episode-link detachment. |
+| `tests/npc-identity-v4.6.test.cjs` | v4.6 regressions for NPC profile dimensions, provenance, candidate gating, lorebook candidate extraction, persistence, and explicit directed relationships. |
+| `tests/roleplay-mode-v4.9.test.cjs` | v4.9 regressions for D&D and modern CEO mode selection, explicit campaign switching, incidental-vocabulary stability, session bootstrap, and v5-to-v6 migration. |
+| `tests/v4.7-world-and-npc-evolution.test.cjs` | v4.7 regressions for project phase history, age calculation/uncertainty, world review gates, personality evolution, relationship lifecycle, NPC knowledge provenance, and v5 context/snapshot persistence. |
 
 ## File-count and maintenance notes
 
