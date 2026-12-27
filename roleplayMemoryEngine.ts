@@ -11,7 +11,11 @@ import { EpisodicMemoryStore, renderEpisodeForPrompt, suggestEpisodeCandidates }
 import type { EpisodeDiscoveryOptions, EpisodicMemoryInput, EpisodicMemoryRecord, EpisodicMemorySnapshot } from './episodicMemory'; // Imports the app-facing episode creation and persistence contracts.
 import { createCoreGeographyRegistry, GeographicIdentityRegistry } from './geographicIdentity'; // Adds exact country identity and generated-output validation without fuzzy country matching.
 import type { GeographicOutputValidation, GeographicRegistrySnapshot } from './geographicIdentity'; // Imports geography validation and persistence result types.
-import { CharacterVoiceRegistry, createCoreVoiceRegistry } from './characterVoice'; // Adds speaker-specific register and language-competence controls without changing existing memory retrieval.
+import { CharacterVoiceRegistry, createCoreVoiceRegistry } from './characterVoice';
+import { NpcProfileRegistry } from './npcProfile';
+import type { NpcIdentityProfile, NpcProfileSnapshot } from './npcProfile';
+import { SocialRelationshipGraph } from './socialRelations';
+import type { SocialGraphSnapshot, SocialRelation } from './socialRelations'; // Adds speaker-specific register and language-competence controls without changing existing memory retrieval.
 import type { VoiceDirective, VoiceResolutionInput, VoiceStyleSnapshot, VoiceValidationResult } from './characterVoice'; // Imports the app-facing voice configuration, prompt, and validation contracts.
 import { NarrativeCausalMemoryEngine } from './narrativeCausality'; // Adds explicit causal recall over accepted episodic events without inferring causes from chronology.
 import type { CausalMemoryInput, CausalMemoryLink, NarrativeCausalSnapshot, NarrativeRecallOptions, NarrativeRecallResult } from './narrativeCausality'; // Imports the causal-link, persistence, and perspective-safe recall contracts.
@@ -22,7 +26,7 @@ import { renderStoryTimeDirective, resolveStoryTimeOffsets, resolveStoryTimeText
 import type { StoryTimeAnchorInput, StoryTimeResolution } from './relativeStoryTime'; // Defines the host-supplied scene clock and auditable temporal resolution result.
 
 export interface MemoryEngineSnapshot { // Defines the v3.9 campaign snapshot, including episodic events, geography, causal recall, and speaker voice profiles.
-  version: 3; // Identifies the v3.9 snapshot schema while the loader continues to accept v3.8 and v3.7 saves.
+  version: 4; // Identifies the v4.6 snapshot schema while the loader continues to accept older saves.
   revision: number; // Stores the engine-level revision for campaign-save and incremental-sync diagnostics.
   records: MemoryRecord[]; // Stores all source-backed memories without rewriting the original lorebook or chat text.
   indexManifest: MemoryIndexManifest; // Stores derived index fingerprints so stale or mismatched search state can be detected.
@@ -30,6 +34,8 @@ export interface MemoryEngineSnapshot { // Defines the v3.9 campaign snapshot, i
   geography: GeographicRegistrySnapshot; // Persists canonical country and place identities used to prevent geographic substitutions.
   narrative: NarrativeCausalSnapshot; // Persists reviewed causal relationships between episodes without duplicating the episode records.
   voices: VoiceStyleSnapshot; // Persists speaker-specific language, register, pronoun, and address rules for NPC dialogue.
+  npcProfiles: NpcProfileSnapshot; // Persists source-backed NPC behavioral identity profiles.
+  social: SocialGraphSnapshot; // Persists explicit relationships independently from address terms.
 } // Ends MemoryEngineSnapshot.
 
 export interface LegacyV2MemoryEngineSnapshot { // Defines the v3.8 snapshot shape accepted for backward-compatible campaign loading.
@@ -135,22 +141,26 @@ export interface MemoryIngestResult { // Returns all outputs produced by one sou
 const uniqueGeoStrings = (values: string[]): string[] => [...new Set(values.filter(Boolean))]; // Deduplicates canonical country IDs while preserving their first-seen order.
 const cloneRecord = (record: MemoryRecord): MemoryRecord => ({ ...record, addresseeIds: [...record.addresseeIds], entityIds: [...record.entityIds], tags: [...record.tags], access: { ...record.access, knownBy: [...(record.access.knownBy ?? [])], witnessedBy: [...(record.access.witnessedBy ?? [])], toldTo: [...(record.access.toldTo ?? [])], factIds: [...(record.access.factIds ?? [])] }, sourceRefs: [...record.sourceRefs] }); // Returns an isolated record copy for callers and persistent snapshots.
 
-export class RoleplayMemoryEngine { // Coordinates source memories, episodic memory, canonical geography, access control, indexing, and prompt-ready retrieval.
+export class RoleplayMemoryEngine { // Coordinates source memories, episodic memory, canonical geography, NPC identity, relationships, access control, indexing, and prompt-ready retrieval.
   readonly index: IncrementalMemoryIndex; // Exposes the derived lexical index for advanced host integration and snapshots.
   readonly episodes: EpisodicMemoryStore; // Stores separate story events so multiple visits to one place remain distinct.
   readonly geography: GeographicIdentityRegistry; // Stores canonical country and location identities for trip retrieval and output validation.
   readonly narrative: NarrativeCausalMemoryEngine; // Stores causal relationships over the episode ledger and recalls only accepted, accessible event chains.
   readonly voices: CharacterVoiceRegistry; // Stores each NPC's stable voice, relationship-specific register, and language competence.
+  readonly npcProfiles: NpcProfileRegistry; // Stores individual, source-backed NPC personality and behavioral profiles.
+  readonly social: SocialRelationshipGraph; // Stores explicit NPC relationships without inferring them from names or address terms.
   private records = new Map<string, MemoryRecord>(); // Stores the authoritative source-backed memory ledger independently from search postings.
   private revision = 0; // Counts successful memory-ledger mutations independently from index-internal revisions.
   private consolidationCache?: { revision: number; similarityThreshold: number; maxComparisons: number; result: MemoryConsolidationResult }; // Caches expensive review suggestions until the source-backed memory ledger changes.
 
-  constructor(options: { index?: IncrementalMemoryIndex; searchConfig?: Partial<SearchConfig>; episodes?: EpisodicMemoryStore; geography?: GeographicIdentityRegistry; narrative?: NarrativeCausalMemoryEngine; voices?: CharacterVoiceRegistry } = {}) { // Allows the app to inject existing campaign stores or use a self-contained low-cost memory engine.
+  constructor(options: { index?: IncrementalMemoryIndex; searchConfig?: Partial<SearchConfig>; episodes?: EpisodicMemoryStore; geography?: GeographicIdentityRegistry; narrative?: NarrativeCausalMemoryEngine; voices?: CharacterVoiceRegistry; npcProfiles?: NpcProfileRegistry; social?: SocialRelationshipGraph } = {}) { // Allows the app to inject existing campaign stores or use a self-contained low-cost memory engine.
     this.index = options.index ?? new IncrementalMemoryIndex(new LorebookSearch(options.searchConfig)); // Creates the local lexical index when the host does not inject an existing one.
     this.episodes = options.episodes ?? new EpisodicMemoryStore(); // Creates an independent event ledger so distinct trips are never merged by venue identity.
     this.geography = options.geography ?? createCoreGeographyRegistry(); // Seeds exact Sweden, Switzerland, and Indonesia identities while allowing more countries to be registered.
     this.narrative = options.narrative ?? new NarrativeCausalMemoryEngine(this.episodes); // Connects the causal graph to this engine's authoritative episode store.
     this.voices = options.voices ?? createCoreVoiceRegistry(); // Seeds only the user-specified Satria and Pak Ujang voice rules; other NPCs require explicit profiles.
+    this.npcProfiles = options.npcProfiles ?? new NpcProfileRegistry(); // Starts empty; each campaign registers its own reviewed NPC identities.
+    this.social = options.social ?? new SocialRelationshipGraph(); // Starts empty; relationships are registered explicitly per campaign.
   } // Ends constructor.
 
   get size(): number { // Reports the number of source-backed memory records currently stored.
@@ -269,6 +279,10 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   validateGeneratedGeography(text: string, expectedCountryIds: string[], allowedAdditionalCountryIds: string[] = []): GeographicOutputValidation { // Checks a drafted NPC response against the active country's source-grounded identity.
     return this.geography.validateGeneratedText(text, expectedCountryIds, allowedAdditionalCountryIds); // Returns mismatches so the host can repair or reject a country substitution before displaying it.
   } // Ends validateGeneratedGeography.
+
+  registerNpcProfile(profile: NpcIdentityProfile): NpcIdentityProfile { return this.npcProfiles.upsert(profile); } // Registers one campaign-specific NPC profile with source provenance and review state.
+  registerNpcRelationship(input: { from: string; relation: SocialRelation; to: string; source: string; confidence?: number; note?: string }) { return this.social.addRelation(input); } // Adds one explicit directed relationship without inferring inverse or kinship edges.
+  buildNpcIdentityDirective(characterId: string): string { return [this.npcProfiles.renderForCharacter(characterId), this.social.renderForCharacter(characterId)].join('\\n\\n'); } // Builds one NPC's individualized identity and relationship prompt.
 
   buildVoiceDirective(input: VoiceResolutionInput): VoiceDirective { // Builds the exact speaker-specific voice prompt before the roleplay model generates an NPC reply.
     return this.voices.resolve(input); // Uses the curated voice profile and explicit scene context rather than the current region's dominant language.
@@ -454,17 +468,19 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   } // Ends buildContext.
 
   toJSON(): MemoryEngineSnapshot { // Creates a v3.9 campaign snapshot without embedding or modifying the original lorebook file.
-    return { version: 3, revision: this.revision, records: this.list(), indexManifest: this.index.toManifest(), episodes: this.episodes.toJSON(), geography: this.geography.toJSON(), narrative: this.narrative.toJSON(), voices: this.voices.toJSON() }; // Persists source memories, independent episodes, canonical geography, reviewed causal links, and character voice profiles.
+    return { version: 4, revision: this.revision, records: this.list(), indexManifest: this.index.toManifest(), episodes: this.episodes.toJSON(), geography: this.geography.toJSON(), narrative: this.narrative.toJSON(), voices: this.voices.toJSON(), npcProfiles: this.npcProfiles.toJSON(), social: this.social.toJSON() }; // Persists source memories, independent episodes, canonical geography, reviewed causal links, and character voice profiles.
   } // Ends toJSON.
 
-  static fromJSON(snapshot: MemoryEngineSnapshot | LegacyV2MemoryEngineSnapshot | LegacyMemoryEngineSnapshot): RoleplayMemoryEngine { // Restores v3.9, v3.8, and v3.7 saves while preserving all older source memories and sidecars.
+  static fromJSON(snapshot: MemoryEngineSnapshot | LegacyV2MemoryEngineSnapshot | LegacyMemoryEngineSnapshot | any): RoleplayMemoryEngine { // Restores v4.6 and older saves while migrating missing NPC sidecars to empty registries.
     if (snapshot.indexManifest.version !== 1) throw new Error(`Unsupported memory-index manifest version: ${String(snapshot.indexManifest.version)}`); // Validates the derived-index manifest schema independently from the campaign snapshot schema.
     const restoredIndex = IncrementalMemoryIndex.fromRecords(snapshot.records, snapshot.indexManifest); // Rebuilds searchable postings from authoritative records and verifies their fingerprints.
     const episodes = 'episodes' in snapshot ? EpisodicMemoryStore.fromJSON(snapshot.episodes) : new EpisodicMemoryStore(); // Restores existing v3.8/v3.9 event identities or creates an empty store for v3.7 saves.
     const geography = 'geography' in snapshot ? GeographicIdentityRegistry.fromJSON(snapshot.geography) : createCoreGeographyRegistry(); // Restores curated countries and places or seeds the default registry for v3.7 saves.
-    const voices = snapshot.version === 3 ? CharacterVoiceRegistry.fromJSON(snapshot.voices) : createCoreVoiceRegistry(); // Restores curated v3.9 voices or seeds only the explicit built-in Satria and Pak Ujang profiles for older saves.
-    const narrative = snapshot.version === 3 ? NarrativeCausalMemoryEngine.fromJSON(snapshot.narrative, episodes) : new NarrativeCausalMemoryEngine(episodes); // Restores reviewed causal links for v3.9 or starts an empty graph for older campaign saves.
-    const engine = new RoleplayMemoryEngine({ index: restoredIndex, episodes, geography, voices, narrative }); // Creates the facade around the restored source index and every sidecar memory engine.
+    const voices = snapshot.version >= 3 ? CharacterVoiceRegistry.fromJSON(snapshot.voices) : createCoreVoiceRegistry(); // Restores curated v3.9 voices or seeds only the explicit built-in Satria and Pak Ujang profiles for older saves.
+    const narrative = snapshot.version >= 3 ? NarrativeCausalMemoryEngine.fromJSON(snapshot.narrative, episodes) : new NarrativeCausalMemoryEngine(episodes);
+    const npcProfiles = snapshot.version >= 4 && snapshot.npcProfiles ? NpcProfileRegistry.fromJSON(snapshot.npcProfiles) : new NpcProfileRegistry();
+    const social = snapshot.version >= 4 && snapshot.social ? SocialRelationshipGraph.fromJSON(snapshot.social) : new SocialRelationshipGraph(); // Restores reviewed causal links for v3.9 or starts an empty graph for older campaign saves.
+    const engine = new RoleplayMemoryEngine({ index: restoredIndex, episodes, geography, voices, narrative, npcProfiles, social }); // Creates the facade around the restored source index and every sidecar memory engine.
     for (const record of snapshot.records) engine.records.set(record.id, cloneRecord(record)); // Restores every source-backed memory including candidate, disputed, rejected, and archived history.
     engine.revision = snapshot.revision; // Restores the campaign-level memory revision after source/index verification succeeds.
     return engine; // Returns the restored engine only after all persisted identities and index manifests have been validated.
