@@ -4,7 +4,7 @@
 
 A modular, source-preserving memory and retrieval engine for long-running AI roleplay. It is designed to keep events, people, places, chronology, character knowledge, and narrative continuity distinct instead of flattening a campaign into one vague summary.
 
-**Current development line: v4.6**  
+**Current development line: v4.7**  
 **Primary language: TypeScript**  
 **Runtime target: Node.js 20+ for the test/build toolchain; engine modules are designed for embedding in a host roleplay application.**
 
@@ -16,7 +16,21 @@ A modular, source-preserving memory and retrieval engine for long-running AI rol
 - Resolves relative dates against the active roleplay scene, not the computer clock.
 - Enforces explicit per-character knowledge and witness boundaries before prompt assembly.
 - Preserves geography, identity, provenance, review state, and character-specific voice constraints.
+- Tracks durable world evolution through the existing temporal state engine, keeping project phases, place conditions, plans, and historical facts separate.
+- Evolves NPC personality and explicit relationships over fictional time while preserving source provenance.
+- Distinguishes what each NPC witnessed, was told, heard as rumor, or inferred.
 - Exposes retrieval diagnostics and ranking metrics so failures can be measured instead of guessed.
+
+## v4.7 highlights
+
+- Durable world entities and time-bounded facts let projects, organizations, places, assets, situations, and characters evolve while preserving prior state.
+- Project phases and other future changes remain explicitly planned until a source-backed completion/transition is recorded.
+- Character ages derive from exact dates of birth or sufficiently detailed age anchors; unknown birthdays are never invented.
+- NPC personality changes and relationship transitions are time-aware, source-backed, and review-gated.
+- NPC knowledge distinguishes witnessed, told/reported, rumor, and inference, with story-time permissions and separate identity vs. knowledge perspectives.
+- Existing geography, narrative continuity, episodic memory, character mind, and social graph modules remain canonical; no duplicate place, scene, or relationship system is introduced.
+
+See [World, Character & Knowledge Evolution v4.7](./docs/WORLD_AND_NPC_EVOLUTION_V4.7.md).
 
 ## v4.6 highlights
 
