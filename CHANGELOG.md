@@ -1,3 +1,11 @@
+# v4.6.0 — Individual NPC Identity & Relationship Graph
+
+- Added a universal, source-backed NPC profile registry for personality, traits, values, motivations, fears, habits, emotional triggers, decision style, social behavior, boundaries, contradictions, and relationship context.
+- Added accepted-profile-only prompt rendering. Missing or candidate profiles explicitly prohibit invented stable personality facts.
+- Integrated the existing social relationship graph into engine snapshots and perspective-scoped context; relationship edges remain explicit and directed, while address terms never create kinship.
+- Added backward-compatible v3.7-v4.5 snapshot migration to empty NPC profile and relationship stores.
+- Added regression tests for profile individuality, provenance, review gating, persistence, and explicit relationship direction.
+
 # v4.5.0 — Structured Memory Summaries & Reviewable Grouping
 
 - Added a bounded structured-summary schema with category sections, provenance, evidence class, and review status.
