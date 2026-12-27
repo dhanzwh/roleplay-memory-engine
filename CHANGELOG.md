@@ -8,6 +8,7 @@
 - Added query-side `lexicalExpansions` diagnostics to search debug output, identifying indexed exact, stem, slang, synonym, synonym-stem, and fuzzy terms with their weights.
 - Added v4.3 regression tests for mixed-language stemming, retrieval from Indonesian-English code-switching, short-name typo recovery, and adjacent transposition handling.
 - Added `scripts/repository-audit.cjs` and `npm run audit:repo` to detect byte-identical files and repeated substantial TypeScript/JavaScript function bodies.
+- Refactored identical numeric-sequence comparison bodies in `semanticRetrieval.ts` into one `sameSequence()` helper after the new repository audit identified the duplication.
 - Added `FILE_CATALOG.md` with an individual responsibility description for every repository file and documented the v4.3 behavior in `docs/LEXICAL_PRECISION_V4.3.md`.
 - Updated npm package version to 4.3.0 and made the repository audit run before the build and synthetic Node tests.
 - Kept the original lorebook read-only and outside the repository; this release does not rewrite, normalize, or import the source corpus.
