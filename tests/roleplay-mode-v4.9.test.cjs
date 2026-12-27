@@ -84,6 +84,31 @@ test('a casual mention of D&D does not create a campaign mode', () => {
   assert.equal(result.promptBlock, '');
 });
 
+test('a casual reference to a D&D campaign does not override an existing modern campaign', () => {
+  const modern = resolveRoleplayMode(null, {
+    text: 'Start my modern CEO business simulation roleplay.',
+    recordedAt: at,
+  }).profile;
+  const next = resolveRoleplayMode(modern, {
+    text: 'I found an old book about a D&D campaign setting.',
+    recordedAt: at + 1,
+  });
+
+  assert.equal(next.changed, false);
+  assert.equal(next.profile.formatId, 'modern-simulation');
+});
+
+test('ambiguous mixed genre configuration does not bootstrap a guessed mode', () => {
+  const result = resolveRoleplayMode(null, {
+    text: 'Continue the scene.',
+    campaignContext: 'Roleplay configuration for a modern CEO business simulation. The lorebook also contains a D&D campaign example.',
+    recordedAt: at,
+  });
+
+  assert.equal(result.profile, null);
+  assert.equal(result.changed, false);
+});
+
 test('a new session can bootstrap a strong modern CEO profile from its roleplay configuration', () => {
   const result = resolveRoleplayMode(null, {
     text: 'Continue the current scene.',
