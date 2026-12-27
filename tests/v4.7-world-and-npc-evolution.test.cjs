@@ -107,7 +107,7 @@ test('NPC knowledge reports, rumors and inferences preserve epistemic source', (
 test('engine v5 snapshots preserve v4.7 sidecars and return world evolution in context', () => {
   const engine=new RoleplayMemoryEngine();
   engine.registerWorldEntity({id:'project:campaign',kind:'project',name:'Campaign project',source:'canon',reviewStatus:'accepted'});
-  engine.addWorldFact({id:'fact:campaign-state',subjectId:'project:campaign',predicate:'PHASE',object:'foundation',kind:'project',source:'canon'});
+  engine.addWorldFact({id:'fact:campaign-state',subjectId:'project:campaign',predicate:'PHASE',object:'foundation',kind:'project',validFrom:ts('2026-02-01'),source:'canon'});
   const snapshot=engine.toJSON();
   assert.equal(snapshot.version,5);
   const restored=RoleplayMemoryEngine.fromJSON(snapshot);
