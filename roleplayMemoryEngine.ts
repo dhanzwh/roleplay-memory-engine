@@ -418,8 +418,9 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     const queryLocationIds = uniqueGeoStrings(queryLocationMentions.map(location => location.id)); // Keeps the canonical IDs of every exact location phrase found in the current turn.
     const allowedEpisodePlaceIds = this.geography.expandLocationDescendants(queryLocationIds); // Includes trusted child locations so a query for Bali can retrieve an event recorded at a villa inside Bali.
     const queryCountryIds = uniqueGeoStrings([...this.geography.findCountryMentions(query).map(mention => mention.countryId), ...queryLocationMentions.map(location => location.countryId)]); // Locks both explicitly named countries and the countries of exact registered query locations.
+    const retrievalOptions = { ...options, knowledgeGraph:options.knowledgeGraph ?? this.knowledge, knowledgeAsOf:storyTimestamp };
     const hasSemanticInput = Boolean(options.semanticIndex && options.semanticQueryVectors); // Checks that both a loaded semantic index and current-turn query vectors are available before enabling hybrid retrieval.
-    const retrievedHits = hasSemanticInput ? this.searchWithSemantic(query, options.semanticQueryVectors!, options.semanticIndex!, options, options.semanticSearchOptions) : this.search(query, options); // Uses BM25F plus ColBERT when fully configured and falls back to the original lexical path otherwise.
+    const retrievedHits = hasSemanticInput ? this.searchWithSemantic(query, options.semanticQueryVectors!, options.semanticIndex!, retrievalOptions, options.semanticSearchOptions) : this.search(query, retrievalOptions); // Uses BM25F plus ColBERT when fully configured and falls back to the original lexical path otherwise.
     const hits = queryCountryIds.length ? retrievedHits.filter(hit => this.matchesCountryScope(hit.memory, queryCountryIds)) : retrievedHits; // Applies a second hard country-identity filter after BM25/semantic retrieval so a Switzerland memory cannot accompany a Sweden query.
     const consolidation = this.consolidate(); // Identifies exact text duplicates while preserving different event IDs and epistemic scopes.
     const duplicateByMember = new Map<string, string>(); // Maps each exact-duplicate source record to one safe display group.
@@ -515,7 +516,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
       if(tokensUsed+cost<=tokenBudget){sections.push(worldEvolutionBlock);tokensUsed+=cost;}
       else warnings.push('World evolution context was omitted because the remaining memory token budget could not fit it.');
     }
-    const knowledgeSections=(options.perspectiveCharacterIds ?? []).map(id=>this.knowledge.renderKnowledgeForCharacter(id));
+    const knowledgeSections=(options.perspectiveCharacterIds ?? []).map(id=>this.knowledge.renderKnowledgeForCharacter(id,storyTimestamp));
     const knowledgeBlock=knowledgeSections.length ? knowledgeSections.join('\n\n') : '';
     if(knowledgeBlock){
       const cost=countTokens(knowledgeBlock);
