@@ -679,7 +679,7 @@ export class RoleplayKnowledgeGraph {
   knows(characterId: string, knowledgeId: string, asOf?: number): boolean {
     if (knowledgeId.startsWith('event:')) {
       const event = this.events.get(knowledgeId.slice(6));
-      if (event?.visibility === 'public') return true;
+      if (event?.visibility === 'public') return this.publicEventValidAt(event,asOf);
     }
     const fact = this.facts.get(knowledgeId);
     if (fact?.visibility === 'public') return true;
@@ -689,14 +689,31 @@ export class RoleplayKnowledgeGraph {
 
   knowsEvent(characterId: string, eventId: string, asOf?: number): boolean {
     const event = this.events.get(eventId);
-    return event?.visibility === 'public' || this.knows(characterId, 'event:' + eventId, asOf);
+    if (event?.visibility === 'public') return this.publicEventValidAt(event,asOf);
+    return this.knows(characterId, 'event:' + eventId, asOf);
+  }
+
+  private parseStoryTimestamp(value: string | number | undefined): number | undefined {
+    if (value === undefined) return undefined;
+    const timestamp=typeof value === 'number' ? value : Date.parse(value);
+    return Number.isFinite(timestamp) ? timestamp : undefined;
+  }
+
+  private publicEventValidAt(event: KnowledgeEvent, asOf?:number): boolean {
+    if (asOf === undefined || event.time === undefined) return true;
+    const timestamp=this.parseStoryTimestamp(event.time);
+    return timestamp !== undefined && timestamp <= asOf;
   }
 
   private grantValidAt(grant: KnowledgeGrant, asOf: number): boolean {
-    const event=grant.sourceEventId ? this.events.get(grant.sourceEventId) : undefined;
-    if (!event || event.time === undefined) return true;
-    const timestamp=typeof event.time==='number' ? event.time : Date.parse(String(event.time));
-    return !Number.isFinite(timestamp) || timestamp <= asOf;
+    // Legacy metadata or grants with no source event cannot prove when a private
+    // character learned something. Keep them available for current retrieval,
+    // but fail closed for historical/time-scoped retrieval.
+    if (!grant.sourceEventId) return true; // Explicit manual/static grant with no temporal source.
+    const event=this.events.get(grant.sourceEventId);
+    if (!event) return false;
+    const timestamp=this.parseStoryTimestamp(event.time);
+    return timestamp !== undefined && timestamp <= asOf;
   }
 
   canKnowCharacterIdentity(characterId: string, targetCharacterId: string, recognizedCharacterIds: Iterable<string> = []): boolean {
@@ -735,13 +752,17 @@ export class RoleplayKnowledgeGraph {
   canAccessChunk(characterId: string, chunk: Pick<Chunk, 'knowledge'> | { knowledge?: ChunkKnowledgeMetadata }, asOf?:number): boolean {
     const meta = chunk.knowledge;
     if (!meta || meta.visibility === 'narrator-only') return false;
-    // Fine-grained facts take precedence even over a public event label. A
-    // public press release may share an event with a private detail; factIds
-    // keeps that detail private until explicitly granted or marked public.
+    // Fine-grained fact grants take precedence over broader event visibility.
     if (meta.factIds?.length) return meta.factIds.every(id => this.knows(characterId, id, asOf));
+    if (asOf !== undefined) {
+      // Historical access requires an event/fact with a usable fictional time.
+      // Legacy knownBy/witnessedBy/toldTo arrays alone carry no time provenance.
+      if (meta.eventId) return this.knowsEvent(characterId,meta.eventId,asOf);
+      return meta.visibility === 'public';
+    }
     if (meta.visibility === 'public') return true;
     if (meta.knownBy?.includes(characterId) || meta.witnessedBy?.includes(characterId) || meta.toldTo?.includes(characterId)) return true;
-    if (meta.eventId) return this.knowsEvent(characterId, meta.eventId, asOf);
+    if (meta.eventId) return this.knowsEvent(characterId, meta.eventId);
     return false;
   }
 
