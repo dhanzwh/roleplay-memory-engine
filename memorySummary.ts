@@ -82,8 +82,12 @@ export function normalizeStructuredMemorySummary(value: unknown, sourceRef: stri
 /** Accepts fenced or plain JSON; malformed model output is retained as a candidate note. */
 export function parseStructuredMemorySummary(raw: string, sourceRef: string): StructuredMemorySummary {
   const text = raw.trim().replace(/^\`\`\`(?:json)?\s*/i, '').replace(/\s*\`\`\`$/, '');
-  try { return normalizeStructuredMemorySummary(JSON.parse(text), sourceRef); }
-  catch { return normalizeStructuredMemorySummary({ text: raw }, sourceRef); }
+  try {
+    const normalized = normalizeStructuredMemorySummary(JSON.parse(text), sourceRef);
+    return normalized.sections.length ? normalized : normalizeStructuredMemorySummary({ text: raw }, sourceRef);
+  } catch {
+    return normalizeStructuredMemorySummary({ text: raw }, sourceRef);
+  }
 }
 
 /** Renders grouped Markdown while keeping review state, evidence type, and source refs visible. */
