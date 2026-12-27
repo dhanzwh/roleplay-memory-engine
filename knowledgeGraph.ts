@@ -556,8 +556,8 @@ export class RoleplayKnowledgeGraph {
     return event;
   }
 
-  renderKnowledgeForCharacter(characterId:string): string {
-    const grants=[...this.grants.values()].filter(grant=>grant.characterId===characterId).sort((a,b)=>a.grantedAt-b.grantedAt);
+  renderKnowledgeForCharacter(characterId:string, asOf?:number): string {
+    const grants=[...this.grants.values()].filter(grant=>grant.characterId===characterId && (asOf===undefined || this.grantValidAt(grant,asOf))).sort((a,b)=>a.grantedAt-b.grantedAt);
     if (!grants.length) return 'NPC KNOWLEDGE LEDGER ('+characterId+'): No explicit knowledge grants are recorded. Do not assume access to private events, rumors, or off-screen information.';
     const lines=['NPC KNOWLEDGE LEDGER ('+characterId+'):'];
     for (const grant of grants) {
@@ -676,20 +676,27 @@ export class RoleplayKnowledgeGraph {
     fact.visibility = 'public';
   }
 
-  knows(characterId: string, knowledgeId: string): boolean {
+  knows(characterId: string, knowledgeId: string, asOf?: number): boolean {
     if (knowledgeId.startsWith('event:')) {
-      const eventId = knowledgeId.slice(6);
-      const event = this.events.get(eventId);
+      const event = this.events.get(knowledgeId.slice(6));
       if (event?.visibility === 'public') return true;
     }
     const fact = this.facts.get(knowledgeId);
     if (fact?.visibility === 'public') return true;
-    return this.grantedByCharacter.get(characterId)?.has(knowledgeId) ?? false;
+    if (asOf === undefined) return this.grantedByCharacter.get(characterId)?.has(knowledgeId) ?? false;
+    return [...this.grants.values()].some(grant => grant.characterId === characterId && grant.knowledgeId === knowledgeId && this.grantValidAt(grant,asOf));
   }
 
-  knowsEvent(characterId: string, eventId: string): boolean {
+  knowsEvent(characterId: string, eventId: string, asOf?: number): boolean {
     const event = this.events.get(eventId);
-    return event?.visibility === 'public' || this.knows(characterId, `event:${eventId}`);
+    return event?.visibility === 'public' || this.knows(characterId, 'event:' + eventId, asOf);
+  }
+
+  private grantValidAt(grant: KnowledgeGrant, asOf: number): boolean {
+    const event=grant.sourceEventId ? this.events.get(grant.sourceEventId) : undefined;
+    if (!event || event.time === undefined) return true;
+    const timestamp=typeof event.time==='number' ? event.time : Date.parse(String(event.time));
+    return !Number.isFinite(timestamp) || timestamp <= asOf;
   }
 
   canKnowCharacterIdentity(characterId: string, targetCharacterId: string, recognizedCharacterIds: Iterable<string> = []): boolean {
@@ -725,22 +732,22 @@ export class RoleplayKnowledgeGraph {
     return this.knows(characterId, assetLocationFactId(asset.id));
   }
 
-  canAccessChunk(characterId: string, chunk: Pick<Chunk, 'knowledge'> | { knowledge?: ChunkKnowledgeMetadata }): boolean {
+  canAccessChunk(characterId: string, chunk: Pick<Chunk, 'knowledge'> | { knowledge?: ChunkKnowledgeMetadata }, asOf?:number): boolean {
     const meta = chunk.knowledge;
     if (!meta || meta.visibility === 'narrator-only') return false;
     // Fine-grained facts take precedence even over a public event label. A
     // public press release may share an event with a private detail; factIds
     // keeps that detail private until explicitly granted or marked public.
-    if (meta.factIds?.length) return meta.factIds.every(id => this.knows(characterId, id));
+    if (meta.factIds?.length) return meta.factIds.every(id => this.knows(characterId, id, asOf));
     if (meta.visibility === 'public') return true;
     if (meta.knownBy?.includes(characterId) || meta.witnessedBy?.includes(characterId) || meta.toldTo?.includes(characterId)) return true;
-    if (meta.eventId) return this.knowsEvent(characterId, meta.eventId);
+    if (meta.eventId) return this.knowsEvent(characterId, meta.eventId, asOf);
     return false;
   }
 
   /** All listed speakers must know a memory before it enters their shared prompt. */
-  canAccessChunkForAll(characterIds: string[], chunk: Pick<Chunk, 'knowledge'> | { knowledge?: ChunkKnowledgeMetadata }): boolean {
-    return characterIds.length > 0 && characterIds.every(id => this.canAccessChunk(id, chunk));
+  canAccessChunkForAll(characterIds: string[], chunk: Pick<Chunk, 'knowledge'> | { knowledge?: ChunkKnowledgeMetadata }, asOf?:number): boolean {
+    return characterIds.length > 0 && characterIds.every(id => this.canAccessChunk(id, chunk, asOf));
   }
 
   explainKnowledge(characterId: string, knowledgeId: string): KnowledgeGrant[] {
