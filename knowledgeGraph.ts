@@ -16,7 +16,8 @@ import type { LorebookCatalog, CharacterRecord, AssetRecord } from './entityCata
 import type { Chunk, ChunkKnowledgeMetadata } from './lorebookSearch';
 import { tokenize, fold } from './lang';
 
-export type KnowledgeBasis = 'self' | 'witnessed' | 'heard' | 'told' | 'read' | 'public' | 'manual';
+export type KnowledgeBasis = 'self' | 'witnessed' | 'heard' | 'told' | 'read' | 'public' | 'manual' | 'reported' | 'rumor' | 'inferred';
+export type KnowledgeEpistemicStatus = 'confirmed' | 'reported' | 'rumor' | 'inference';
 export type KnowledgeVisibility = 'private' | 'public' | 'narrator-only';
 export type GraphNodeType = 'character' | 'asset' | 'organization' | 'location' | 'event' | 'concept';
 export type GraphPredicate =
@@ -128,6 +129,8 @@ export interface KnowledgeGrantInput {
   turn?: number;
   /** Event/turn that caused this grant; used to revoke knowledge on rewind. */
   sourceEventId?: string;
+  epistemicStatus?: KnowledgeEpistemicStatus;
+  basedOnKnowledgeIds?: string[];
 }
 
 export interface KnowledgeGrant extends KnowledgeGrantInput {
@@ -142,8 +145,13 @@ export interface GraphSearchHit {
   reason: string[];
 }
 
-export interface KnowledgeGraphSnapshot {
+export interface LegacyKnowledgeGraphSnapshot {
   version: 1;
+  nodes: GraphNode[]; edges: GraphEdge[]; facts: KnowledgeFact[]; events: KnowledgeEvent[]; grants: KnowledgeGrant[];
+  characterProfiles?: CharacterRecord[]; assetRecords?: AssetRecord[];
+}
+export interface KnowledgeGraphSnapshot {
+  version: 2;
   nodes: GraphNode[];
   edges: GraphEdge[];
   facts: KnowledgeFact[];
@@ -228,7 +236,8 @@ export class RoleplayKnowledgeGraph {
       old.evidence ??= input.evidence;
       return;
     }
-    this.grants.set(key, { ...input, confidence: input.confidence ?? 1, grantedAt: this.nextGrant++ });
+    const epistemicStatus=input.epistemicStatus ?? (input.basis==='rumor' ? 'rumor' : input.basis==='inferred' ? 'inference' : ['reported','told','heard','read'].includes(input.basis) ? 'reported' : 'confirmed');
+    this.grants.set(key, { ...input, epistemicStatus, basedOnKnowledgeIds:uniq(input.basedOnKnowledgeIds ?? []), confidence: input.confidence ?? 1, grantedAt: this.nextGrant++ });
     let set = this.grantedByCharacter.get(input.characterId);
     if (!set) this.grantedByCharacter.set(input.characterId, (set = new Set()));
     set.add(input.knowledgeId);
@@ -522,6 +531,45 @@ export class RoleplayKnowledgeGraph {
     return true;
   }
 
+  recordReport(input: { id:string; reporterId:string; recipientId:string; knowledgeId:string; evidence:string; time?:string|number; place?:string; confidence?:number }): KnowledgeEvent {
+    if (!this.knows(input.reporterId,input.knowledgeId)) throw new Error('A report source cannot transmit information the reporter does not know.');
+    const sourceItem=this.events.get(input.knowledgeId.startsWith('event:') ? input.knowledgeId.slice(6) : input.knowledgeId);
+    const fact=this.facts.get(input.knowledgeId);
+    const title=sourceItem?.title ?? fact?.predicate ?? 'Reported information';
+    const report=this.registerEvent({ id:input.id,title:'Report about '+title,summary:input.evidence,time:input.time,place:input.place,participantIds:[input.reporterId,input.recipientId],visibility:'private',source:'report:'+input.reporterId });
+    this.grant({characterId:input.recipientId,knowledgeId:input.knowledgeId,basis:'reported',fromCharacterId:input.reporterId,evidence:input.evidence,confidence:input.confidence,sourceEventId:report.id,epistemicStatus:'reported',basedOnKnowledgeIds:[input.knowledgeId]});
+    this.grant({characterId:input.recipientId,knowledgeId:'event:'+report.id,basis:'reported',fromCharacterId:input.reporterId,evidence:input.evidence,confidence:input.confidence,sourceEventId:report.id,epistemicStatus:'reported',basedOnKnowledgeIds:[input.knowledgeId]});
+    return report;
+  }
+
+  recordRumor(input: { id:string; recipientId:string; claim:string; sourceCharacterId?:string; evidence?:string; confidence?:number; time?:string|number; place?:string }): KnowledgeEvent {
+    if (!input.claim.trim()) throw new Error('A rumor requires explicit claim text.');
+    const event=this.registerEvent({id:input.id,title:'Rumor',summary:input.claim,time:input.time,place:input.place,participantIds:input.sourceCharacterId ? [input.sourceCharacterId,input.recipientId] : [input.recipientId],visibility:'private',source:input.evidence ?? 'unverified-rumor'});
+    this.grant({characterId:input.recipientId,knowledgeId:'event:'+event.id,basis:'rumor',fromCharacterId:input.sourceCharacterId,evidence:input.evidence ?? 'Origin not established.',confidence:input.confidence ?? 0.25,sourceEventId:event.id,epistemicStatus:'rumor'});
+    return event;
+  }
+
+  recordInference(input: { id:string; characterId:string; claim:string; basedOnKnowledgeIds:string[]; evidence:string; confidence?:number; time?:string|number; place?:string }): KnowledgeEvent {
+    if (!input.basedOnKnowledgeIds.length || input.basedOnKnowledgeIds.some(id=>!this.knows(input.characterId,id))) throw new Error('An inference may use only evidence already known to that character.');
+    const event=this.registerEvent({id:input.id,title:'Character inference',summary:input.claim,time:input.time,place:input.place,participantIds:[input.characterId],visibility:'private',source:input.evidence});
+    this.grant({characterId:input.characterId,knowledgeId:'event:'+event.id,basis:'inferred',evidence:input.evidence,confidence:input.confidence ?? 0.5,sourceEventId:event.id,epistemicStatus:'inference',basedOnKnowledgeIds:input.basedOnKnowledgeIds});
+    return event;
+  }
+
+  renderKnowledgeForCharacter(characterId:string): string {
+    const grants=[...this.grants.values()].filter(grant=>grant.characterId===characterId).sort((a,b)=>a.grantedAt-b.grantedAt);
+    if (!grants.length) return 'NPC KNOWLEDGE LEDGER ('+characterId+'): No explicit knowledge grants are recorded. Do not assume access to private events, rumors, or off-screen information.';
+    const lines=['NPC KNOWLEDGE LEDGER ('+characterId+'):'];
+    for (const grant of grants) {
+      const id=grant.knowledgeId.startsWith('event:') ? grant.knowledgeId.slice(6) : grant.knowledgeId;
+      const event=this.events.get(id), fact=this.facts.get(id);
+      const claim=event?.summary ?? fact?.text ?? event?.title ?? fact?.objectLabel ?? grant.knowledgeId;
+      lines.push('- ['+(grant.epistemicStatus ?? 'confirmed')+'; basis='+grant.basis+'; from='+(grant.fromCharacterId ?? 'not-attributed')+'; confidence='+(grant.confidence ?? 1)+'] '+claim+' [evidence='+(grant.evidence ?? 'not supplied')+']');
+    }
+    lines.push('RULE: Witnessed/observed information may be treated as directly perceived only within the stated scope. Reported/told/heard/read information is attributed testimony or source content, not automatically verified truth. Rumors remain unverified claims. Inferences are the character’s own conclusions, not objective facts. Never transfer one character’s knowledge to another.');
+    return lines.join('\n');
+  }
+
   /** Explicitly record direct witnessing. Participation alone does not grant knowledge. */
   recordWitness(eventId: string, characterId: string, factIds: string[] = []): void {
     if (!this.events.has(eventId)) throw new Error(`Unknown event: ${eventId}`);
@@ -743,7 +791,7 @@ export class RoleplayKnowledgeGraph {
 
   toJSON(): KnowledgeGraphSnapshot {
     return {
-      version: 1,
+      version: 2,
       nodes: [...this.nodes.values()],
       edges: [...this.edges.values()],
       facts: [...this.facts.values()],
@@ -754,8 +802,8 @@ export class RoleplayKnowledgeGraph {
     };
   }
 
-  static fromJSON(snapshot: KnowledgeGraphSnapshot): RoleplayKnowledgeGraph {
-    if (snapshot.version !== 1) throw new Error(`Unsupported knowledge graph version: ${(snapshot as any).version}`);
+  static fromJSON(snapshot: KnowledgeGraphSnapshot | LegacyKnowledgeGraphSnapshot): RoleplayKnowledgeGraph {
+    if (snapshot.version !== 1 && snapshot.version !== 2) throw new Error(`Unsupported knowledge graph version: ${(snapshot as any).version}`);
     const graph = new RoleplayKnowledgeGraph();
     for (const n of snapshot.nodes) graph.nodes.set(n.id, n);
     for (const c of snapshot.characterProfiles ?? []) graph.characterProfiles.set(c.id, c);
