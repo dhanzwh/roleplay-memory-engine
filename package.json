@@ -1,6 +1,6 @@
 {
   "name": "roleplay-memory-engine",
-  "version": "4.8.0",
+  "version": "4.9.0",
   "private": true,
   "description": "A source-preserving memory, retrieval, and narrative-continuity engine for long-running AI roleplay.",
   "main": "dist/index.js",
