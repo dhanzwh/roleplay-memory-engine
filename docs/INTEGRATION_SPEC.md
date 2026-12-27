@@ -23,3 +23,16 @@ The engine returns a timeline directive and retrievalDiagnostics with lexical/ti
 The retrievalEvaluation.ts module computes Precision@K, Recall@K, MRR, and nDCG@K from human-labelled query cases. It must not generate its own ground-truth labels. Synthetic CI fixtures are not a substitute for real-corpus evaluation.
 
 See docs/RELATIVE_STORY_TIME_V4.2.md and docs/RETRIEVAL_EVALUATION.md for the host contract and limitations.
+
+
+## 14. v4.4 host runtime lifecycle
+
+The host must assign a stable source ID to each user and assistant turn and pass exact source text to the existing `RoleplayMemoryEngine.ingest()` API. Re-ingesting the same ID replaces the old source segments, so retries and edits do not accumulate duplicates. `RoleplayMemoryEngine.removeSource(sourceId)` removes all segments for one source in a single index batch and detaches only those memory links from episodes. It does not delete unrelated sources or episode identities.
+
+Assistant turns should be ingested only after generation completes with non-empty output. New conversational memories remain candidates unless an explicit review workflow accepts them. Speaker, addressee, audience, witness, recognized-entity, and access metadata must remain absent unless the host has explicit evidence.
+
+Pass `storyTimeAnchor` only from an authoritative fictional scene date/time. Never substitute system time, message creation time, or storage timestamps. If no valid scene date is available, omit the anchor and leave relative time unresolved.
+
+When a legacy retriever and the v4 engine coexist, the host must select either shadow mode (run v4 but inject legacy memory only) or v4 mode (inject v4 and suppress legacy retrieved/pinned memory). Never inject both memory blocks. Keep recent conversation history as conversation context.
+
+See `docs/ROLEPLAY_RUNTIME_INTEGRATION_V4.4.md` for the full lifecycle and acceptance contract.
