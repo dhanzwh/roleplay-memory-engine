@@ -98,6 +98,20 @@ test('a casual reference to a D&D campaign does not override an existing modern 
   assert.equal(next.profile.formatId, 'modern-simulation');
 });
 
+test('wanting to read about D&D does not change a modern campaign', () => {
+  const modern = resolveRoleplayMode(null, {
+    text: 'Start a modern CEO roleplay.',
+    recordedAt: at,
+  }).profile;
+  const next = resolveRoleplayMode(modern, {
+    text: 'I want to read a book about D&D history.',
+    recordedAt: at + 1,
+  });
+
+  assert.equal(next.changed, false);
+  assert.equal(next.profile.formatId, 'modern-narrative');
+});
+
 test('ambiguous mixed genre configuration does not bootstrap a guessed mode', () => {
   const result = resolveRoleplayMode(null, {
     text: 'Continue the scene.',
