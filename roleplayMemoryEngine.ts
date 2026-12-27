@@ -13,9 +13,13 @@ import { createCoreGeographyRegistry, GeographicIdentityRegistry } from './geogr
 import type { GeographicOutputValidation, GeographicRegistrySnapshot } from './geographicIdentity'; // Imports geography validation and persistence result types.
 import { CharacterVoiceRegistry, createCoreVoiceRegistry } from './characterVoice';
 import { NpcProfileRegistry } from './npcProfile';
-import type { NpcIdentityProfile, NpcProfileSnapshot } from './npcProfile';
+import type { NpcIdentityProfile, NpcProfileSnapshot, LegacyNpcProfileSnapshot, NpcProfileEvolution, NpcEvolutionField, NpcEvolutionOperation, NpcProfileReviewStatus } from './npcProfile';
 import { SocialRelationshipGraph } from './socialRelations';
-import type { SocialGraphSnapshot, SocialRelation } from './socialRelations'; // Adds speaker-specific register and language-competence controls without changing existing memory retrieval.
+import type { SocialGraphSnapshot, LegacySocialGraphSnapshot, SocialRelation } from './socialRelations';
+import { TemporalWorldStateEngine } from './temporalWorldState';
+import type { TemporalWorldSnapshot, WorldEntityInput, WorldFactInput, WorldReviewStatus } from './temporalWorldState';
+import { RoleplayKnowledgeGraph } from './knowledgeGraph';
+import type { KnowledgeGraphSnapshot } from './knowledgeGraph'; // Adds speaker-specific register and language-competence controls without changing existing memory retrieval.
 import type { VoiceDirective, VoiceResolutionInput, VoiceStyleSnapshot, VoiceValidationResult } from './characterVoice'; // Imports the app-facing voice configuration, prompt, and validation contracts.
 import { NarrativeCausalMemoryEngine } from './narrativeCausality'; // Adds explicit causal recall over accepted episodic events without inferring causes from chronology.
 import type { CausalMemoryInput, CausalMemoryLink, NarrativeCausalSnapshot, NarrativeRecallOptions, NarrativeRecallResult } from './narrativeCausality'; // Imports the causal-link, persistence, and perspective-safe recall contracts.
@@ -25,8 +29,8 @@ import { reciprocalRankFuseSources } from './semanticFusion'; // Combines BM25F 
 import { renderStoryTimeDirective, resolveStoryTimeOffsets, resolveStoryTimeText } from './relativeStoryTime'; // Anchors relative dates to the active fictional scene and exposes exact date windows for episodic recall.
 import type { StoryTimeAnchorInput, StoryTimeResolution } from './relativeStoryTime'; // Defines the host-supplied scene clock and auditable temporal resolution result.
 
-export interface MemoryEngineSnapshot { // Defines the v3.9 campaign snapshot, including episodic events, geography, causal recall, and speaker voice profiles.
-  version: 4; // Identifies the v4.6 snapshot schema while the loader continues to accept older saves.
+export interface MemoryEngineSnapshot {
+  version: 5; // Identifies the v4.6 snapshot schema while the loader continues to accept older saves.
   revision: number; // Stores the engine-level revision for campaign-save and incremental-sync diagnostics.
   records: MemoryRecord[]; // Stores all source-backed memories without rewriting the original lorebook or chat text.
   indexManifest: MemoryIndexManifest; // Stores derived index fingerprints so stale or mismatched search state can be detected.
@@ -35,10 +39,13 @@ export interface MemoryEngineSnapshot { // Defines the v3.9 campaign snapshot, i
   narrative: NarrativeCausalSnapshot; // Persists reviewed causal relationships between episodes without duplicating the episode records.
   voices: VoiceStyleSnapshot; // Persists speaker-specific language, register, pronoun, and address rules for NPC dialogue.
   npcProfiles: NpcProfileSnapshot; // Persists source-backed NPC behavioral identity profiles.
-  social: SocialGraphSnapshot; // Persists explicit relationships independently from address terms.
-} // Ends MemoryEngineSnapshot.
+  social: SocialGraphSnapshot;
+  worldState: TemporalWorldSnapshot;
+  knowledge: KnowledgeGraphSnapshot;
+}
 
-export type LegacyV3MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'npcProfiles' | 'social'> & { version: 3 }; // Preserves the exact v4.5 snapshot shape for backward-compatible migration.
+export type LegacyV4MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'worldState' | 'knowledge'> & { version: 4; npcProfiles: NpcProfileSnapshot | LegacyNpcProfileSnapshot; social: SocialGraphSnapshot | LegacySocialGraphSnapshot };
+export type LegacyV3MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'npcProfiles' | 'social' | 'worldState' | 'knowledge'> & { version: 3 }; // Preserves the exact v4.5 snapshot shape for backward-compatible migration.
 
 export interface LegacyV2MemoryEngineSnapshot { // Defines the v3.8 snapshot shape accepted for backward-compatible campaign loading.
   version: 2; // Identifies the snapshot schema that already contains event and geographic sidecars but not v3.9 modules.
@@ -73,7 +80,10 @@ export interface MemoryContextOptions extends MemorySearchOptions { // Extends r
   storyTimeAnchor?: StoryTimeAnchorInput; // Supplies the active scene's fictional date/time; never substitute Date.now() or the computer's current date.
   includeTimelineContext?: boolean; // Includes nearby dated episodes when an active scene date exists, even if the user's latest line does not repeat the date.
   timelineOffsets?: number[]; // Defaults to -2,-1,0,+1,+2,+3 for day-before-yesterday through the next day after tomorrow.
-  identityCharacterIds?: string[]; // Requests stable NPC identity context without expanding event-knowledge permissions.
+  identityCharacterIds?: string[];
+  activeWorldEntityIds?: string[];
+  includeWorldEvolution?: boolean;
+  includePlannedWorldChanges?: boolean;
 } // Ends MemoryContextOptions.
 
 export interface SemanticMemoryDocumentPayload { // Returns the exact text and trusted metadata that an offline document encoder needs for one memory record.
@@ -132,7 +142,9 @@ export interface MemoryContextResult { // Defines the final memory, episodic, an
   storyTimeResolution?: StoryTimeResolution; // Exposes exact fictional dates resolved from relative phrases or the active scene's nearby-day window.
   timelineDirective: string; // Gives the roleplay model an explicit scene-relative calendar map for natural NPC recall.
   retrievalDiagnostics: { lexicalEpisodeHits: number; timelineEpisodeHits: number; mergedEpisodeHits: number; temporalReferences: number; timelineDates: string[] }; // Makes temporal candidate retrieval and relative-date grounding inspectable.
-  warnings: string[]; // Reports incomplete attribution, uncertain status, and geographic validation requirements to the host integration.
+  worldEvolutionBlock: string;
+  knowledgeBlock: string;
+  warnings: string[];
 } // Ends MemoryContextResult.
 
 export interface MemoryIngestResult { // Returns all outputs produced by one source-message ingestion operation.
@@ -141,7 +153,17 @@ export interface MemoryIngestResult { // Returns all outputs produced by one sou
   index: { added: string[]; updated: string[]; unchanged: string[]; removed: string[]; revision: number }; // Reports the incremental index changes for persistence and debugging.
 } // Ends MemoryIngestResult.
 
-const uniqueGeoStrings = (values: string[]): string[] => [...new Set(values.filter(Boolean))]; // Deduplicates canonical country IDs while preserving their first-seen order.
+const uniqueGeoStrings = (values: string[]): string[] => [...new Set(values.filter(Boolean))];
+function storyDateFromAnchor(anchor?: StoryTimeAnchorInput): string | undefined {
+  if (!anchor) return undefined;
+  if (anchor.date) return anchor.date.slice(0,10);
+  if (anchor.storyTime === undefined) return undefined;
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone:anchor.timeZone ?? 'UTC', year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(new Date(anchor.storyTime));
+    const values = Object.fromEntries(parts.map(part=>[part.type,part.value]));
+    return values.year + '-' + values.month + '-' + values.day;
+  } catch { return new Date(anchor.storyTime).toISOString().slice(0,10); }
+}
 const cloneRecord = (record: MemoryRecord): MemoryRecord => ({ ...record, addresseeIds: [...record.addresseeIds], entityIds: [...record.entityIds], tags: [...record.tags], access: { ...record.access, knownBy: [...(record.access.knownBy ?? [])], witnessedBy: [...(record.access.witnessedBy ?? [])], toldTo: [...(record.access.toldTo ?? [])], factIds: [...(record.access.factIds ?? [])] }, sourceRefs: [...record.sourceRefs] }); // Returns an isolated record copy for callers and persistent snapshots.
 
 export class RoleplayMemoryEngine { // Coordinates source memories, episodic memory, canonical geography, NPC identity, relationships, access control, indexing, and prompt-ready retrieval.
@@ -151,19 +173,23 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   readonly narrative: NarrativeCausalMemoryEngine; // Stores causal relationships over the episode ledger and recalls only accepted, accessible event chains.
   readonly voices: CharacterVoiceRegistry; // Stores each NPC's stable voice, relationship-specific register, and language competence.
   readonly npcProfiles: NpcProfileRegistry; // Stores individual, source-backed NPC personality and behavioral profiles.
-  readonly social: SocialRelationshipGraph; // Stores explicit NPC relationships without inferring them from names or address terms.
+  readonly social: SocialRelationshipGraph;
+  readonly worldState: TemporalWorldStateEngine;
+  readonly knowledge: RoleplayKnowledgeGraph;
   private records = new Map<string, MemoryRecord>(); // Stores the authoritative source-backed memory ledger independently from search postings.
   private revision = 0; // Counts successful memory-ledger mutations independently from index-internal revisions.
   private consolidationCache?: { revision: number; similarityThreshold: number; maxComparisons: number; result: MemoryConsolidationResult }; // Caches expensive review suggestions until the source-backed memory ledger changes.
 
-  constructor(options: { index?: IncrementalMemoryIndex; searchConfig?: Partial<SearchConfig>; episodes?: EpisodicMemoryStore; geography?: GeographicIdentityRegistry; narrative?: NarrativeCausalMemoryEngine; voices?: CharacterVoiceRegistry; npcProfiles?: NpcProfileRegistry; social?: SocialRelationshipGraph } = {}) { // Allows the app to inject existing campaign stores or use a self-contained low-cost memory engine.
+  constructor(options: { index?: IncrementalMemoryIndex; searchConfig?: Partial<SearchConfig>; episodes?: EpisodicMemoryStore; geography?: GeographicIdentityRegistry; narrative?: NarrativeCausalMemoryEngine; voices?: CharacterVoiceRegistry; npcProfiles?: NpcProfileRegistry; social?: SocialRelationshipGraph; worldState?: TemporalWorldStateEngine; knowledge?: RoleplayKnowledgeGraph } = {}) { // Allows the app to inject existing campaign stores or use a self-contained low-cost memory engine.
     this.index = options.index ?? new IncrementalMemoryIndex(new LorebookSearch(options.searchConfig)); // Creates the local lexical index when the host does not inject an existing one.
     this.episodes = options.episodes ?? new EpisodicMemoryStore(); // Creates an independent event ledger so distinct trips are never merged by venue identity.
     this.geography = options.geography ?? createCoreGeographyRegistry(); // Seeds exact Sweden, Switzerland, and Indonesia identities while allowing more countries to be registered.
     this.narrative = options.narrative ?? new NarrativeCausalMemoryEngine(this.episodes); // Connects the causal graph to this engine's authoritative episode store.
     this.voices = options.voices ?? createCoreVoiceRegistry(); // Seeds only the user-specified Satria and Pak Ujang voice rules; other NPCs require explicit profiles.
     this.npcProfiles = options.npcProfiles ?? new NpcProfileRegistry(); // Starts empty; each campaign registers its own reviewed NPC identities.
-    this.social = options.social ?? new SocialRelationshipGraph(); // Starts empty; relationships are registered explicitly per campaign.
+    this.social = options.social ?? new SocialRelationshipGraph();
+    this.worldState = options.worldState ?? new TemporalWorldStateEngine();
+    this.knowledge = options.knowledge ?? new RoleplayKnowledgeGraph();
   } // Ends constructor.
 
   get size(): number { // Reports the number of source-backed memory records currently stored.
