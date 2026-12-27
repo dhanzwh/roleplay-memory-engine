@@ -547,3 +547,45 @@ Do not describe a planned item as completed. Do not describe synthetic tests as 
 
 **Known limitations to report:** the engine does not autonomously decide that an event occurred or a project reached its next phase; the host agent must detect source-backed changes and call the APIs. No visual review panel is included. Unknown birthdays remain unknown. The engine repository change does not seed any live campaign session.
 
+
+
+## v4.8 — World-State Environmental Grounding
+
+**Goal:** Ground environmental narration in the exact active fictional place, time-valid activity, and accepted observation channel.
+
+**Canonical module:** `environmentalGrounding.ts`, extending the existing `TemporalWorldStateEngine`. Do not add a separate environmental database or activity registry.
+
+**Required behavior:** Activities are reviewable situation entities linked to exact accepted place IDs. Their status and observations are temporal facts. On-site perception does not imply phone audibility or visibility from another zone. Planned/candidate activities cannot become present-tense ambience.
+
+**Host requirements:** Supply exact scene place/zone IDs through `activeWorldEntityIds` and use the existing world entity/activity/fact review APIs. The host must not infer a specific activity from a sound alone.
+
+**Verification:** v4.8 location scoping, review-state, fictional-time, phone-audibility regressions, app host API forwarding, engine tests and app build.
+
+**Design:** `V4.8_WORLD_STATE_GROUNDING.md`.
+
+## v4.9 — Campaign Genre, Purpose & Presentation Recognition
+
+**Goal:** Recognize the roleplay genre and purpose before generation and apply the correct presentation format, with reliable explicit switching between campaigns such as D&D tabletop RPG and modern CEO simulation.
+
+**Canonical module:** `roleplayMode.ts`. Extend the existing `RoleplayMemoryEngine`; do not create a second session store or campaign memory engine.
+
+**Required behavior:**
+
+1. Separate genre from purpose. Support modern, fantasy, science-fiction, historical, mystery, horror, post-apocalyptic, superhero, slice-of-life, romance, and custom genres; support tabletop-RPG, simulation, investigation, interactive-fiction, and sandbox purposes.
+2. Select a presentation profile independently from the genre. D&D tabletop, modern simulation, mystery investigation, and genre narrative profiles are initial contracts.
+3. Switch an existing session only when the latest user turn explicitly requests a mode/roleplay/campaign change. A dragon, sword, office, CEO, spaceship, or other incidental word must not change the active mode.
+4. Bootstrap an unset session only from an unmistakable user request or a clear roleplay signal in host campaign configuration.
+5. Preserve campaign-provided formatting and canon. Never invent dice, outcomes, mechanics, resource changes, or player decisions.
+6. Do not infer a D&D edition from the phrase "D&D". Retain a named edition/ruleset only when explicitly selected.
+7. Persist one active mode per application session and replace the whole prompt contract on a mode switch so prior-format instructions do not leak.
+8. Advance campaign snapshots from v5 to v6. Preserve v1-v5 migration and all existing campaign state. Do not auto-assign a genre to legacy saves.
+9. Expose the mode API through the curated package entry point and integrate it into the host's actual /api/chat generation path, independently of shadow/v4 memory prompt mode.
+10. Keep the mode block compact. It must not compete with the existing token-budgeted lorebook/memory system.
+
+**Required regression tests:** explicit D&D detection, edition uncertainty, D&D-to-modern CEO switching, modern-to-D&D switching, incidental vocabulary stability, casual mention rejection, configuration bootstrap, snapshot v6 round-trip, and v5 migration without mode invention.
+
+**Acceptance:** a user can start a D&D roleplay and receive tabletop presentation, then explicitly switch back to a modern CEO simulation and receive the modern presentation. Subsequent in-world messages retain the active mode. The mode state survives reloads and legacy campaigns migrate without data loss.
+
+**Known limits:** v4.9 does not implement tabletop rules, dice adjudication, combat, character sheets, spell costs, or inventory transactions. Campaign memory is still session-scoped and not yet partitioned by mode; separate application sessions should be used for unrelated campaigns until memory partitioning is implemented.
+
+**Design:** `V4.9_ROLEPLAY_MODE.md`.
