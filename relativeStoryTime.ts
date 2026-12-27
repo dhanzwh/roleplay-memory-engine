@@ -306,10 +306,7 @@ export function resolveStoryTimeText(text: string, anchorInput?: StoryTimeAnchor
     references.push({ phrase: match.phrase, relation: relationForOffset(match.offsetDays), offsetDays: match.offsetDays, targetDate, range: createStoryTimeRange(targetDate, anchor.timeZone), source: 'relative' });
   }
   for (const match of explicitMatches) {
-    if (match.weekday !== undefined && weekdayForDate(match.date) !== match.weekday) {
-      unresolved.push({ phrase: match.phrase, reason: 'weekday-mismatch' });
-      continue;
-    }
+    if (match.weekday !== undefined && weekdayForDate(match.date) !== match.weekday) warnings.push('Weekday label in "' + match.phrase + '" conflicts with the inferred calendar date; the explicit day/month/year was retained as the stronger date anchor.'); // Treats the day number and month as the date anchor because fictional calendars and incomplete roleplay dates may not match the real Gregorian weekday.
     references.push({ phrase: match.phrase, relation: match.date < (anchor.date ?? match.date) ? 'past' : match.date > (anchor.date ?? match.date) ? 'future' : 'present', targetDate: match.date, range: createStoryTimeRange(match.date, anchor.timeZone), source: 'calendar' });
   }
   references.sort((a, b) => a.range.startInclusive - b.range.startInclusive || a.phrase.localeCompare(b.phrase));
@@ -331,7 +328,8 @@ export function resolveStoryTimeOffsets(offsets: number[], anchorInput: StoryTim
     for (const offsetDays of [...new Set(offsets)].sort((a, b) => a - b)) {
       if (!Number.isInteger(offsetDays)) throw new Error('Story-time offsets must be whole calendar days.');
       const targetDate = addCalendarDays(anchor.date, offsetDays);
-      references.push({ phrase: offsetDays < 0 ? Math.abs(offsetDays) + ' days before' : offsetDays > 0 ? offsetDays + ' days after' : 'today', relation: relationForOffset(offsetDays), offsetDays, targetDate, range: createStoryTimeRange(targetDate, anchor.timeZone), source: 'relative' });
+      const label = offsetDays === -2 ? 'day before yesterday / kemarin lusa' : offsetDays === -1 ? 'yesterday / kemarin' : offsetDays === 0 ? 'today / hari ini' : offsetDays === 1 ? 'tomorrow / besok' : offsetDays === 2 ? 'day after tomorrow / lusa' : offsetDays === 3 ? 'next day after tomorrow' : offsetDays < 0 ? Math.abs(offsetDays) + ' days before' : offsetDays + ' days after'; // Gives the model familiar bilingual labels for the most common relative-day offsets.
+      references.push({ phrase: label, relation: relationForOffset(offsetDays), offsetDays, targetDate, range: createStoryTimeRange(targetDate, anchor.timeZone), source: 'relative' });
     }
   }
   return { anchorDate: anchor.date, timeZone: anchor.timeZone, references, unresolved, warnings };
