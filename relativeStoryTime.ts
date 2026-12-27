@@ -200,28 +200,35 @@ export function createStoryTimeRange(date: string, timeZone = 'UTC'): StoryTimeR
   return { date, startInclusive: localMidnightAsUtc(date, timeZone), endExclusive: localMidnightAsUtc(nextDate, timeZone) };
 }
 
-function extractMonthDateReferences(text: string, anchorDate: string): Array<{ phrase: string; date: string; weekday?: number }> {
+function extractMonthDateReferences(text: string, anchorDate?: string): Array<{ phrase: string; date: string; weekday?: number }> {
   const monthNames = Object.keys(MONTHS).sort((a, b) => b.length - a.length).map(name => name.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('|');
   const weekdayNames = Object.keys(WEEKDAYS).sort((a, b) => b.length - a.length).map(name => name.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('|');
   const results: Array<{ phrase: string; date: string; weekday?: number }> = [];
   const monthAfterDay = new RegExp('(?:(?:' + weekdayNames + ')\\s*,?\\s*)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(' + monthNames + ')(?:\\s+(\\d{4}))?', 'giu');
   const monthBeforeDay = new RegExp('(?:(?:' + weekdayNames + ')\\s*,?\\s*)?(' + monthNames + ')\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?', 'giu');
   const weekdayAndDay = new RegExp('(' + weekdayNames + ')\\s*,?\\s*(\\d{1,2})(?:st|nd|rd|th)?(?![\\p{L}\\p{N}])', 'giu');
-  const anchor = parseDateOnly(anchorDate)!;
+  const anchor = anchorDate ? parseDateOnly(anchorDate) : undefined;
   const candidates: Array<{ phrase: string; date: string; weekday?: number; index: number; end: number }> = [];
+  const isoDate = /(?<![\\p{L}\\p{N}])(\\d{4}-\\d{2}-\\d{2})(?![\\p{L}\\p{N}])/gu;
+  for (const match of text.matchAll(isoDate)) candidates.push({ phrase: match[0], date: match[1], index: match.index ?? 0, end: (match.index ?? 0) + match[0].length });
   for (const match of text.matchAll(monthAfterDay)) {
     const weekdayName = match[0].match(new RegExp('^(' + weekdayNames + ')', 'iu'))?.[1]?.toLocaleLowerCase('en');
     const monthName = match[2].toLocaleLowerCase('en');
-    const candidate = formatDate({ year: Number(match[3] ?? anchor.year), month: MONTHS[monthName], day: Number(match[1]) });
+    const year = match[3] ? Number(match[3]) : anchor?.year;
+    if (!year) continue;
+    const candidate = formatDate({ year, month: MONTHS[monthName], day: Number(match[1]) });
     candidates.push({ phrase: match[0], date: candidate, weekday: weekdayName ? WEEKDAYS[weekdayName] : undefined, index: match.index ?? 0, end: (match.index ?? 0) + match[0].length });
   }
   for (const match of text.matchAll(monthBeforeDay)) {
     const weekdayName = match[0].match(new RegExp('^(' + weekdayNames + ')', 'iu'))?.[1]?.toLocaleLowerCase('en');
     const monthName = match[1].toLocaleLowerCase('en');
-    const candidate = formatDate({ year: Number(match[3] ?? anchor.year), month: MONTHS[monthName], day: Number(match[2]) });
+    const year = match[3] ? Number(match[3]) : anchor?.year;
+    if (!year) continue;
+    const candidate = formatDate({ year, month: MONTHS[monthName], day: Number(match[2]) });
     candidates.push({ phrase: match[0], date: candidate, weekday: weekdayName ? WEEKDAYS[weekdayName] : undefined, index: match.index ?? 0, end: (match.index ?? 0) + match[0].length });
   }
   for (const match of text.matchAll(weekdayAndDay)) {
+    if (!anchor) continue;
     const index = match.index ?? 0;
     const end = index + match[0].length;
     if (candidates.some(item => index < item.end && end > item.index)) continue;
@@ -238,6 +245,7 @@ function relationForOffset(offsetDays: number): 'past' | 'present' | 'future' {
 
 function getAnchor(input?: StoryTimeAnchorInput): { date?: string; timeZone: string; source?: 'date' | 'storyTime' | 'timeLabel'; warning?: string } {
   const timeZone = input?.timeZone ?? 'UTC';
+  try { new Intl.DateTimeFormat('en', { timeZone }).format(new Date(0)); } catch { return { timeZone, warning: 'The active scene IANA timezone is invalid: ' + timeZone }; }
   if (!input) return { timeZone };
   if (input.date) {
     const datePrefix = /^(\d{4}-\d{2}-\d{2})/.exec(input.date.trim());
@@ -284,11 +292,11 @@ function collectRelativeMatches(text: string): Array<{ phrase: string; offsetDay
 export function resolveStoryTimeText(text: string, anchorInput?: StoryTimeAnchorInput): StoryTimeResolution {
   const anchor = getAnchor(anchorInput);
   const relativeMatches = collectRelativeMatches(text);
-  const explicitMatches = anchor.date ? extractMonthDateReferences(text, anchor.date) : [];
+  const explicitMatches = extractMonthDateReferences(text, anchor.date);
   const references: ResolvedStoryTimeReference[] = [];
   const unresolved: UnresolvedStoryTimeReference[] = [];
   const warnings: string[] = [];
-  if (anchor.warning) warnings.push(anchor.warning);
+  if (anchor.warning && (relativeMatches.length > 0 || explicitMatches.length > 0)) warnings.push(anchor.warning);
   for (const match of relativeMatches) {
     if (!anchor.date) {
       unresolved.push({ phrase: match.phrase, reason: 'missing-active-scene-date' });
@@ -306,6 +314,26 @@ export function resolveStoryTimeText(text: string, anchorInput?: StoryTimeAnchor
   }
   references.sort((a, b) => a.range.startInclusive - b.range.startInclusive || a.phrase.localeCompare(b.phrase));
   for (const item of unresolved) warnings.push('Could not resolve story-time phrase "' + item.phrase + '" (' + item.reason + ').');
+  return { anchorDate: anchor.date, timeZone: anchor.timeZone, references, unresolved, warnings };
+}
+
+
+/** Creates exact calendar-day windows for deterministic recency retrieval. */
+export function resolveStoryTimeOffsets(offsets: number[], anchorInput: StoryTimeAnchorInput): StoryTimeResolution {
+  const anchor = getAnchor(anchorInput);
+  const references: ResolvedStoryTimeReference[] = [];
+  const unresolved: UnresolvedStoryTimeReference[] = [];
+  const warnings: string[] = [];
+  if (!anchor.date) {
+    warnings.push(anchor.warning ?? 'The active scene has no usable story date.');
+    for (const offsetDays of offsets) unresolved.push({ phrase: String(offsetDays) + ' day offset', reason: 'missing-active-scene-date' });
+  } else {
+    for (const offsetDays of [...new Set(offsets)].sort((a, b) => a - b)) {
+      if (!Number.isInteger(offsetDays)) throw new Error('Story-time offsets must be whole calendar days.');
+      const targetDate = addCalendarDays(anchor.date, offsetDays);
+      references.push({ phrase: offsetDays < 0 ? Math.abs(offsetDays) + ' days before' : offsetDays > 0 ? offsetDays + ' days after' : 'today', relation: relationForOffset(offsetDays), offsetDays, targetDate, range: createStoryTimeRange(targetDate, anchor.timeZone), source: 'relative' });
+    }
+  }
   return { anchorDate: anchor.date, timeZone: anchor.timeZone, references, unresolved, warnings };
 }
 
