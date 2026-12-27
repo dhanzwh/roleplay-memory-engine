@@ -339,7 +339,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   registerNpcEvolution(input: Omit<NpcProfileEvolution,'reviewStatus'|'recordedAt'> & {reviewStatus?:NpcProfileReviewStatus;recordedAt?:number}) { return this.npcProfiles.proposeEvolution(input); }
   reviewNpcEvolution(id:string,status:NpcProfileReviewStatus) { return this.npcProfiles.reviewEvolution(id,status); }
   recordKnowledgeWitness(eventId:string,characterId:string,factIds:string[] = []) { return this.knowledge.recordWitness(eventId,characterId,factIds); }
-  recordKnowledgeTelling(fromCharacterId:string,toCharacterId:string,eventId:string,factIds:string[] = [],evidence?:string,viaEventId?:string) { return this.knowledge.recordTelling(fromCharacterId,toCharacterId,eventId,factIds,evidence,viaEventId); }
+  recordKnowledgeTelling(fromCharacterId:string,toCharacterId:string,eventId:string,factIds:string[] = [],evidence:string|undefined,viaEventId:string) { return this.knowledge.recordTelling(fromCharacterId,toCharacterId,eventId,factIds,evidence,viaEventId); }
   recordKnowledgeReport(input: Parameters<RoleplayKnowledgeGraph['recordReport']>[0]) { return this.knowledge.recordReport(input); }
   recordKnowledgeRumor(input: Parameters<RoleplayKnowledgeGraph['recordRumor']>[0]) { return this.knowledge.recordRumor(input); }
   recordKnowledgeInference(input: Parameters<RoleplayKnowledgeGraph['recordInference']>[0]) { return this.knowledge.recordInference(input); }
