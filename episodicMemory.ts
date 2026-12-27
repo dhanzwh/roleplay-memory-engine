@@ -2,6 +2,7 @@
 
 import type { MemoryAccess, MemoryRecord, MemoryReviewStatus } from './memoryIntelligence'; // Reuses source-memory text, review states, and per-character access without creating another privacy model.
 import type { GeographicIdentityRegistry } from './geographicIdentity'; // Uses registered location identities so event extraction never guesses which place a phrase refers to.
+import type { StoryTimeRange } from './relativeStoryTime'; // Reuses scene-anchored calendar-day windows for exact episodic date filtering.
 
 export type EpisodeKind = 'visit' | 'journey' | 'celebration' | 'conversation' | 'milestone' | 'incident' | 'other'; // Classifies a remembered occurrence without changing the canonical identity of its location.
 export type EpisodeStatus = 'planned' | 'active' | 'completed' | 'cancelled' | 'unknown'; // Separates intentions from events that have actually happened.
@@ -56,6 +57,7 @@ export interface EpisodeSearchOptions { // Defines deterministic filtering and r
   strictKnowledge?: boolean; // Enables fail-closed event access filtering whenever the caller is generating NPC dialogue.
   includeCandidates?: boolean; // Explicitly allows unreviewed candidate events for review tools rather than ordinary prompts.
   includeDisputed?: boolean; // Explicitly allows disputed events for audit tools rather than ordinary prompts.
+  storyTimeRanges?: StoryTimeRange[]; // Restricts retrieval to events overlapping one or more resolved fictional calendar days.
   limit?: number; // Caps returned events while keeping distinct event IDs separate.
 } // Ends EpisodeSearchOptions.
 
@@ -230,11 +232,19 @@ export class EpisodicMemoryStore { // Stores distinct story occurrences and inde
       if (options.countryIds?.length && !options.countryIds.includes(record.countryId ?? '')) continue; // Applies a multi-country allowlist only when the query explicitly names several countries.
       if (options.participantIds?.some(id => !record.participants.includes(id))) continue; // Requires all requested participants to be explicitly attached to the event.
       if (strict && !explicitlyKnownByAll(record, perspectives)) continue; // Blocks a relevant but unauthorized memory before any relevance score is calculated.
+      const temporalMatch = options.storyTimeRanges?.length ? options.storyTimeRanges.some(range => { // Checks exact fictional-day windows before event relevance scoring.
+        const eventStart = record.startTime ?? record.storyTime; // Uses the event's authoritative story timestamp rather than its database creation time.
+        if (eventStart === undefined) return false; // Fails closed when the event has no fictional-world timestamp.
+        const eventEnd = record.endTime ?? eventStart + 1; // Treats a point event as a one-millisecond interval while preserving longer visits.
+        return eventStart < range.endExclusive && eventEnd > range.startInclusive; // Uses interval overlap so overnight events can match either applicable story date.
+      }) : false; // Records whether this episode belongs to one of the resolved dates.
+      if (options.storyTimeRanges?.length && !temporalMatch) continue; // Excludes events from other dates when a temporal reference was resolved.
       const scored = scoreEpisode(record, options.query ?? ''); // Computes transparent title/place/purpose/occasion matching for this one occurrence.
-      if (options.query?.trim() && scored.score <= 0 && !options.placeId && !options.placeIds?.length && !options.countryId && !options.countryIds?.length && !options.participantIds?.length) continue; // Avoids unrelated free-text results but still permits an exact place, descendant-place, country, or participant filter to retrieve its matching events.
+      if (temporalMatch) { scored.score = Math.min(1, scored.score + 0.45); scored.matchedFields.push('temporal'); } // Gives exact date overlap an explainable boost so a relative-time-only query can retrieve the event.
+      if (options.query?.trim() && scored.score <= 0 && !options.placeId && !options.placeIds?.length && !options.countryId && !options.countryIds?.length && !options.participantIds?.length && !options.storyTimeRanges?.length) continue; // Avoids unrelated free-text results but permits exact time windows and explicit metadata filters.
       hits.push({ episode: copyEpisode(record), score: scored.score, matchedFields: scored.matchedFields }); // Adds the unique episode with field-level explanation instead of grouping by location.
     } // Ends event candidate scan.
-    const intentFields = new Set(['purpose', 'occasion', 'timeLabel']); // Identifies event-specific fields that distinguish one visit from another at the same venue.
+    const intentFields = new Set(['purpose', 'occasion', 'timeLabel', 'temporal']); // Identifies event-specific fields, including exact date evidence, that distinguish repeated visits.
     const intentMatchedHits = hits.filter(hit => hit.matchedFields.some(field => intentFields.has(field))); // Finds episodes whose occasion or story period directly matches the query.
     const selectedHits = intentMatchedHits.length ? intentMatchedHits : hits; // When the user names a specific occasion, suppresses other visits that match only the shared location.
     return selectedHits.sort((a, b) => b.score - a.score || (a.episode.startTime ?? a.episode.storyTime ?? a.episode.createdAt) - (b.episode.startTime ?? b.episode.storyTime ?? b.episode.createdAt) || a.episode.id.localeCompare(b.episode.id)).slice(0, Math.max(0, options.limit ?? 10)); // Sorts by relevance then story chronology while retaining each occurrence.
