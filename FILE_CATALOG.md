@@ -4,6 +4,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 
 **Repository:** `dhanzwh/roleplay-memory-engine`  
 **Catalog scope:** all tracked files present on the `main` branch when this catalog was written.  
+**Current package version:** `4.7.0`.  
 **Current package version:** `4.6.0`.
 
 ## Repository automation and configuration
@@ -15,7 +16,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `.github/PULL_REQUEST_TEMPLATE.md` | Pull-request checklist covering the change summary, verification performed, documentation, compatibility, and source-lorebook immutability. |
 | `.github/workflows/ci.yml` | GitHub Actions workflow for installing the declared TypeScript toolchain, running strict type-checking, and building and executing regression tests on pushes, pull requests, and manual dispatch. |
 | `.gitignore` | Excludes generated build output, local dependencies, temporary files, and local-only artifacts from version control. It does not authorize ignoring or mutating the original lorebook. |
-| `package.json` | Defines the npm package metadata, v4.5.0 version, TypeScript build/check commands, repository audit command, automated test command, runtime requirement, and public package entry points. |
+| `package.json` | Defines the npm package metadata, v4.7.0 version, TypeScript build/check commands, repository audit command, automated test command, runtime requirement, and public package entry points. |
 | `tsconfig.json` | Configures strict TypeScript compilation targeting ES2022/CommonJS and emits JavaScript plus declaration files into the ignored `dist/` directory. |
 
 ## Project entry points and integration guidance
@@ -25,7 +26,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `README.md` | Main project introduction. Explains the engine's capabilities, current development line, architecture, setup commands, host integration obligations, verification boundaries, immutable-source rule, and links to deeper documentation. |
 | `FILE_CATALOG.md` | This file. Provides an individual description for every repository file and identifies legacy documents versus current implementation modules. |
 | `AGENT_TASK.md` | Main task brief for a coding agent integrating the engine into a host roleplay application. It defines architecture constraints, integration expectations, testing obligations, and behaviors that must not be fabricated. |
-| `AGENT_UPGRADE_GUIDE.md` | Version-by-version implementation playbook for coding agents. It explains the goal, target files, implementation sequence, invariants, regression tests, and acceptance criteria for every documented milestone from v3.1 through v4.6, while marking the undocumented v4.1 gap explicitly. |
+| `AGENT_UPGRADE_GUIDE.md` | Version-by-version implementation playbook for coding agents. It explains the goal, target files, implementation sequence, invariants, regression tests, and acceptance criteria for every documented milestone from v3.1 through v4.7, including world, character, and knowledge evolution. |
 | `AGENT_INTEGRATION_V3.6.md` | Historical coding-agent integration guide for the v3.6 retrieval and learning-to-rank architecture. Retained for upgrade history and compatibility context, not as the current release specification. |
 | `AGENT_INTEGRATION_V3.7.md` | Historical coding-agent guide for memory ingestion, source preservation, turn awareness, review lifecycle, incremental indexing, and strict knowledge access introduced around v3.7. |
 | `AGENT_INTEGRATION_V3.8.md` | Historical integration guide for episode identity, geographic identity, separate visits, and country/location constraints. |
@@ -88,12 +89,12 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `geographicIdentity.ts` | Canonical geography registry and validation layer for countries and places. Enforces explicit identity constraints to prevent fuzzy substitutions such as confusing Sweden with Switzerland. |
 | `countrySeedData.ts` | Seed data used to initialize the geography registry with canonical country identities, codes, and supported name variants. |
 | `relativeStoryTime.ts` | Resolves relative Indonesian/English story-date expressions against an explicit active-scene anchor and timezone. Produces date ranges, unresolved-reference diagnostics, and prompt directives without using the computer clock as fictional time. |
-| `temporalWorldState.ts` | Tracks time-scoped world facts with provenance, confidence, planned/active/superseded/cancelled/disputed states, historical lookup, explicit activation, rollback, and persistence. |
+| `temporalWorldState.ts` | Tracks durable world entities and time-scoped facts for characters, organizations, projects, places, scenes, situations, and assets, with provenance, review gating, planned/active/historical states, age derivation, historical lookup, activation, rollback, and persistence. |
 | `narrativeContinuity.ts` | Maintains roleplay scene continuity, including character presence/activity, intentions, arrivals/departures, and rewind/replay-safe event state. |
 | `narrativeCausality.ts` | Records and retrieves explicit reviewed causal links between narrative events. It does not infer causality from chronological order alone and applies character-perspective constraints. |
 | `characterMind.ts` | Stores character-scoped subjective mental state such as beliefs, suspicions, goals, intentions, emotions, and opinions with provenance, confidence, and temporal validity. |
 | `characterVoice.ts` | Stores speaker-specific voice, register, language competence, pronoun, and form-of-address constraints and validates generated dialogue against those profiles. |
-| `socialRelations.ts` | Represents explicit directed social and kinship relationships independently from address terms, so honorifics or familiar labels do not manufacture biological relationships. |
+| `socialRelations.ts` | Represents explicit directed social and kinship relationships independently from address terms; supports time-valid starts/ends and retained relationship history without automatic inverse or honorific-based kinship inference. |
 | `familyRelationships.ts` | Provides directed family-relation helpers and explicit family canon, distinguishing biological parents, spouses, and derived parent-in-law relations. |
 | `factReconciliation.ts` | Tracks competing source-backed claims, predicate scope/cardinality, temporal overlap, contradictions, explicit resolution/dismissal, and disputed-fact filtering without silently selecting truth. |
 | `learningToRank.ts` | Defines normalized retrieval feature vectors, heuristic scoring, LambdaMART training and inference, model validation/serialization, and ranking evaluation. A trained model is used only when the host supplies one. |
@@ -103,7 +104,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `semanticEvaluation.ts` | Evaluates semantic retrieval results against relevance-labelled fixtures and reports ranking quality independently from the production lexical scorer. |
 | `semanticModelConfig.ts` | Defines the semantic model and tokenizer configuration contract, including model identity and inference-relevant parameters expected by the semantic retrieval bridge. |
 | `androidSemanticBridge.ts` | TypeScript boundary for preparing semantic query inputs and consuming on-device inference results while keeping platform-specific execution outside the core engine. |
-| `index.ts` | Curated public TypeScript package entry point. Re-exports the stable app-facing engine, timeline, evaluation, and episodic APIs without exposing every internal helper or creating ambiguous wildcard exports. |
+| `index.ts` | Curated public TypeScript package entry point. Re-exports the app-facing engine, temporal world entities/facts, NPC evolution, social history, knowledge provenance, timeline, evaluation, and episodic APIs without ambiguous wildcard exports. |
 
 ## Android implementation and model tooling
 
@@ -115,7 +116,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `androidSemanticBridge.test.ts` | Regression tests for the TypeScript Android semantic bridge, including input/output contracts and error handling. |
 | `scripts/repository-audit.cjs` | Repository integrity checker. Scans repository files for byte-identical duplicates and parses substantial TypeScript/JavaScript function bodies to detect repeated implementations. It is wired into the npm test workflow. |
 
-## Tests and demonstrations
+## World and NPC evolution v4.7\n\n| File | Description |\n|---|---|\n| `docs/WORLD_AND_NPC_EVOLUTION_V4.7.md` | Current v4.7 specification for world/project/scene/place evolution, NPC profile and relationship changes, knowledge provenance, fictional time, host integration, and review rules. |\n\n## Tests and demonstrations
 
 | File | Description |
 |---|---|
@@ -137,7 +138,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `tests/lexical-precision-v4.3.test.cjs` | v4.3 regressions for English morphology inside Indonesian-dominant sentences, mixed-language retrieval, typo correction, transposition, and query expansion diagnostics. |
 | `tests/relative-story-time.test.cjs` | Node test suite for scene-relative date parsing, local-day boundaries, timezone handling, unresolved references, and timeline-window calculations. |
 | `tests/retrieval-evaluation.test.cjs` | Node test suite for ranking metrics, graded nDCG behavior, duplicate-result handling, macro averages, and invalid parameters. |
-| `tests/source-lifecycle-v4.4.test.cjs` | v4.4 regressions for stable-ID source replacement, idempotent source removal, preservation of unrelated records, and episode-link detachment. |
+| `tests/source-lifecycle-v4.4.test.cjs` | v4.4 regressions for stable-ID source replacement, idempotent source removal, preservation of unrelated records, and episode-link detachment. |\n| `tests/npc-identity-v4.6.test.cjs` | v4.6 regressions for NPC profile dimensions, provenance, candidate gating, lorebook candidate extraction, persistence, and explicit directed relationships. |\n| `tests/v4.7-world-and-npc-evolution.test.cjs` | v4.7 regressions for project phase history, age calculation/uncertainty, world review gates, personality evolution, relationship lifecycle, NPC knowledge provenance, and v5 context/snapshot persistence. |
 
 ## File-count and maintenance notes
 
