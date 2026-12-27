@@ -1,0 +1,118 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { RoleplayMemoryEngine } = require('../dist/roleplayMemoryEngine.js');
+const { TemporalWorldStateEngine } = require('../dist/temporalWorldState.js');
+const { NpcProfileRegistry } = require('../dist/npcProfile.js');
+const { SocialRelationshipGraph } = require('../dist/socialRelations.js');
+const { RoleplayKnowledgeGraph } = require('../dist/knowledgeGraph.js');
+
+const ts = value => Date.parse(value + 'T00:00:00.000Z');
+
+test('world entities and project phases evolve without erasing prior state', () => {
+  const world = new TemporalWorldStateEngine();
+  world.registerEntity({ id:'project:medicine-factory', kind:'project', name:'Medicine factory', source:'campaign canon', reviewStatus:'accepted' });
+  world.addFact({ id:'fact:factory-phase-foundation', subjectId:'project:medicine-factory', predicate:'PHASE', object:'foundation', kind:'project', validFrom:ts('2026-01-01'), source:'user turn: project has entered foundation phase', assertion:'canon' });
+  world.supersedeFact('fact:factory-phase-foundation', {
+    id:'fact:factory-phase-structure', subjectId:'project:medicine-factory', predicate:'PHASE', object:'structural works', kind:'project', validFrom:ts('2026-06-01'), source:'user turn: structural works have begun', assertion:'canon'
+  }, 'world-event:factory-phase-change');
+  assert.equal(world.query({subjectId:'project:medicine-factory',predicate:'PHASE',asOf:ts('2026-03-01')})[0].object,'foundation');
+  assert.equal(world.query({subjectId:'project:medicine-factory',predicate:'PHASE'})[0].object,'structural works');
+  const snapshot=world.toJSON();
+  const restored=TemporalWorldStateEngine.fromJSON(snapshot);
+  assert.equal(restored.query({subjectId:'project:medicine-factory',predicate:'PHASE'})[0].object,'structural works');
+  assert.equal(restored.rollbackEvent('world-event:factory-phase-change'),true);
+  assert.equal(restored.query({subjectId:'project:medicine-factory',predicate:'PHASE'})[0].object,'foundation');
+});
+
+test('age derives from an exact birth date and does not use the computer clock', () => {
+  const world=new TemporalWorldStateEngine();
+  world.registerEntity({id:'character:child',kind:'character',name:'Child',source:'campaign canon',reviewStatus:'accepted',birthDate:'2020-03-15'});
+  const before=world.renderEvolutionContext({entityIds:['character:child'],asOfDate:'2026-03-14'});
+  const after=world.renderEvolutionContext({entityIds:['character:child'],asOfDate:'2026-03-15'});
+  const later=world.renderEvolutionContext({entityIds:['character:child'],asOfDate:'2027-03-15'});
+  assert.match(before,/5 years/);
+  assert.match(after,/6 years/);
+  assert.match(later,/7 years/);
+});
+
+test('age anchor without a birthday preserves uncertainty instead of inventing an age', () => {
+  const world=new TemporalWorldStateEngine();
+  world.registerEntity({id:'character:age-anchor',kind:'character',name:'Age anchored',source:'campaign canon',reviewStatus:'accepted',ageAnchor:{years:6,asOfDate:'2026-12-27'}});
+  const rendered=world.renderEvolutionContext({entityIds:['character:age-anchor'],asOfDate:'2027-12-28'});
+  assert.match(rendered,/exact current age is unknown/);
+});
+
+test('world changes proposed as candidates stay outside accepted evolution context until reviewed', () => {
+  const world=new TemporalWorldStateEngine();
+  world.registerEntity({id:'place:clinic',kind:'place',name:'Clinic',source:'assistant suggestion',reviewStatus:'candidate'});
+  world.addFact({id:'fact:clinic-state',subjectId:'place:clinic',predicate:'STATE',object:'renovated',kind:'place',source:'assistant suggestion',assertion:'inference',reviewStatus:'candidate'});
+  assert.equal(world.renderEvolutionContext({queryText:'Clinic'}),'');
+  world.reviewEntity('place:clinic','accepted');
+  world.reviewFact('fact:clinic-state','accepted','world-review:clinic','user confirmed');
+  assert.match(world.renderEvolutionContext({queryText:'Clinic'}),/CURRENT STATE: renovated/);
+});
+
+test('approving a disputed world fact restores it to an active accepted fact', () => {
+  const world=new TemporalWorldStateEngine();
+  world.addFact({id:'fact:truth',subjectId:'place:x',predicate:'STATE',object:'open',kind:'place',source:'user'});
+  world.disputeFact('fact:truth','world-dispute:truth','later correction','This was contested');
+  world.reviewFact('fact:truth','accepted','world-review:truth','user confirms correction');
+  assert.equal(world.query({subjectId:'place:x'})[0].status,'active');
+  assert.equal(world.query({subjectId:'place:x'})[0].reviewStatus,'accepted');
+});
+
+test('NPC personality evolution is review-gated and evaluated at fictional time', () => {
+  const profiles=new NpcProfileRegistry();
+  profiles.upsert({characterId:'npc:pilot',displayName:'Rhea',aliases:[],personality:['cautious'],traits:['patient'],values:[],motivations:[],fears:[],habits:[],emotionalTriggers:[],decisionStyle:[],socialBehavior:[],boundaries:[],contradictions:[],relationshipContext:[],sourceRefs:['canon:1'],source:'campaign canon',reviewStatus:'accepted',confidence:1});
+  profiles.proposeEvolution({id:'evolution:rhea:trust',characterId:'npc:pilot',field:'personality',operation:'add',values:['more trusting after the rescue'],effectiveFrom:ts('2026-08-01'),source:'episode:rescue',sourceEventIds:['episode:rescue'],confidence:0.9});
+  assert.doesNotMatch(profiles.renderForCharacter('npc:pilot',ts('2026-09-01')),/more trusting/);
+  profiles.reviewEvolution('evolution:rhea:trust','accepted');
+  assert.doesNotMatch(profiles.renderForCharacter('npc:pilot',ts('2026-07-31')),/more trusting/);
+  assert.match(profiles.renderForCharacter('npc:pilot',ts('2026-08-01')),/more trusting after the rescue/);
+  const restored=NpcProfileRegistry.fromJSON(profiles.toJSON());
+  assert.match(restored.renderForCharacter('npc:pilot',ts('2026-09-01')),/more trusting after the rescue/);
+});
+
+test('NPC relationships retain ended history and never create inverse edges implicitly', () => {
+  const graph=new SocialRelationshipGraph();
+  const edge=graph.addRelation({from:'npc:a',relation:'FRIEND_OF',to:'npc:b',source:'episode:friendship',validFrom:ts('2026-01-01')});
+  assert.equal(graph.hasRelation('npc:a','FRIEND_OF','npc:b',ts('2026-02-01')),true);
+  assert.equal(graph.hasRelation('npc:b','FRIEND_OF','npc:a',ts('2026-02-01')),false);
+  graph.endRelation(edge.id,ts('2026-06-01'),'episode:fallout');
+  assert.equal(graph.hasRelation('npc:a','FRIEND_OF','npc:b',ts('2026-05-31')),true);
+  assert.equal(graph.hasRelation('npc:a','FRIEND_OF','npc:b',ts('2026-06-01')),false);
+  assert.equal(graph.history('npc:a','npc:b').length,1);
+  assert.equal(SocialRelationshipGraph.fromJSON(graph.toJSON()).history('npc:a','npc:b')[0].status,'ended');
+});
+
+test('NPC knowledge reports, rumors and inferences preserve epistemic source', () => {
+  const graph=new RoleplayKnowledgeGraph();
+  graph.registerCharacter({id:'npc:reporter',name:'Reporter'});
+  graph.registerCharacter({id:'npc:recipient',name:'Recipient'});
+  graph.registerCharacter({id:'npc:observer',name:'Observer'});
+  graph.registerEvent({id:'event:private-meeting',title:'Private meeting',summary:'The board discussed a confidential plan.',time:ts('2026-01-01'),participantIds:['npc:reporter'],visibility:'private'});
+  graph.recordWitness('event:private-meeting','npc:reporter');
+  graph.recordReport({id:'event:report',reporterId:'npc:reporter',recipientId:'npc:recipient',knowledgeId:'event:event:private-meeting',evidence:'Reporter told the recipient about the board meeting.',time:ts('2026-03-01')});
+  assert.equal(graph.knows('npc:recipient','event:event:private-meeting',ts('2026-02-01')),false);
+  assert.equal(graph.knows('npc:recipient','event:event:private-meeting',ts('2026-03-01')),true);
+  graph.recordRumor({id:'event:rumor',recipientId:'npc:observer',claim:'The factory may be delayed.',time:ts('2026-04-01'),confidence:0.2});
+  const rumor=graph.toJSON().grants.find(grant=>grant.knowledgeId==='event:event:rumor');
+  assert.equal(rumor.epistemicStatus,'rumor');
+  assert.match(graph.renderKnowledgeForCharacter('npc:observer',ts('2026-05-01')),/\[rumor;/);
+  assert.throws(()=>graph.recordInference({id:'event:bad-inference',characterId:'npc:observer',claim:'The CEO is hiding something.',basedOnKnowledgeIds:['unknown'],evidence:'unsupported'}),/only evidence already known/);
+  graph.recordInference({id:'event:inference',characterId:'npc:recipient',claim:'The board may delay the launch.',basedOnKnowledgeIds:['event:event:private-meeting'],evidence:'Reasoned from the private meeting.',time:ts('2026-05-01')});
+  assert.match(graph.renderKnowledgeForCharacter('npc:recipient',ts('2026-06-01')),/\[inference;/);
+});
+
+test('engine v5 snapshots preserve v4.7 sidecars and return world evolution in context', () => {
+  const engine=new RoleplayMemoryEngine();
+  engine.registerWorldEntity({id:'project:campaign',kind:'project',name:'Campaign project',source:'canon',reviewStatus:'accepted'});
+  engine.addWorldFact({id:'fact:campaign-state',subjectId:'project:campaign',predicate:'PHASE',object:'foundation',kind:'project',source:'canon'});
+  const snapshot=engine.toJSON();
+  assert.equal(snapshot.version,5);
+  const restored=RoleplayMemoryEngine.fromJSON(snapshot);
+  const context=restored.buildContext('project phase',{activeWorldEntityIds:['project:campaign'],storyTimeAnchor:{date:'2026-03-01'}});
+  assert.match(context.worldEvolutionBlock,/CURRENT PHASE: foundation/);
+  assert.match(context.memoryBlock,/WORLD EVOLUTION STATE/);
+  assert.deepEqual(restored.toJSON().worldState.entities.map(entity=>entity.id),['project:campaign']);
+});
