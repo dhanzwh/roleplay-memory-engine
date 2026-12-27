@@ -68,7 +68,7 @@ export interface RoleplayModeResolution {
 const MODE_INTENT = /\b(?:start|begin|switch|change|return|go back|back to|resume|play|run|do|want|wanna|let'?s|make|create|mulai|ingin|mau|pengen|buat|bikin|ganti|pindah|balik|kembali|ubah)\b.{0,90}\b(?:role.?play|campaign|rpg|d\s*&\s*d|dungeons?\s*&?\s*dragons?|modern|fantasy|sci.?fi|science fiction|historical|mystery|horror|post.?apocalyptic|superhero|slice.?of.?life|romance|ceo|business simulation|corporate simulation)\b/i;
 
 const ROLEPLAY_WITH_SETTING = /\b(?:role.?play|campaign|rpg)\b.{0,80}\b(?:as|in|with|back|for|set in)\b/i;
-const DND_REQUEST = /\b(?:d\s*&\s*d|dungeons?\s*(?:&|and)\s*dragons?)\b.{0,80}\b(?:role.?play|campaign|adventure|game|session|rpg|5e|2024 rules)\b|\b(?:role.?play|campaign|adventure|game|session|rpg)\b.{0,80}\b(?:d\s*&\s*d|dungeons?\s*(?:&|and)\s*dragons?)\b/i;
+const DND_REQUEST = /\b(?:d\s*&\s*d|dungeons?\s*(?:&|and)\s*dragons?)\b.{0,80}\b(?:role.?play|tabletop rpg|ttrpg|rpg|dungeon master|game master)\b|\b(?:role.?play|tabletop rpg|ttrpg|rpg)\b.{0,80}\b(?:d\s*&\s*d|dungeons?\s*(?:&|and)\s*dragons?)\b/i;
 
 function hasExplicitModeIntent(text: string): boolean {
   const normalized = text.trim();
@@ -233,7 +233,10 @@ export function resolveRoleplayMode(
 
   // A campaign context may bootstrap a new session only when it identifies a roleplay format clearly.
   const contextHasRoleplaySignal = /\b(?:role.?play|interactive fiction|campaign|berperan sebagai|main peran)\b/i.test(bootstrapText);
-  const acceptedCandidate = candidate && (explicit || contextHasRoleplaySignal) ? candidate : null;
+  const contextHasConflictingModes = !explicit
+    && /\b(?:d\s*&\s*d|dungeons?\s*(?:&|and)\s*dragons?|tabletop rpg|ttrpg)\b/i.test(bootstrapText)
+    && /\b(?:modern|contemporary|ceo|corporate|business simulation|company simulation)\b/i.test(bootstrapText);
+  const acceptedCandidate = candidate && !contextHasConflictingModes && (explicit || contextHasRoleplaySignal) ? candidate : null;
 
   if (!acceptedCandidate) {
     return {
