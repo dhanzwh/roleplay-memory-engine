@@ -19,7 +19,7 @@ import type { SocialGraphSnapshot, LegacySocialGraphSnapshot, SocialRelation } f
 import { TemporalWorldStateEngine } from './temporalWorldState';
 import type { TemporalWorldSnapshot, WorldEntityInput, WorldFactInput, WorldReviewStatus } from './temporalWorldState';
 import { RoleplayKnowledgeGraph } from './knowledgeGraph';
-import type { KnowledgeGraphSnapshot } from './knowledgeGraph'; // Adds speaker-specific register and language-competence controls without changing existing memory retrieval.
+import type { KnowledgeGraphSnapshot, KnowledgeUtteranceInput } from './knowledgeGraph';
 import type { VoiceDirective, VoiceResolutionInput, VoiceStyleSnapshot, VoiceValidationResult } from './characterVoice'; // Imports the app-facing voice configuration, prompt, and validation contracts.
 import { NarrativeCausalMemoryEngine } from './narrativeCausality'; // Adds explicit causal recall over accepted episodic events without inferring causes from chronology.
 import type { CausalMemoryInput, CausalMemoryLink, NarrativeCausalSnapshot, NarrativeRecallOptions, NarrativeRecallResult } from './narrativeCausality'; // Imports the causal-link, persistence, and perspective-safe recall contracts.
@@ -339,7 +339,17 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   registerNpcEvolution(input: Omit<NpcProfileEvolution,'reviewStatus'|'recordedAt'> & {reviewStatus?:NpcProfileReviewStatus;recordedAt?:number}) { return this.npcProfiles.proposeEvolution(input); }
   reviewNpcEvolution(id:string,status:NpcProfileReviewStatus) { return this.npcProfiles.reviewEvolution(id,status); }
   recordKnowledgeWitness(eventId:string,characterId:string,factIds:string[] = []) { return this.knowledge.recordWitness(eventId,characterId,factIds); }
-  recordKnowledgeTelling(fromCharacterId:string,toCharacterId:string,eventId:string,factIds:string[] = [],evidence:string|undefined,viaEventId:string) { return this.knowledge.recordTelling(fromCharacterId,toCharacterId,eventId,factIds,evidence,viaEventId); }
+  recordKnowledgeUtterance(input:Omit<KnowledgeUtteranceInput,'time'> & {time:string|number}) {
+    const timestamp=typeof input.time==='number' ? input.time : Date.parse(input.time);
+    if (!Number.isFinite(timestamp)) throw new Error('A knowledge utterance requires a parseable fictional story timestamp.');
+    return this.knowledge.recordUtterance(input);
+  }
+  recordKnowledgeTelling(fromCharacterId:string,toCharacterId:string,eventId:string,factIds:string[] = [],evidence:string|undefined,viaEventId:string) {
+    const sourceEvent=this.knowledge.toJSON().events.find(event=>event.id===viaEventId);
+    const timestamp=sourceEvent?.time === undefined ? undefined : typeof sourceEvent.time==='number' ? sourceEvent.time : Date.parse(sourceEvent.time);
+    if (!sourceEvent || !Number.isFinite(timestamp)) throw new Error('A telling requires a separately registered conversation/utterance event with a fictional story timestamp.');
+    return this.knowledge.recordTelling(fromCharacterId,toCharacterId,eventId,factIds,evidence,viaEventId);
+  }
   recordKnowledgeReport(input: Parameters<RoleplayKnowledgeGraph['recordReport']>[0]) { return this.knowledge.recordReport(input); }
   recordKnowledgeRumor(input: Parameters<RoleplayKnowledgeGraph['recordRumor']>[0]) { return this.knowledge.recordRumor(input); }
   recordKnowledgeInference(input: Parameters<RoleplayKnowledgeGraph['recordInference']>[0]) { return this.knowledge.recordInference(input); }
