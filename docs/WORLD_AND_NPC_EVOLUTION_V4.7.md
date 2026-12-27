@@ -56,13 +56,13 @@ RoleplayKnowledgeGraph distinguishes:
 - Rumors, explicitly unverified.
 - Inferences, explicitly marked as the character's conclusion.
 
-recordReport rejects a reporter who does not already know the information being transmitted. recordRumor never promotes rumor to objective world canon. recordInference requires the character to already know every supporting knowledge ID. Knowledge grants retain source events and are filtered by the supplied fictional time when the grant event has a parseable time.
+recordReport rejects a reporter who does not already know the information being transmitted. recordRumor never promotes rumor to objective world canon. recordInference requires the character to already know every supporting knowledge ID. Knowledge grants retain source events and are filtered by the supplied fictional time. Historical retrieval fails closed for private grants without a source event or usable event timestamp; explicitly timeless manual/public grants and public facts without an event timestamp remain available.
 
 Perspective permissions remain separate from identity injection:
 - activeSpeakerIds / identityCharacterIds select whose stable identity and relationship context is needed.
 - perspectiveCharacterIds selects whose private event-knowledge ledger and eligible memories may be used.
 - Do not use a speaker ID as permission to read every private event.
-- Do not transfer one NPC's knowledge to another because they share a scene, family, workplace, or relationship.
+- Do not transfer one NPC's knowledge to another because they share a scene, family, workplace, or relationship. For a historical telling, create a separate conversation/utterance event with its actual fictional timestamp and pass that event ID as viaEventId. An undated telling cannot establish when the recipient learned the information.
 
 ## Fictional time and age
 
