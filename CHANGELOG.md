@@ -1,5 +1,17 @@
 # Changelog
 
+## v4.3 — Lexical Precision + Repository Integrity
+
+- Extended the existing multilingual analyzer so English light-stemming variants are added inside Indonesian-dominant, code-switched sentences while preserving exact surface tokens.
+- Replaced the raw-character fuzzy similarity calculation with trigram candidate generation followed by bounded optimal-string-alignment edit distance, including adjacent transpositions.
+- Tightened fuzzy expansion defaults to a 0.75 normalized similarity threshold and a 0.45 contribution weight; shorter tokens are limited to one edit and longer tokens to two edits.
+- Added query-side `lexicalExpansions` diagnostics to search debug output, identifying indexed exact, stem, slang, synonym, synonym-stem, and fuzzy terms with their weights.
+- Added v4.3 regression tests for mixed-language stemming, retrieval from Indonesian-English code-switching, short-name typo recovery, and adjacent transposition handling.
+- Added `scripts/repository-audit.cjs` and `npm run audit:repo` to detect byte-identical files and repeated substantial TypeScript/JavaScript function bodies.
+- Added `FILE_CATALOG.md` with an individual responsibility description for every repository file and documented the v4.3 behavior in `docs/LEXICAL_PRECISION_V4.3.md`.
+- Updated npm package version to 4.3.0 and made the repository audit run before the build and synthetic Node tests.
+- Kept the original lorebook read-only and outside the repository; this release does not rewrite, normalize, or import the source corpus.
+
 ## v3.1 — Narrative Continuity Engine
 
 - Added `narrativeContinuity.ts` for scene state, character presence/activity, pending intentions, explicit departures/arrivals, event persistence, and rewind/replay.
