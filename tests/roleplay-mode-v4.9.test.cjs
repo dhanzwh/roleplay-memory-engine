@@ -109,7 +109,7 @@ test('wanting to read about D&D does not change a modern campaign', () => {
   });
 
   assert.equal(next.changed, false);
-  assert.equal(next.profile.formatId, 'modern-narrative');
+  assert.equal(next.profile.formatId, 'modern-simulation');
 });
 
 test('ambiguous mixed genre configuration does not bootstrap a guessed mode', () => {
