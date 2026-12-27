@@ -501,3 +501,49 @@ Do not describe a planned item as completed. Do not describe synthetic tests as 
 **Required tests:** profile dimensions, provenance and review gating, missing-profile no-invention, snapshot round-trip, v3.7-v4.5 migration, explicit relationship direction, no address-to-kinship inference, perspective-only rendering, and unchanged legacy voice/knowledge tests.
 
 **Acceptance:** each speaker receives their own accepted personality profile and explicit relationship facts; minor NPC profiles remain retrievable by stable identity; unknown facts remain unknown; engine remains campaign-agnostic.
+
+
+## v4.7 — World, Character & Knowledge Evolution
+
+**Goal:** Make durable parts of the campaign world and its people evolve over fictional time, retaining historical state and evidence. Implement this by extending the existing canonical stores. Do not create parallel identity, geography, scene, mind, episodic, or relationship systems.
+
+**Design specification:** [docs/WORLD_AND_NPC_EVOLUTION_V4.7.md](./docs/WORLD_AND_NPC_EVOLUTION_V4.7.md).
+
+**Canonical modules:** existing `temporalWorldState.ts`, `npcProfile.ts`, `socialRelations.ts`, `knowledgeGraph.ts`, `incrementalMemoryIndex.ts`, and `roleplayMemoryEngine.ts`. Keep using `geographicIdentity.ts` for canonical locations, `narrativeContinuity.ts` for active scene movement/presence, `episodicMemory.ts` for distinct visits/events, and `characterMind.ts` for scene-level subjective mental state.
+
+**Required behavior:**
+
+1. Register a durable entity once with a stable campaign ID. Entity kinds include character, organization, project, place, scene, situation, asset, and event. Use aliases only when source-backed.
+2. Reuse exact place IDs from the existing geographic registry. Do not create an alternate place identity or duplicate current-scene presence/travel state.
+3. Represent changing properties as temporal facts with fictional `validFrom`, optional `validTo`, separate `recordedAt`, source, assertion, confidence, and review status.
+4. Keep planned changes separate from current state. A factory's proposed structural phase is not true until a source-backed completion/activation is recorded. Elapsed time is not proof of progress.
+5. Preserve history when a fact changes. Use explicit supersession or plan activation; don't overwrite old facts. A query at an earlier fictional time must return the state that was valid then.
+6. Treat new entity/fact extraction as candidate unless the source is explicit user canon or a trusted reviewed import. Never let model speculation become accepted world truth by default.
+7. Derive age from an exact DOB if present. Otherwise preserve an age anchor. Never infer an exact birthday from a numeric age. A birthday month/day may be used only when explicitly sourced.
+8. Propose stable personality evolution only when a meaningful sustained change is supported by a linked experience. Temporary emotions/beliefs/goals remain in `characterMind.ts`.
+9. Extend the existing directed `SocialRelationshipGraph` with time-valid starts/ends and history. Do not auto-create inverse relations or kinship from labels/honorifics.
+10. Distinguish confirmed/witnessed knowledge, told/reported information, rumors, and character inferences. Reports require that the reporter already knows the item; inferences require already-known evidence; rumor never becomes objective canon.
+11. Keep identity and permission scopes separate. Active speaker IDs may select stable profile context, but only explicit perspective IDs can select private knowledge. Pass the fictional story timestamp into knowledge retrieval so future grants cannot leak backwards.
+12. Add world and knowledge blocks under the same context token budget. When context is too large, return a diagnostic warning instead of silently exceeding budget or weakening permissions.
+13. Upgrade campaign snapshots to v5 and preserve v1-v4 compatibility. Host adapters must create backups before migration and preserve all existing memory records/semantic sidecars.
+14. Extend host APIs and pass active world entity IDs plus the authoritative fictional clock. A feature is not host-integrated until the prompt path actually injects the new blocks and host build/type-check passes.
+15. Keep the original lorebook immutable and campaign data out of the canonical engine repository.
+
+**Required regression tests:**
+
+- Entity review gating and mention/explicit-ID selection.
+- Project phase supersession, historical as-of lookup, explicit plan activation, and rollback.
+- Age calculation from DOB; uncertainty for incomplete age anchors.
+- Personality evolution proposal exclusion, accepted effective intervals, and snapshot round-trip.
+- Relationship start/end time, historical queries, and no automatic inverse edge.
+- Witness/report/rumor/inference provenance and rejection of unsupported knowledge transfer.
+- Future-grant exclusion at earlier story times.
+- Campaign v4-to-v5 and legacy snapshot migrations.
+- Context token budget and prompt injection with no ordinary memory hit.
+- Existing knowledge-isolation, narrative-continuity, geography, episodic, voice, and source-lifecycle tests.
+- App type-check, production build, real host endpoint wiring, and byte-parity of vendored canonical modules.
+
+**Acceptance:** A host can keep an ongoing project, places, situations and characters in a time-scoped world model; changing state preserves prior truth; age progression uses fictional time and only supported birth information; NPC personalities and relationships evolve with provenance; each NPC only knows what they have grounds to know; old sessions migrate safely; both engine and app CI pass.
+
+**Known limitations to report:** the engine does not autonomously decide that an event occurred or a project reached its next phase; the host agent must detect source-backed changes and call the APIs. No visual review panel is included. Unknown birthdays remain unknown. The engine repository change does not seed any live campaign session.
+
