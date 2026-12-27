@@ -244,30 +244,26 @@ function relationForOffset(offsetDays: number): 'past' | 'present' | 'future' {
 }
 
 function getAnchor(input?: StoryTimeAnchorInput): { date?: string; timeZone: string; source?: 'date' | 'storyTime' | 'timeLabel'; warning?: string } {
-  const timeZone = input?.timeZone ?? 'UTC';
-  try { new Intl.DateTimeFormat('en', { timeZone }).format(new Date(0)); } catch { return { timeZone, warning: 'The active scene IANA timezone is invalid: ' + timeZone }; }
-  if (!input) return { timeZone };
+  let timeZone = input?.timeZone ?? 'UTC';
+  let warning: string | undefined;
+  try { new Intl.DateTimeFormat('en', { timeZone }).format(new Date(0)); } catch { warning = 'The active scene IANA timezone is invalid: ' + timeZone + '; UTC was used only as a safe boundary fallback.'; timeZone = 'UTC'; }
+  if (!input) return { timeZone, warning };
   if (input.date) {
     const datePrefix = /^(\d{4}-\d{2}-\d{2})/.exec(input.date.trim());
-    if (datePrefix && parseDateOnly(datePrefix[1])) return { date: datePrefix[1], timeZone, source: 'date' };
+    if (datePrefix && parseDateOnly(datePrefix[1])) return { date: datePrefix[1], timeZone, source: 'date', warning };
     return { timeZone, warning: 'The active scene date is not a valid ISO calendar date. Supply YYYY-MM-DD or a valid storyTime timestamp.' };
   }
   if (input.storyTime !== undefined) {
     if (!Number.isFinite(input.storyTime)) return { timeZone, warning: 'The active scene storyTime timestamp is not finite.' };
-    try {
-      return { date: dateInTimeZone(input.storyTime, timeZone), timeZone, source: 'storyTime' };
-    } catch {
-      return { timeZone, warning: 'The active scene IANA timezone is invalid: ' + timeZone };
-    }
+    return { date: dateInTimeZone(input.storyTime, timeZone), timeZone, source: 'storyTime', warning };
   }
   if (input.timeLabel) {
     const fullDateMatch = /(\d{4}-\d{2}-\d{2})/.exec(input.timeLabel);
-    if (fullDateMatch && parseDateOnly(fullDateMatch[1])) return { date: fullDateMatch[1], timeZone, source: 'timeLabel' };
+    if (fullDateMatch && parseDateOnly(fullDateMatch[1])) return { date: fullDateMatch[1], timeZone, source: 'timeLabel', warning };
     return { timeZone, warning: 'The active scene timeLabel does not contain a complete year-month-day date; do not infer a month or year from the machine clock.' };
   }
   return { timeZone, warning: 'The active scene has no story date; relative expressions cannot be safely resolved.' };
 }
-
 function collectRelativeMatches(text: string): Array<{ phrase: string; offsetDays: number; index: number; end: number }> {
   const matches: Array<{ phrase: string; offsetDays: number; index: number; end: number }> = [];
   for (const item of RELATIVE_PATTERNS) {
