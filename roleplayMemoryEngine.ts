@@ -190,6 +190,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     this.social = options.social ?? new SocialRelationshipGraph();
     this.worldState = options.worldState ?? new TemporalWorldStateEngine();
     this.knowledge = options.knowledge ?? new RoleplayKnowledgeGraph();
+    this.syncWorldPlacesFromGeography();
   } // Ends constructor.
 
   get size(): number { // Reports the number of source-backed memory records currently stored.
@@ -312,7 +313,26 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   registerNpcProfile(profile: NpcIdentityProfile): NpcIdentityProfile { return this.npcProfiles.upsert(profile); }
   registerNpcRelationship(input: { from: string; relation: SocialRelation; to: string; source: string; confidence?: number; note?: string; validFrom?:number; id?:string }) { return this.social.addRelation(input); }
   endNpcRelationship(edgeId:string,effectiveAt:number,source:string) { return this.social.endRelation(edgeId,effectiveAt,source); }
-  registerWorldEntity(input: WorldEntityInput) { return this.worldState.registerEntity(input); }
+  syncWorldPlacesFromGeography() {
+    const synced: string[] = [];
+    for (const location of this.geography.toJSON().locations) {
+      if (this.worldState.getEntity(location.id)) continue;
+      this.worldState.registerEntity({
+        id:location.id,
+        kind:'place',
+        name:location.canonicalName,
+        aliases:location.aliases.map(alias=>alias.value),
+        parentIds:location.parentId ? [location.parentId] : [],
+        description:'Canonical geographic identity. Track changing operational or physical state as separate temporal world facts.',
+        source:'geographic-registry:'+location.source,
+        confidence:1,
+        reviewStatus:'accepted',
+      });
+      synced.push(location.id);
+    }
+    return synced;
+  }
+    registerWorldEntity(input: WorldEntityInput) { return this.worldState.registerEntity(input); }
   addWorldFact(input: WorldFactInput,eventId?:string) { return this.worldState.addFact(input,eventId); }
   proposeWorldFact(input: WorldFactInput,eventId?:string) { return this.worldState.proposeFact(input,eventId); }
   reviewWorldFact(factId:string,status:WorldReviewStatus,eventId:string,source:string,timestamp?:number) { return this.worldState.reviewFact(factId,status,eventId,source,timestamp); }
@@ -405,7 +425,8 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     return memoryCountryIds.length === 0 || memoryCountryIds.every(countryId => allowedCountryIds.includes(countryId)); // Keeps unlocated generic memories but excludes any record that explicitly belongs to a different country.
   } // Ends matchesCountryScope.
 
-  buildContext(query: string, options: MemoryContextOptions = {}, awareness?: MemoryAwarenessFrame): MemoryContextResult { // Selects permission-filtered source memories, distinct episodes, and explicit geographic grounding for one roleplay turn.
+  buildContext(query: string, options: MemoryContextOptions = {}, awareness?: MemoryAwarenessFrame): MemoryContextResult {
+    this.syncWorldPlacesFromGeography(); // Selects permission-filtered source memories, distinct episodes, and explicit geographic grounding for one roleplay turn.
     const queryStoryTime = options.storyTimeAnchor ? resolveStoryTimeText(query, options.storyTimeAnchor) : undefined; // Resolves relative phrases against the active fictional scene, never the real clock.
     const hasExplicitTemporalReference = Boolean(queryStoryTime?.references.length); // Distinguishes a question about a named date from ordinary scene context.
     const nearbyTimeline = options.storyTimeAnchor && !hasExplicitTemporalReference && options.includeTimelineContext !== false ? resolveStoryTimeOffsets(options.timelineOffsets ?? [-2, -1, 0, 1, 2, 3], options.storyTimeAnchor) : undefined; // Prepares a bounded nearby-day window so an NPC can recall recent events without the user restating the date.
