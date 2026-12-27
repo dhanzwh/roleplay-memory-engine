@@ -3,8 +3,8 @@
   "version": "4.2.0",
   "private": true,
   "description": "A source-preserving memory, retrieval, and narrative-continuity engine for long-running AI roleplay.",
-  "main": "dist/roleplayMemoryEngine.js",
-  "types": "dist/roleplayMemoryEngine.d.ts",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "check": "tsc --noEmit -p tsconfig.json",
@@ -15,5 +15,11 @@
   },
   "engines": {
     "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "require": "./dist/index.js"
+    }
   }
 }
