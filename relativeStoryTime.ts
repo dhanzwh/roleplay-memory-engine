@@ -95,7 +95,7 @@ const WEEKDAYS: Record<string, number> = {
   tuesday: 2, tue: 2, tues: 2, selasa: 2,
   wednesday: 3, wed: 3, rabu: 3,
   thursday: 4, thu: 4, thur: 4, thurs: 4, kamis: 4,
-  friday: 5, fri: 5, jumat: 5, jum'at: 5,
+  friday: 5, fri: 5, jumat: 5, "jum'at": 5,
   saturday: 6, sat: 6, sabtu: 6,
   sunday: 0, sun: 0, minggu: 0,
 };
