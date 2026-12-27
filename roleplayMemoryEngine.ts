@@ -480,8 +480,8 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     const restoredIndex = IncrementalMemoryIndex.fromRecords(snapshot.records, snapshot.indexManifest); // Rebuilds searchable postings from authoritative records and verifies their fingerprints.
     const episodes = 'episodes' in snapshot ? EpisodicMemoryStore.fromJSON(snapshot.episodes) : new EpisodicMemoryStore(); // Restores existing v3.8/v3.9 event identities or creates an empty store for v3.7 saves.
     const geography = 'geography' in snapshot ? GeographicIdentityRegistry.fromJSON(snapshot.geography) : createCoreGeographyRegistry(); // Restores curated countries and places or seeds the default registry for v3.7 saves.
-    const voices = snapshot.version >= 3 ? CharacterVoiceRegistry.fromJSON(snapshot.voices) : createCoreVoiceRegistry(); // Restores curated v3.9 voices or seeds only the explicit built-in Satria and Pak Ujang profiles for older saves.
-    const narrative = snapshot.version >= 3 ? NarrativeCausalMemoryEngine.fromJSON(snapshot.narrative, episodes) : new NarrativeCausalMemoryEngine(episodes);
+    const voices = 'voices' in snapshot ? CharacterVoiceRegistry.fromJSON(snapshot.voices) : createCoreVoiceRegistry(); // Restores curated v3.9 voices or seeds only the explicit built-in Satria and Pak Ujang profiles for older saves.
+    const narrative = 'narrative' in snapshot ? NarrativeCausalMemoryEngine.fromJSON(snapshot.narrative, episodes) : new NarrativeCausalMemoryEngine(episodes);
     const npcProfiles = 'npcProfiles' in snapshot && snapshot.npcProfiles ? NpcProfileRegistry.fromJSON(snapshot.npcProfiles) : new NpcProfileRegistry();
     const social = 'social' in snapshot && snapshot.social ? SocialRelationshipGraph.fromJSON(snapshot.social) : new SocialRelationshipGraph(); // Restores reviewed causal links for v3.9 or starts an empty graph for older campaign saves.
     const engine = new RoleplayMemoryEngine({ index: restoredIndex, episodes, geography, voices, narrative, npcProfiles, social }); // Creates the facade around the restored source index and every sidecar memory engine.
