@@ -1,3 +1,10 @@
+# v4.5.0 — Structured Memory Summaries & Reviewable Grouping
+
+- Added a bounded structured-summary schema with category sections, provenance, evidence class, and review status.
+- Added stable Markdown rendering and grouping by memory kind plus review status.
+- Preserved legacy plain-text summary fallback and kept generated claims in candidate state.
+- Added regression tests for normalization, malformed JSON, rendering, and review-state separation.
+
 # Changelog
 
 ## v4.4 — Host Runtime Integration & Memory Lifecycle
