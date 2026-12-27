@@ -104,6 +104,16 @@ test('NPC knowledge reports, rumors and inferences preserve epistemic source', (
   assert.match(graph.renderKnowledgeForCharacter('npc:recipient',ts('2026-06-01')),/\[inference;/);
 });
 
+test('canonical geographic places are mirrored into temporal world state with the same IDs', () => {
+  const engine=new RoleplayMemoryEngine();
+  const place=engine.worldState.getEntity('location:region:bali');
+  assert.equal(place.kind,'place');
+  assert.equal(place.reviewStatus,'accepted');
+  engine.geography.registerLocation({id:'location:venue:factory-campus',kind:'venue',canonicalName:'Factory campus',countryId:'country:ID',aliases:[],source:'explicit campaign location'});
+  engine.buildContext('Factory campus',{activeWorldEntityIds:['location:venue:factory-campus']});
+  assert.equal(engine.worldState.getEntity('location:venue:factory-campus').name,'Factory campus');
+});
+
 test('engine v5 snapshots preserve v4.7 sidecars and return world evolution in context', () => {
   const engine=new RoleplayMemoryEngine();
   engine.registerWorldEntity({id:'project:campaign',kind:'project',name:'Campaign project',source:'canon',reviewStatus:'accepted'});
@@ -114,5 +124,7 @@ test('engine v5 snapshots preserve v4.7 sidecars and return world evolution in c
   const context=restored.buildContext('project phase',{activeWorldEntityIds:['project:campaign'],storyTimeAnchor:{date:'2026-03-01'}});
   assert.match(context.worldEvolutionBlock,/CURRENT PHASE: foundation/);
   assert.match(context.memoryBlock,/WORLD EVOLUTION STATE/);
-  assert.deepEqual(restored.toJSON().worldState.entities.map(entity=>entity.id),['project:campaign']);
+  const entityIds=restored.toJSON().worldState.entities.map(entity=>entity.id);
+  assert.ok(entityIds.includes('project:campaign'));
+  assert.ok(entityIds.includes('location:region:bali'));
 });
