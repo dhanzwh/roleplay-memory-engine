@@ -4,7 +4,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 
 **Repository:** `dhanzwh/roleplay-memory-engine`  
 **Catalog scope:** all tracked files present on the `main` branch when this catalog was written.  
-**Current package version:** `4.4.0`.
+**Current package version:** `4.5.0`.
 
 ## Repository automation and configuration
 
@@ -15,7 +15,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `.github/PULL_REQUEST_TEMPLATE.md` | Pull-request checklist covering the change summary, verification performed, documentation, compatibility, and source-lorebook immutability. |
 | `.github/workflows/ci.yml` | GitHub Actions workflow for installing the declared TypeScript toolchain, running strict type-checking, and building and executing regression tests on pushes, pull requests, and manual dispatch. |
 | `.gitignore` | Excludes generated build output, local dependencies, temporary files, and local-only artifacts from version control. It does not authorize ignoring or mutating the original lorebook. |
-| `package.json` | Defines the npm package metadata, v4.4.0 version, TypeScript build/check commands, repository audit command, automated test command, runtime requirement, and public package entry points. |
+| `package.json` | Defines the npm package metadata, v4.5.0 version, TypeScript build/check commands, repository audit command, automated test command, runtime requirement, and public package entry points. |
 | `tsconfig.json` | Configures strict TypeScript compilation targeting ES2022/CommonJS and emits JavaScript plus declaration files into the ignored `dist/` directory. |
 
 ## Project entry points and integration guidance
@@ -25,7 +25,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `README.md` | Main project introduction. Explains the engine's capabilities, current development line, architecture, setup commands, host integration obligations, verification boundaries, immutable-source rule, and links to deeper documentation. |
 | `FILE_CATALOG.md` | This file. Provides an individual description for every repository file and identifies legacy documents versus current implementation modules. |
 | `AGENT_TASK.md` | Main task brief for a coding agent integrating the engine into a host roleplay application. It defines architecture constraints, integration expectations, testing obligations, and behaviors that must not be fabricated. |
-| `AGENT_UPGRADE_GUIDE.md` | Version-by-version implementation playbook for coding agents. It explains the goal, target files, implementation sequence, invariants, regression tests, and acceptance criteria for every documented milestone from v3.1 through v4.4, while marking the undocumented v4.1 gap explicitly. |
+| `AGENT_UPGRADE_GUIDE.md` | Version-by-version implementation playbook for coding agents. It explains the goal, target files, implementation sequence, invariants, regression tests, and acceptance criteria for every documented milestone from v3.1 through v4.5, while marking the undocumented v4.1 gap explicitly. |
 | `AGENT_INTEGRATION_V3.6.md` | Historical coding-agent integration guide for the v3.6 retrieval and learning-to-rank architecture. Retained for upgrade history and compatibility context, not as the current release specification. |
 | `AGENT_INTEGRATION_V3.7.md` | Historical coding-agent guide for memory ingestion, source preservation, turn awareness, review lifecycle, incremental indexing, and strict knowledge access introduced around v3.7. |
 | `AGENT_INTEGRATION_V3.8.md` | Historical integration guide for episode identity, geographic identity, separate visits, and country/location constraints. |
@@ -54,6 +54,8 @@ This file is the single path-by-path index of the repository. Each entry describ
 
 ## Architecture and current technical documentation
 
+| `tests/structured-memory-summary-v4.5.test.cjs` | Regression coverage for structured summary normalization, malformed-output fallback, Markdown provenance rendering, and review-state-safe grouping. |
+
 | File | Description |
 |---|---|
 | `docs/AGENT_HANDOFF_PROMPT.md` | Copyable handoff prompt for another coding agent. It directs the agent to inspect the repository, follow the documented contracts, avoid assumptions, and report verifiable changes. |
@@ -78,6 +80,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `entityResolution.ts` | Canonical entity identity registry and speaker-specific address book. Resolves exact normalized names and curated aliases, reports ambiguity, and keeps forms of address separate from kinship or identity. |
 | `knowledgeGraph.ts` | Structured graph of roleplay entities and evidence-backed relationships, supporting graph search and bounded query expansion without replacing explicit knowledge permissions. |
 | `incrementalMemoryIndex.ts` | Synchronizes source-backed memory records into the lexical index using stable IDs and source/revision fingerprints. Handles incremental add/update/remove, snapshots, manifests, lifecycle filtering, and access-constrained retrieval. |
+| `memorySummary.ts` | Defines the bounded structured-summary schema, normalizes generated JSON, preserves source/evidence/review metadata, renders grouped Markdown, and groups records by kind plus review status without deleting source records. |
 | `memoryIntelligence.ts` | Converts roleplay messages into conservative memory candidates, records source/provenance and awareness metadata, scores importance, groups exact duplicates losslessly, suggests near duplicates for review, and renders source-backed memory text. |
 | `roleplayMemoryEngine.ts` | App-facing orchestration facade. Coordinates ingestion, indexing, episodic memory, geographic identity, voice rules, causal memory, optional semantic search, scene-relative time, retrieval, and prompt context assembly. |
 | `episodicMemory.ts` | Stores distinct event instances such as visits, trips, celebrations, and milestones separately from canonical places. Tracks event provenance, fictional time, review state, and explicit character access. |
