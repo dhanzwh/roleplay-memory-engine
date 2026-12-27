@@ -2,7 +2,8 @@
 
 import type { MemoryAccess, MemoryRecord, MemoryReviewStatus } from './memoryIntelligence'; // Reuses source-memory text, review states, and per-character access without creating another privacy model.
 import type { GeographicIdentityRegistry } from './geographicIdentity'; // Uses registered location identities so event extraction never guesses which place a phrase refers to.
-import type { StoryTimeRange } from './relativeStoryTime'; // Reuses scene-anchored calendar-day windows for exact episodic date filtering.
+import { resolveStoryTimeText } from './relativeStoryTime'; // Resolves human-written event date labels against the active fictional scene when no numeric timestamp was stored.
+import type { StoryTimeAnchorInput, StoryTimeRange } from './relativeStoryTime'; // Reuses scene-anchored calendar-day windows and the active-scene date contract.
 
 export type EpisodeKind = 'visit' | 'journey' | 'celebration' | 'conversation' | 'milestone' | 'incident' | 'other'; // Classifies a remembered occurrence without changing the canonical identity of its location.
 export type EpisodeStatus = 'planned' | 'active' | 'completed' | 'cancelled' | 'unknown'; // Separates intentions from events that have actually happened.
@@ -58,6 +59,7 @@ export interface EpisodeSearchOptions { // Defines deterministic filtering and r
   includeCandidates?: boolean; // Explicitly allows unreviewed candidate events for review tools rather than ordinary prompts.
   includeDisputed?: boolean; // Explicitly allows disputed events for audit tools rather than ordinary prompts.
   storyTimeRanges?: StoryTimeRange[]; // Restricts retrieval to events overlapping one or more resolved fictional calendar days.
+  storyTimeAnchor?: StoryTimeAnchorInput; // Allows a source-backed label such as 'Sunday 12th' to be resolved against the current scene date when no numeric event timestamp exists.
   limit?: number; // Caps returned events while keeping distinct event IDs separate.
 } // Ends EpisodeSearchOptions.
 
@@ -234,9 +236,15 @@ export class EpisodicMemoryStore { // Stores distinct story occurrences and inde
       if (strict && !explicitlyKnownByAll(record, perspectives)) continue; // Blocks a relevant but unauthorized memory before any relevance score is calculated.
       const temporalMatch = options.storyTimeRanges?.length ? options.storyTimeRanges.some(range => { // Checks exact fictional-day windows before event relevance scoring.
         const eventStart = record.startTime ?? record.storyTime; // Uses the event's authoritative story timestamp rather than its database creation time.
-        if (eventStart === undefined) return false; // Fails closed when the event has no fictional-world timestamp.
-        const eventEnd = record.endTime ?? eventStart + 1; // Treats a point event as a one-millisecond interval while preserving longer visits.
-        return eventStart < range.endExclusive && eventEnd > range.startInclusive; // Uses interval overlap so overnight events can match either applicable story date.
+        if (eventStart !== undefined) { // Prefers exact numeric fictional timestamps whenever the host supplied them.
+          const eventEnd = record.endTime ?? eventStart + 1; // Treats a point event as a one-millisecond interval while preserving longer visits.
+          return eventStart < range.endExclusive && eventEnd > range.startInclusive; // Uses interval overlap so overnight events can match either applicable story date.
+        }
+        if (record.timeLabel && options.storyTimeAnchor) { // Supports older/manual event records that preserved a calendar label but did not store a numeric timestamp.
+          const labelResolution = resolveStoryTimeText(record.timeLabel, options.storyTimeAnchor); // Interprets the original label against the active scene's year, month, and timezone.
+          return labelResolution.references.some(reference => reference.range.date === range.date); // Matches only an exact resolved calendar date and never guesses from database creation time.
+        }
+        return false; // Fails closed when neither a fictional timestamp nor a resolvable source date label exists.
       }) : false; // Records whether this episode belongs to one of the resolved dates.
       if (options.storyTimeRanges?.length && !temporalMatch) continue; // Excludes events from other dates when a temporal reference was resolved.
       const scored = scoreEpisode(record, options.query ?? ''); // Computes transparent title/place/purpose/occasion matching for this one occurrence.
