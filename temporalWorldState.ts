@@ -165,7 +165,7 @@ export class TemporalWorldStateEngine {
 
   reviewFact(factId: string, reviewStatus: WorldReviewStatus, eventId: string, source: string, timestamp = Date.now()): WorldFact {
     const fact=this.requireFact(factId);
-    const next: WorldFact = { ...fact, reviewStatus, status:reviewStatus === 'disputed' ? 'disputed' : fact.status, source, recordedAt:timestamp };
+    const next: WorldFact = { ...fact, reviewStatus, status:reviewStatus === 'disputed' ? 'disputed' : fact.status === 'disputed' ? 'active' : fact.status, source, recordedAt:timestamp };
     this.commit(eventId, reviewStatus === 'disputed' ? 'fact-disputed' : 'fact-corrected', source, [{factId,before:fact,after:next}], timestamp);
     return cloneFact(next);
   }
@@ -299,7 +299,8 @@ export class TemporalWorldStateEngine {
       if (!entity.ageAnchor.birthdayMonthDay) return 'age last explicitly recorded as '+entity.ageAnchor.years+' on '+entity.ageAnchor.asOfDate+'; exact current age is unknown without a birth date or birthday';
       let years=entity.ageAnchor.years + current.getUTCFullYear()-anchor.getUTCFullYear();
       if (asOfDate.slice(5)<entity.ageAnchor.birthdayMonthDay) years--;
-      return Math.max(entity.ageAnchor.years,years)+' years (derived from age anchor dated '+entity.ageAnchor.asOfDate+')';
+      if (entity.ageAnchor.asOfDate.slice(5)<entity.ageAnchor.birthdayMonthDay) years++;
+      return years+' years (derived from age anchor dated '+entity.ageAnchor.asOfDate+')';
     }
     return undefined;
   }
