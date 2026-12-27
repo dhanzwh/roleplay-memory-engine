@@ -403,6 +403,43 @@ There is no v4.1 heading in the current changelog and no dedicated v4.1 integrat
 
 **Acceptance:** completed turns enter the memory ledger once; edits/retries replace the same source; rewinds remove only the selected source; no NPC gains knowledge from mere presence or mention; no fictional time is guessed from the real clock; and each prompt contains only one retrieved-memory block.
 
+## v4.5 — Structured Memory Summaries & Reviewable Grouping
+
+**Goal:** Make automatic narrative summaries useful as readable, auditable memory documents rather than unstructured paragraphs. Preserve the original source, provenance, evidence class, and review state.
+
+**Canonical module:** `memorySummary.ts`.
+
+**Required behavior:**
+1. Normalize model-produced structured JSON into a bounded schema with titled sections for characters, relationships, events/actions, locations, objects, decisions/current state, promises, emotional dynamics, unresolved information, and other details.
+2. Render a stable Markdown view with headings and nested bullets. Every item must retain source references, evidence class, and review status.
+3. Default generated items to `candidate`; never promote model-written summaries to accepted canon automatically.
+4. Keep separate review states separate. Do not merge candidate, accepted, disputed, rejected, or archived items into one undifferentiated claim.
+5. Bound section/item counts and text lengths. Malformed JSON must degrade to a source-backed candidate note, not silently discard the summary.
+6. Preserve legacy plain-text summaries by normalizing them into an `other` section.
+7. Group source-backed records by both memory kind and review status. Grouping is presentation-only and must not erase records or provenance.
+8. Never infer speakers, addressees, witnesses, audience, or character knowledge from a name mention or scene presence.
+9. Do not treat chronological order as causality, plans as completed events, dialogue as objective canon, or similarity as identity.
+10. Keep immutable lorebook source bytes unchanged; structured summaries are derived output stored separately or appended only through the host application's established derived-memory path.
+
+**Host integration:**
+- Request structured JSON from the existing summarization model route.
+- Return both the normalized structured object and a backward-compatible Markdown `summary` string.
+- Store the Markdown in the existing summary/lorebook path so old sessions and search integrations continue to work.
+- Provide a collapsible readable summary panel in the chat UI, with headings and evidence metadata.
+- Preserve existing manual summary, re-summary, edit, delete, and background auto-summary workflows.
+- Keep source bubble IDs stable and use them as provenance references.
+
+**Regression tests:**
+- JSON normalization and bounded input handling.
+- Fenced JSON and malformed-output fallback.
+- Legacy plain-text compatibility.
+- Markdown rendering includes status, evidence, and source references.
+- Grouping separates review states.
+- Existing engine tests and repository audit remain green.
+- Host app TypeScript and production build pass.
+
+**Acceptance criteria:** Auto-summary produces grouped, readable memory sections in the existing Lorebook flow; generated claims remain candidates; source provenance is visible; old summary text still loads; no source lorebook bytes are rewritten by the engine; and both repositories pass CI.
+
 ## Standard implementation sequence for every future version
 
 1. Confirm the requested version and read its scope above.
