@@ -129,6 +129,27 @@ test('historical knowledge retrieval blocks future and undated private grants wi
   assert.equal(graph.knowsEvent('npc:historian','event:undated-private',ts('2026-12-31')),false);
 });
 
+test('NPC telling requires a separate timestamped utterance event and becomes known only after the telling', () => {
+  const engine=new RoleplayMemoryEngine();
+  const graph=engine.knowledge;
+  graph.registerCharacter({id:'npc:source',name:'Source'});
+  graph.registerCharacter({id:'npc:listener',name:'Listener'});
+  graph.registerEvent({id:'event:secret',title:'Secret project meeting',summary:'The factory budget was revised.',time:ts('2026-01-10'),participantIds:['npc:source'],visibility:'private'});
+  graph.recordWitness('event:secret','npc:source');
+  assert.throws(()=>engine.recordKnowledgeTelling('npc:source','npc:listener','event:secret',[],'A dated telling is required.','event:missing-utterance'),/timestamped/);
+  const utterance=engine.recordKnowledgeUtterance({
+    id:'event:utterance:secret',
+    speakerId:'npc:source',
+    text:'I am telling you about the revised factory budget.',
+    heardBy:['npc:listener'],
+    time:ts('2026-02-10'),
+    visibility:'private',
+  });
+  engine.recordKnowledgeTelling('npc:source','npc:listener','event:secret',[],'The source told the listener in this conversation.',utterance.id);
+  assert.equal(graph.knowsEvent('npc:listener','event:secret',ts('2026-02-09')),false);
+  assert.equal(graph.knowsEvent('npc:listener','event:secret',ts('2026-02-10')),true);
+});
+
 test('canonical geographic places are mirrored into temporal world state with the same IDs', () => {
   const engine=new RoleplayMemoryEngine();
   const place=engine.worldState.getEntity('location:region:bali');
