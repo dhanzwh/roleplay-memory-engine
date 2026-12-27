@@ -32,6 +32,8 @@ test('parses fenced JSON and preserves malformed output as a candidate note', ()
   const fallback = parseStructuredMemorySummary('plain legacy summary', 'src');
   assert.equal(fallback.sections[0].items[0].text, 'plain legacy summary');
   assert.equal(fallback.sections[0].items[0].reviewStatus, 'candidate');
+  const empty = parseStructuredMemorySummary('{"sections":[]}', 'src');
+  assert.equal(empty.sections[0].items[0].text, '{"sections":[]}');
 });
 
 test('renders grouped Markdown with status, evidence, and source references', () => {
