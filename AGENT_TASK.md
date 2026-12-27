@@ -1,5 +1,8 @@
 # Coding Agent Task: Integrate the Roleplay Memory Engine
 
+
+> **Version implementation rule:** Before implementing or integrating any numbered upgrade, read [AGENT_UPGRADE_GUIDE.md](./AGENT_UPGRADE_GUIDE.md), identify the exact target-version section, and follow its target files, non-duplication checks, tests, and acceptance criteria. Earlier versions are prerequisites to reuse, not instructions to reimplement. Do not invent a v4.1 scope; no v4.1 milestone is currently documented.
+
 Repository: https://github.com/dhanzwh/roleplay-memory-engine
 
 Read this file and `docs/INTEGRATION_SPEC.md` before changing code.
