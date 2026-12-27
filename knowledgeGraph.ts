@@ -532,7 +532,10 @@ export class RoleplayKnowledgeGraph {
   }
 
   recordReport(input: { id:string; reporterId:string; recipientId:string; knowledgeId:string; evidence:string; time?:string|number; place?:string; confidence?:number }): KnowledgeEvent {
-    if (!this.knows(input.reporterId,input.knowledgeId)) throw new Error('A report source cannot transmit information the reporter does not know.');
+    const reportTime=this.parseStoryTimestamp(input.time);
+    if (input.time !== undefined && reportTime === undefined) throw new Error('A report requires a parseable fictional story timestamp when time is supplied.');
+    const reporterKnows = reportTime === undefined ? this.knows(input.reporterId,input.knowledgeId) : this.knows(input.reporterId,input.knowledgeId,reportTime);
+    if (!reporterKnows) throw new Error('A report source cannot transmit information the reporter did not know at the time of the report.');
     const sourceItem=this.events.get(input.knowledgeId.startsWith('event:') ? input.knowledgeId.slice(6) : input.knowledgeId);
     const fact=this.facts.get(input.knowledgeId);
     const title=sourceItem?.title ?? fact?.predicate ?? 'Reported information';
@@ -550,7 +553,10 @@ export class RoleplayKnowledgeGraph {
   }
 
   recordInference(input: { id:string; characterId:string; claim:string; basedOnKnowledgeIds:string[]; evidence:string; confidence?:number; time?:string|number; place?:string }): KnowledgeEvent {
-    if (!input.basedOnKnowledgeIds.length || input.basedOnKnowledgeIds.some(id=>!this.knows(input.characterId,id))) throw new Error('An inference may use only evidence already known to that character.');
+    const inferenceTime=this.parseStoryTimestamp(input.time);
+    if (input.time !== undefined && inferenceTime === undefined) throw new Error('An inference requires a parseable fictional story timestamp when time is supplied.');
+    const knowsEvidence = (id:string) => inferenceTime === undefined ? this.knows(input.characterId,id) : this.knows(input.characterId,id,inferenceTime);
+    if (!input.basedOnKnowledgeIds.length || input.basedOnKnowledgeIds.some(id=>!knowsEvidence(id))) throw new Error('An inference may use only evidence already known to that character at the time of the inference.');
     const event=this.registerEvent({id:input.id,title:'Character inference',summary:input.claim,time:input.time,place:input.place,participantIds:[input.characterId],visibility:'private',source:input.evidence});
     this.grant({characterId:input.characterId,knowledgeId:'event:'+event.id,basis:'inferred',evidence:input.evidence,confidence:input.confidence ?? 0.5,sourceEventId:event.id,epistemicStatus:'inference',basedOnKnowledgeIds:input.basedOnKnowledgeIds});
     return event;
@@ -584,10 +590,15 @@ export class RoleplayKnowledgeGraph {
   recordTelling(fromCharacterId: string, toCharacterId: string, eventId: string, factIds: string[] = [], evidence?: string, viaEventId?: string): void {
     if (!this.events.has(eventId)) throw new Error(`Unknown event: ${eventId}`);
     if (viaEventId && !this.events.has(viaEventId)) throw new Error(`Unknown telling event: ${viaEventId}`);
-    if (fromCharacterId !== 'unknown' && !this.knowsEvent(fromCharacterId, eventId)) throw new Error(`${fromCharacterId} cannot tell ${toCharacterId} about ${eventId}: source character does not know that event.`);
+    const tellingEvent=viaEventId ? this.events.get(viaEventId) : undefined;
+    const tellingTime=tellingEvent ? this.parseStoryTimestamp(tellingEvent.time) : undefined;
+    if (viaEventId && tellingTime === undefined) throw new Error('A telling event must carry a parseable fictional story timestamp.');
+    const knowsEventAtTelling = (id:string) => tellingTime === undefined ? this.knowsEvent(fromCharacterId,id) : this.knowsEvent(fromCharacterId,id,tellingTime);
+    const knowsFactAtTelling = (id:string) => tellingTime === undefined ? this.knows(fromCharacterId,id) : this.knows(fromCharacterId,id,tellingTime);
+    if (fromCharacterId !== 'unknown' && !knowsEventAtTelling(eventId)) throw new Error(`${fromCharacterId} cannot tell ${toCharacterId} about ${eventId}: source character did not know that event at the time of the telling.`);
     for (const factId of factIds) {
       if (!this.facts.has(factId)) throw new Error(`Unknown fact: ${factId}`);
-      if (fromCharacterId !== 'unknown' && !this.knows(fromCharacterId, factId)) throw new Error(`${fromCharacterId} cannot tell ${toCharacterId} about fact ${factId}: source character does not know it.`);
+      if (fromCharacterId !== 'unknown' && !knowsFactAtTelling(factId)) throw new Error(`${fromCharacterId} cannot tell ${toCharacterId} about fact ${factId}: source character did not know it at the time of the telling.`);
     }
     this.grant({ characterId: toCharacterId, knowledgeId: `event:${eventId}`, basis: 'told', fromCharacterId, sourceEventId: viaEventId ?? eventId, evidence: evidence ?? `${fromCharacterId} told ${toCharacterId} about ${eventId}.` });
     for (const factId of factIds) {
