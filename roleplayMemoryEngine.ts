@@ -344,7 +344,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     if (!Number.isFinite(timestamp)) throw new Error('A knowledge utterance requires a parseable fictional story timestamp.');
     return this.knowledge.recordUtterance(input);
   }
-  recordKnowledgeTelling(fromCharacterId:string,toCharacterId:string,eventId:string,factIds:string[] = [],evidence:string|undefined,viaEventId:string) {
+  recordKnowledgeTelling(fromCharacterId:string,toCharacterId:string,eventId:string,factIds:string[],evidence:string|undefined,viaEventId:string) {
     const sourceEvent=this.knowledge.toJSON().events.find(event=>event.id===viaEventId);
     const timestamp=sourceEvent?.time === undefined ? undefined : typeof sourceEvent.time==='number' ? sourceEvent.time : Date.parse(sourceEvent.time);
     if (!sourceEvent || !Number.isFinite(timestamp)) throw new Error('A telling requires a separately registered conversation/utterance event with a fictional story timestamp.');
