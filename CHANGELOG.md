@@ -1,3 +1,11 @@
+# v4.8.0 — World State Grounding & Scene Causality
+
+- Added source-backed environmental activity records on the existing temporal world-state ledger; no parallel store or snapshot migration.
+- Added exact location scoping, time-valid states, review gates, and explicit observation modalities/channels.
+- Added phone-audibility provenance so on-site sounds are not automatically narrated through calls.
+- Integrated fail-closed environmental grounding and added operational-district/active-expansion regressions.
+- Preserved v1-v5 snapshot compatibility and immutable lorebook storage.
+
 # v4.7.0 — World, NPC & Knowledge Evolution
 
 - Extended the existing temporal world-state engine with persistent entity identities for characters, organizations, projects, places, scenes, situations, assets, and events.

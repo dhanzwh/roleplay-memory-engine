@@ -17,6 +17,7 @@ import type { NpcIdentityProfile, NpcProfileSnapshot, LegacyNpcProfileSnapshot, 
 import { SocialRelationshipGraph } from './socialRelations';
 import type { SocialGraphSnapshot, LegacySocialGraphSnapshot, SocialRelation } from './socialRelations';
 import { TemporalWorldStateEngine } from './temporalWorldState';
+import { renderEnvironmentalGroundingContext } from './environmentalGrounding';
 import type { TemporalWorldSnapshot, WorldEntityInput, WorldFactInput, WorldReviewStatus } from './temporalWorldState';
 import { RoleplayKnowledgeGraph } from './knowledgeGraph';
 import type { KnowledgeGraphSnapshot, KnowledgeEventInput, KnowledgeUtteranceInput } from './knowledgeGraph';
@@ -558,7 +559,10 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     if (identitySections.length) sections.push(['NPC IDENTITY & RELATIONSHIPS (stable identity plus accepted time-valid changes):', ...identitySections].join('\n\n'));
 
     const activeEntityIds=[...(options.activeWorldEntityIds ?? []),...identityIds];
-    const worldEvolutionBlock=options.includeWorldEvolution === false ? '' : this.worldState.renderEvolutionContext({asOf:storyTimestamp,asOfDate:storyDate,entityIds:activeEntityIds,queryText:query,includePlanned:options.includePlannedWorldChanges});
+    const worldEvolutionBlock=options.includeWorldEvolution === false ? '' : [
+      this.worldState.renderEvolutionContext({asOf:storyTimestamp,asOfDate:storyDate,entityIds:activeEntityIds,queryText:query,includePlanned:options.includePlannedWorldChanges}),
+      renderEnvironmentalGroundingContext(this.worldState,{asOf:storyTimestamp,locationIds:activeEntityIds,queryText:query}),
+    ].filter(Boolean).join('\n\n');
     if (worldEvolutionBlock) {
       const cost=countTokens(worldEvolutionBlock);
       if(tokensUsed+cost<=tokenBudget){sections.push(worldEvolutionBlock);tokensUsed+=cost;}

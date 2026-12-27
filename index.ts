@@ -66,3 +66,6 @@ export { RoleplayKnowledgeGraph, buildKnowledgeGraph } from './knowledgeGraph';
 export type { KnowledgeBasis, KnowledgeEpistemicStatus, KnowledgeEvent, KnowledgeEventInput, KnowledgeUtteranceInput, KnowledgeObservationInput, KnowledgeFact, KnowledgeGrant, KnowledgeGrantInput, KnowledgeGraphSnapshot, LegacyKnowledgeGraphSnapshot } from './knowledgeGraph';
 export type { NpcProfileEvolution, NpcEvolutionField, NpcEvolutionOperation, LegacyNpcProfileSnapshot } from './npcProfile';
 export type { LegacySocialGraphSnapshot, SocialRelationEvent, SocialEdgeStatus } from './socialRelations';
+
+export { registerEnvironmentalActivity, isEnvironmentalActivityEntity, renderEnvironmentalGroundingContext, authorizeEnvironmentalObservation } from './environmentalGrounding';
+export type { EnvironmentalActivityInput, EnvironmentalActivityStatus, EnvironmentalObservation, EnvironmentalModality, EnvironmentalChannel, EnvironmentalGroundingOptions } from './environmentalGrounding';
