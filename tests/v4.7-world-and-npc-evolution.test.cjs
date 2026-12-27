@@ -104,6 +104,25 @@ test('NPC knowledge reports, rumors and inferences preserve epistemic source', (
   assert.match(graph.renderKnowledgeForCharacter('npc:recipient',ts('2026-06-01')),/\[inference;/);
 });
 
+test('historical knowledge retrieval blocks future and undated private grants without breaking timeless public facts', () => {
+  const graph=new RoleplayKnowledgeGraph();
+  graph.registerCharacter({id:'npc:historian',name:'Historian'});
+  graph.registerEvent({id:'event:future-announcement',title:'Future announcement',summary:'The factory will open next year.',time:ts('2027-01-01'),visibility:'public'});
+  assert.equal(graph.knowsEvent('npc:historian','event:future-announcement',ts('2026-12-31')),false);
+  assert.equal(graph.knowsEvent('npc:historian','event:future-announcement',ts('2027-01-01')),true);
+  assert.equal(graph.canAccessChunk('npc:historian',{knowledge:{visibility:'public',eventId:'event:future-announcement'}},ts('2026-12-31')),false);
+  assert.equal(graph.canAccessChunk('npc:historian',{knowledge:{visibility:'public'}},ts('2026-12-31')),true);
+
+  const legacyPrivateChunk={knowledge:{visibility:'private',knownBy:['npc:historian']}};
+  assert.equal(graph.canAccessChunk('npc:historian',legacyPrivateChunk),true);
+  assert.equal(graph.canAccessChunk('npc:historian',legacyPrivateChunk,ts('2026-12-31')),false);
+
+  graph.registerEvent({id:'event:undated-private',title:'Undated private event',summary:'A private discussion.',participantIds:['npc:historian'],visibility:'private'});
+  graph.recordWitness('event:undated-private','npc:historian');
+  assert.equal(graph.knowsEvent('npc:historian','event:undated-private'),true);
+  assert.equal(graph.knowsEvent('npc:historian','event:undated-private',ts('2026-12-31')),false);
+});
+
 test('canonical geographic places are mirrored into temporal world state with the same IDs', () => {
   const engine=new RoleplayMemoryEngine();
   const place=engine.worldState.getEntity('location:region:bali');
