@@ -161,17 +161,11 @@ function decodeBase64(value: string): Uint8Array { // Restores a Base64 snapshot
   return output; // Returns the reconstructed binary data for Int8Array restoration.
 } // Ends decodeBase64.
 
-function sameBytes(left: Int8Array, right: Int8Array): boolean { // Compares packed vector bytes without expanding them into large JSON strings.
-  if (left.length !== right.length) return false; // Rejects buffers with different token counts or model dimensions immediately.
-  for (let index = 0; index < left.length; index++) if (left[index] !== right[index]) return false; // Stops at the first changed quantized vector component.
-  return true; // Reports an exact vector-byte match after checking the full contiguous payload.
-} // Ends sameBytes.
-
-function sameNumbers(left: ArrayLike<number>, right: ArrayLike<number>): boolean { // Compares centroids and scales by element so index sync can detect exact no-op updates efficiently.
-  if (left.length !== right.length) return false; // Rejects different vector counts or dimensions.
-  for (let index = 0; index < left.length; index++) if (left[index] !== right[index]) return false; // Compares each numeric value in deterministic order.
-  return true; // Reports exact numeric equality after checking the full sequence.
-} // Ends sameNumbers.
+function sameSequence(left: ArrayLike<number>, right: ArrayLike<number>): boolean { // Compares typed numeric sequences uniformly for packed bytes, scales, and centroids.
+  if (left.length !== right.length) return false; // Rejects unequal dimensions before comparing any values.
+  for (let index = 0; index < left.length; index++) if (left[index] !== right[index]) return false; // Stops at the first differing element for deterministic exact equality.
+  return true; // Reports equality only after every element has matched.
+} // Ends sameSequence.
 
 function dot(left: ArrayLike<number>, right: ArrayLike<number>): number { // Calculates a dot product for normalized query and typed-array document centroids.
   let total = 0; // Initializes the scalar accumulator.
@@ -228,7 +222,7 @@ export class SemanticRetrievalIndex { // Maintains a compact per-token vector in
     const updated: string[] = []; // Collects memory IDs whose existing vector entry was replaced.
     const unchanged: string[] = []; // Collects memory IDs that match the existing semantic revision and vector payload.
     const removed: string[] = []; // Collects stale IDs removed from a declared complete sync batch.
-    for (const input of inputs) { const existed = this.documents.has(input.id); const previous = this.documents.get(input.id); const next = this.upsert(input); const same = Boolean(previous && sameBytes(previous.tokenVectorBytes, next.tokenVectorBytes) && sameNumbers(previous.tokenScales, next.tokenScales) && sameNumbers(previous.centroid, next.centroid) && previous.sourceRevision === next.sourceRevision && previous.countryIds.join('|') === next.countryIds.join('|') && previous.episodeId === next.episodeId && previous.locationId === next.locationId); if (same) { this.revision--; unchanged.push(input.id); } else if (existed) updated.push(input.id); else added.push(input.id); } // Compares the actual quantized vector payload and source metadata, restoring the revision counter for a true no-op update.
+    for (const input of inputs) { const existed = this.documents.has(input.id); const previous = this.documents.get(input.id); const next = this.upsert(input); const same = Boolean(previous && sameSequence(previous.tokenVectorBytes, next.tokenVectorBytes) && sameSequence(previous.tokenScales, next.tokenScales) && sameSequence(previous.centroid, next.centroid) && previous.sourceRevision === next.sourceRevision && previous.countryIds.join('|') === next.countryIds.join('|') && previous.episodeId === next.episodeId && previous.locationId === next.locationId); if (same) { this.revision--; unchanged.push(input.id); } else if (existed) updated.push(input.id); else added.push(input.id); } // Compares the actual quantized vector payload and source metadata, restoring the revision counter for a true no-op update.
     if (options.removeMissing) for (const id of [...this.documents.keys()]) if (!incomingIds.has(id) && this.remove(id)) removed.push(id); // Deletes missing records only when the caller explicitly confirms the input is a full snapshot.
     return { added, updated, unchanged, removed, revision: this.revision }; // Returns a complete synchronization report for index persistence and diagnostics.
   } // Ends sync.
