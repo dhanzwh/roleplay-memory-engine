@@ -4,7 +4,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 
 **Repository:** `dhanzwh/roleplay-memory-engine`  
 **Catalog scope:** all tracked files present on the `main` branch when this catalog was written.  
-**Current package version:** `4.5.0`.
+**Current package version:** `4.6.0`.
 
 ## Repository automation and configuration
 
@@ -25,7 +25,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `README.md` | Main project introduction. Explains the engine's capabilities, current development line, architecture, setup commands, host integration obligations, verification boundaries, immutable-source rule, and links to deeper documentation. |
 | `FILE_CATALOG.md` | This file. Provides an individual description for every repository file and identifies legacy documents versus current implementation modules. |
 | `AGENT_TASK.md` | Main task brief for a coding agent integrating the engine into a host roleplay application. It defines architecture constraints, integration expectations, testing obligations, and behaviors that must not be fabricated. |
-| `AGENT_UPGRADE_GUIDE.md` | Version-by-version implementation playbook for coding agents. It explains the goal, target files, implementation sequence, invariants, regression tests, and acceptance criteria for every documented milestone from v3.1 through v4.5, while marking the undocumented v4.1 gap explicitly. |
+| `AGENT_UPGRADE_GUIDE.md` | Version-by-version implementation playbook for coding agents. It explains the goal, target files, implementation sequence, invariants, regression tests, and acceptance criteria for every documented milestone from v3.1 through v4.6, while marking the undocumented v4.1 gap explicitly. |
 | `AGENT_INTEGRATION_V3.6.md` | Historical coding-agent integration guide for the v3.6 retrieval and learning-to-rank architecture. Retained for upgrade history and compatibility context, not as the current release specification. |
 | `AGENT_INTEGRATION_V3.7.md` | Historical coding-agent guide for memory ingestion, source preservation, turn awareness, review lifecycle, incremental indexing, and strict knowledge access introduced around v3.7. |
 | `AGENT_INTEGRATION_V3.8.md` | Historical integration guide for episode identity, geographic identity, separate visits, and country/location constraints. |
@@ -80,6 +80,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `entityResolution.ts` | Canonical entity identity registry and speaker-specific address book. Resolves exact normalized names and curated aliases, reports ambiguity, and keeps forms of address separate from kinship or identity. |
 | `knowledgeGraph.ts` | Structured graph of roleplay entities and evidence-backed relationships, supporting graph search and bounded query expansion without replacing explicit knowledge permissions. |
 | `incrementalMemoryIndex.ts` | Synchronizes source-backed memory records into the lexical index using stable IDs and source/revision fingerprints. Handles incremental add/update/remove, snapshots, manifests, lifecycle filtering, and access-constrained retrieval. |
+| `npcProfile.ts` | Universal, source-backed NPC identity profile registry. Stores personality, traits, values, motivations, fears, habits, emotional triggers, decision style, social behavior, boundaries, contradictions, relationship context, provenance, confidence, and review status; renders accepted profiles only for explicitly requested character perspectives. |
 | `memorySummary.ts` | Defines the bounded structured-summary schema, normalizes generated JSON, preserves source/evidence/review metadata, renders grouped Markdown, and groups records by kind plus review status without deleting source records. |
 | `memoryIntelligence.ts` | Converts roleplay messages into conservative memory candidates, records source/provenance and awareness metadata, scores importance, groups exact duplicates losslessly, suggests near duplicates for review, and renders source-backed memory text. |
 | `roleplayMemoryEngine.ts` | App-facing orchestration facade. Coordinates ingestion, indexing, episodic memory, geographic identity, voice rules, causal memory, optional semantic search, scene-relative time, retrieval, and prompt context assembly. |
