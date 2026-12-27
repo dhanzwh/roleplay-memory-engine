@@ -8,7 +8,15 @@ A modular, source-preserving memory and retrieval engine for long-running AI rol
 **Primary language: TypeScript**  
 **Runtime target: Node.js 20+ for the test/build toolchain; engine modules are designed for embedding in a host roleplay application.**
 
-## v4.9 highlights\n\n- Recognizes explicit roleplay genre and purpose requests and selects a matching presentation contract, including D&D tabletop RPG and modern CEO simulation.\n- Keeps the active mode per session, ignores incidental in-world words, and supports explicit switching between formats.\n- Persists the mode in snapshot schema v6 while migrating v1-v5 saves without inventing a genre.\n\nSee [Campaign Genre, Purpose & Presentation Recognition v4.9](./V4.9_ROLEPLAY_MODE.md).\n\n## What it does
+## v4.9 highlights
+
+- Recognizes explicit roleplay genre and purpose requests and selects a matching presentation contract, including D&D tabletop RPG and modern CEO simulation.
+- Keeps the active mode per session, ignores incidental in-world words, and supports explicit switching between formats.
+- Persists the mode in snapshot schema v6 while migrating v1-v5 saves without inventing a genre.
+
+See [Campaign Genre, Purpose & Presentation Recognition v4.9](./V4.9_ROLEPLAY_MODE.md).
+
+## What it does
 
 - Retrieves source-backed memories with a deterministic lexical index and optional semantic retrieval.
 - Keeps repeated visits to the same place as separate episodic events.
