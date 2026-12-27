@@ -35,6 +35,7 @@ export interface MemorySearchOptions extends SearchOptions { // Extends the exis
   perspectiveCharacterIds?: string[]; // Supplies every NPC that must be allowed to know a memory for a shared multi-NPC prompt.
   knowledgeGraph?: RoleplayKnowledgeGraph; // Supplies the existing graph so witness, told, public, and fact-level grants remain authoritative.
   strictKnowledge?: boolean; // Turns on fail-closed per-character knowledge filtering before lexical ranking and PRF.
+  knowledgeAsOf?: number; // Supplies the fictional timestamp used to exclude knowledge grants that occur later in the story.
   includeCandidates?: boolean; // Explicitly allows unreviewed candidates to appear with their review status preserved.
   includeDisputed?: boolean; // Explicitly allows disputed records for review/debugging, not ordinary canon prompting.
   includeArchived?: boolean; // Explicitly allows archived records for audit tools, not normal roleplay context.
@@ -183,7 +184,7 @@ export class IncrementalMemoryIndex { // Maintains a local searchable index and 
       if (strict) { // Applies the same fail-closed character knowledge gate as the lexical search path.
         if (perspectiveIds.length === 0) continue; // Blocks every private or unknown record when strict mode has no active NPC identity.
         const chunk = memoryRecordToChunk(record); // Converts the record into the exact knowledge metadata representation used by lexical search.
-        const allowed = options.knowledgeGraph ? options.knowledgeGraph.canAccessChunkForAll(perspectiveIds, chunk) : isExplicitlyKnown(record, perspectiveIds); // Uses the authoritative knowledge graph or the conservative per-character grant fallback.
+        const allowed = options.knowledgeGraph ? options.knowledgeGraph.canAccessChunkForAll(perspectiveIds, chunk, options.knowledgeAsOf) : isExplicitlyKnown(record, perspectiveIds); // Uses the authoritative knowledge graph or the conservative per-character grant fallback.
         if (!allowed) continue; // Ensures semantic similarity and MaxSim can never grant an NPC knowledge they do not possess.
       } // Ends strict knowledge checks.
       if (options.candidateFilter && !options.candidateFilter(memoryRecordToChunk(record))) continue; // Preserves host-specific candidate restrictions before exposing IDs to another retriever.
