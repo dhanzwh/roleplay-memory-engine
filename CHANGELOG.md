@@ -1,3 +1,15 @@
+# v4.7.0 — World, NPC & Knowledge Evolution
+
+- Extended the existing temporal world-state engine with persistent entity identities for characters, organizations, projects, places, scenes, situations, assets, and events.
+- Added reviewable, time-scoped world facts for current/planned/historical state transitions. Projects and other durable entities can progress without overwriting earlier phases.
+- Added exact-DOB and birthday-aware age derivation; age-only anchors remain explicitly uncertain when the birthday is unknown.
+- Added reviewed NPC profile evolution with fictional effective intervals, plus historical start/end lifecycle for existing explicit social-relationship edges.
+- Added per-NPC epistemic provenance for reports, rumors, and inferences, and story-time filtering for future knowledge grants.
+- Integrated world state and knowledge ledgers into token-budgeted roleplay context while keeping identity injection separate from private event-knowledge permissions.
+- Upgraded campaign snapshots to v5 with backward-compatible v1-v4 migration; world, NPC profile, social, and knowledge sidecars persist independently.
+- Added host APIs and integration docs. The lorebook remains immutable; live session entities still need to be registered by the host/agent.
+- Added v4.7 regression tests for project history, age, review gates, personality evolution, relationship lifecycle, knowledge provenance, and snapshot/context restoration.
+
 # v4.6.0 — Individual NPC Identity & Relationship Graph
 
 - Added a universal, source-backed NPC profile registry for personality, traits, values, motivations, fears, habits, emotional triggers, decision style, social behavior, boundaries, contradictions, and relationship context.
