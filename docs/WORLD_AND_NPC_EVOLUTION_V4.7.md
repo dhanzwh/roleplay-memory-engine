@@ -29,7 +29,7 @@ renderEvolutionContext selects explicitly requested entity IDs and exact accepte
 
 #### Reusing existing identity and scene systems
 
-- For geography, reuse IDs from GeographicIdentityRegistry. The temporal world registry adds changing state to those stable location identities; it is not a replacement place-name resolver.
+- For geography, reuse IDs from GeographicIdentityRegistry. RoleplayMemoryEngine syncs already-registered geographic locations into the temporal world entity registry using the same IDs, so a known venue can receive evolving state without creating a second location identity. The temporal world registry is not a replacement place-name resolver.
 - For active scene location, presence, travel intention, arrival, and departure, keep using NarrativeContinuityEngine. Do not duplicate current-scene movement as world facts.
 - For visits or events at a location, keep using EpisodicMemoryStore. A venue and each visit to that venue remain distinct.
 - For long-term subjective beliefs, emotions, intentions, and opinions, keep using characterMind.ts. NpcProfileEvolution is for durable behavioral development, not moment-to-moment mood.
