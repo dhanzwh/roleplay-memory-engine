@@ -347,8 +347,9 @@ function editDistanceWithin(a: string, b: string, limit: number): number {
   for (let i = 0; i < rows; i++) dp[i][0] = i;
   for (let j = 0; j < cols; j++) dp[0][j] = j;
 
+  // Inputs are capped at 30 characters, so the full matrix is inexpensive.
+  // Avoid row-based early exits because a transposition can skip one row.
   for (let i = 1; i < rows; i++) {
-    let rowMin = limit + 1;
     for (let j = 1; j < cols; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
       let value = Math.min(
@@ -360,13 +361,10 @@ function editDistanceWithin(a: string, b: string, limit: number): number {
         value = Math.min(value, dp[i - 2][j - 2] + 1);
       }
       dp[i][j] = value;
-      rowMin = Math.min(rowMin, value);
     }
-    if (rowMin > limit) return limit + 1;
   }
   return dp[a.length][b.length] <= limit ? dp[a.length][b.length] : limit + 1;
 }
-
 function jaccardSorted(a: Int32Array, b: Int32Array): number {
   let i = 0;
   let j = 0;
