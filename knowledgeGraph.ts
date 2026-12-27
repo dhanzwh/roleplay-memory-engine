@@ -709,7 +709,7 @@ export class RoleplayKnowledgeGraph {
     // Legacy metadata or grants with no source event cannot prove when a private
     // character learned something. Keep them available for current retrieval,
     // but fail closed for historical/time-scoped retrieval.
-    if (!grant.sourceEventId) return true; // Explicit manual/static grant with no temporal source.
+    if (!grant.sourceEventId) return grant.basis === 'manual' || grant.basis === 'public'; // Only explicitly manual/public timeless grants survive a historical query without a source event.
     const event=this.events.get(grant.sourceEventId);
     if (!event) return false;
     const timestamp=this.parseStoryTimestamp(event.time);
