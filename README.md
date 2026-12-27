@@ -4,7 +4,7 @@
 
 A modular, source-preserving memory and retrieval engine for long-running AI roleplay. It is designed to keep events, people, places, chronology, character knowledge, and narrative continuity distinct instead of flattening a campaign into one vague summary.
 
-**Current development line: v4.2**  
+**Current development line: v4.3**  
 **Primary language: TypeScript**  
 **Runtime target: Node.js 20+ for the test/build toolchain; engine modules are designed for embedding in a host roleplay application.**
 
@@ -17,6 +17,22 @@ A modular, source-preserving memory and retrieval engine for long-running AI rol
 - Enforces explicit per-character knowledge and witness boundaries before prompt assembly.
 - Preserves geography, identity, provenance, review state, and character-specific voice constraints.
 - Exposes retrieval diagnostics and ranking metrics so failures can be measured instead of guessed.
+
+## v4.3 highlights
+
+### Indonesian-English code-switching and typo precision
+
+The shared language analyzer now adds lightweight English morphology for eligible English words inside Indonesian-dominant sentences. The lexical search also uses bounded edit distance after trigram candidate generation, allowing conservative recovery of short spelling mistakes and adjacent transpositions. Exact token forms remain indexed, and typo variants receive a lower weight.
+
+Search diagnostics expose `lexicalExpansions` so the host can inspect which exact, stem, slang, synonym, and fuzzy terms were actually admitted to a query. Fuzzy matching never creates entity identities or grants character knowledge.
+
+See [Lexical Precision v4.3](./docs/LEXICAL_PRECISION_V4.3.md).
+
+### Repository integrity and file documentation
+
+`FILE_CATALOG.md` describes the responsibility of every repository file, including source modules, tests, integration documents, Android support files, scripts, and configuration. `npm run audit:repo` checks for byte-identical files and repeated substantial TypeScript/JavaScript function bodies; `npm test` runs this audit before the build and synthetic tests.
+
+See [Repository File Catalog](./FILE_CATALOG.md).
 
 ## v4.2 highlights
 
@@ -128,7 +144,7 @@ For events, prefer numeric fictional timestamps in startTime/endTime. A human-re
 | narrativeCausality.ts | Reviewed causal links and perspective-safe recall |
 | retrievalEvaluation.ts | Offline ranking metrics for labelled test sets |
 | tests/ | Synthetic regression tests |
-| docs/ | Architecture, integration contracts, and upgrade notes |
+| FILE_CATALOG.md | Individual descriptions for every repository file |\n| docs/ | Architecture, integration contracts, and upgrade notes |
 
 ## Project status and verification boundaries
 
@@ -154,7 +170,7 @@ The user's original lorebook is immutable source material.
 - [Integration specification](./docs/INTEGRATION_SPEC.md)
 - [Architecture](./docs/ARCHITECTURE.md)
 - [Relative story time v4.2](./docs/RELATIVE_STORY_TIME_V4.2.md)
-- [Retrieval evaluation v4.2](./docs/RETRIEVAL_EVALUATION.md)
+- [Retrieval evaluation v4.2](./docs/RETRIEVAL_EVALUATION.md)\n- [Lexical precision v4.3](./docs/LEXICAL_PRECISION_V4.3.md)\n- [Repository file catalog](./FILE_CATALOG.md)
 - [Changelog](./CHANGELOG.md)
 - [Contributing](./CONTRIBUTING.md)
 - [Security and private data](./SECURITY.md)
