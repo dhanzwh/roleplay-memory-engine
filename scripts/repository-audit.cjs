@@ -91,6 +91,7 @@ function collectFunctionBodies(file, sourceText, results) {
       candidate = namedBody(node, sourceFile);
     } else if (
       ts.isVariableDeclaration(node) &&
+      node.initializer &&
       (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))
     ) {
       candidate = namedBody({ name: node.name, body: node.initializer.body }, sourceFile);
