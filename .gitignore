@@ -1,0 +1,45 @@
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+.gradle/
+.kotlin/
+**/build/
+
+# Local IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+local.properties
+
+# Model weights and generated indexes
+*.onnx
+*.tflite
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.bin
+models/
+model-cache/
+indexes/
+embeddings/
+*.sqlite
+*.sqlite3
+*.db
+
+# Private roleplay data and original lorebooks
+lorebook/
+private-data/
+roleplay-data/
+*.lorebook
+*.jsonl
