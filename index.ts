@@ -69,3 +69,6 @@ export type { LegacySocialGraphSnapshot, SocialRelationEvent, SocialEdgeStatus }
 
 export { registerEnvironmentalActivity, isEnvironmentalActivityEntity, renderEnvironmentalGroundingContext, authorizeEnvironmentalObservation } from './environmentalGrounding';
 export type { EnvironmentalActivityInput, EnvironmentalActivityStatus, EnvironmentalObservation, EnvironmentalModality, EnvironmentalChannel, EnvironmentalGroundingOptions } from './environmentalGrounding';
+
+export { renderRoleplayModePrompt, resolveRoleplayMode, validateRoleplayModeProfile } from './roleplayMode';
+export type { RoleplayGenre, RoleplayPurpose, RoleplayModeProfile, RoleplayModeDetectionInput, RoleplayModeResolution, RoleplayModeSource } from './roleplayMode';
