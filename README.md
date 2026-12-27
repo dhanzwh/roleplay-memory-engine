@@ -4,7 +4,7 @@
 
 A modular, source-preserving memory and retrieval engine for long-running AI roleplay. It is designed to keep events, people, places, chronology, character knowledge, and narrative continuity distinct instead of flattening a campaign into one vague summary.
 
-**Current development line: v4.4**  
+**Current development line: v4.6**  
 **Primary language: TypeScript**  
 **Runtime target: Node.js 20+ for the test/build toolchain; engine modules are designed for embedding in a host roleplay application.**
 
@@ -17,6 +17,12 @@ A modular, source-preserving memory and retrieval engine for long-running AI rol
 - Enforces explicit per-character knowledge and witness boundaries before prompt assembly.
 - Preserves geography, identity, provenance, review state, and character-specific voice constraints.
 - Exposes retrieval diagnostics and ranking metrics so failures can be measured instead of guessed.
+
+## v4.6 highlights
+
+- Individual NPC profiles cover personality, traits, values, motivations, fears, habits, emotional triggers, decision style, social behavior, boundaries, and nuance.
+- The existing explicit social relationship graph is integrated into perspective-scoped context. No campaign cast is hard-coded into the universal engine.
+- Candidate profiles remain out of generation context until accepted; missing profiles do not invite invented character traits.
 
 ## v4.5 highlights
 
