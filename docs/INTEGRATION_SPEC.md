@@ -36,3 +36,16 @@ Pass `storyTimeAnchor` only from an authoritative fictional scene date/time. Nev
 When a legacy retriever and the v4 engine coexist, the host must select either shadow mode (run v4 but inject legacy memory only) or v4 mode (inject v4 and suppress legacy retrieved/pinned memory). Never inject both memory blocks. Keep recent conversation history as conversation context.
 
 See `docs/ROLEPLAY_RUNTIME_INTEGRATION_V4.4.md` for the full lifecycle and acceptance contract.
+
+
+## 15. v4.9 campaign genre, purpose, and presentation mode
+
+Call `RoleplayMemoryEngine.resolveRoleplayMode({ text, campaignContext, recordedAt })` for each new user turn before prompt generation. The engine retains the current profile unless the latest user turn explicitly asks to start, switch, return to, or change the roleplay/campaign mode. Incidental setting vocabulary must not change it.
+
+The profile separates `genre`, `purpose`, and `formatId`. D&D tabletop requests select a GM-oriented tabletop format without guessing an edition. A request to return to a modern CEO/business simulation replaces the tabletop contract with modern prose and operational-continuity guidance. The complete active mode block must be injected into the generation prompt even when memory-v4 retrieval is in shadow mode.
+
+A host may set or clear the mode explicitly using `setRoleplayMode()` / `clearRoleplayMode()`. The app should expose the persisted mode through its session API so UI controls can inspect and change it.
+
+Snapshot schema v6 persists one active mode per app session. v1-v5 snapshots remain valid and migrate with no inferred genre. The mode profile is configuration metadata, not fictional story time. Until campaign-memory partitioning is implemented, unrelated long-running campaigns should use separate app sessions.
+
+The mode system selects presentation only. It does not roll dice, adjudicate D&D rules, update character resources, or invent outcomes. Those mechanics belong to later milestones.
