@@ -4,7 +4,7 @@
 - Added reviewable, time-scoped world facts for current/planned/historical state transitions. Projects and other durable entities can progress without overwriting earlier phases.
 - Added exact-DOB and birthday-aware age derivation; age-only anchors remain explicitly uncertain when the birthday is unknown.
 - Added reviewed NPC profile evolution with fictional effective intervals, plus historical start/end lifecycle for existing explicit social-relationship edges.
-- Added per-NPC epistemic provenance for reports, rumors, and inferences, and story-time filtering for future knowledge grants.
+- Added per-NPC epistemic provenance for timestamped events/utterances, witnesses, tellings, reports, rumors, and inferences. Reports, inferences, and tellings validate what the source knew at the time; historical retrieval fails closed for undated private grants and future events.
 - Integrated world state and knowledge ledgers into token-budgeted roleplay context while keeping identity injection separate from private event-knowledge permissions.
 - Upgraded campaign snapshots to v5 with backward-compatible v1-v4 migration; world, NPC profile, social, and knowledge sidecars persist independently.
 - Added host APIs and integration docs. The lorebook remains immutable; live session entities still need to be registered by the host/agent.
