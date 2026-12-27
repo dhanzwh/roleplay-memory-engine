@@ -110,6 +110,45 @@ export class TemporalWorldStateEngine {
     return this.revision; // Returns the monotonically increasing revision counter.
   } // Ends getRevision.
 
+  registerEntity(input: WorldEntityInput): WorldEntity {
+    if (!input.id.trim() || !input.name.trim() || !input.source.trim()) throw new Error('World entities require stable ID, name, and source provenance.');
+    if (this.entities.has(input.id)) throw new Error('World entity already exists: ' + input.id);
+    const confidence=input.confidence ?? 1;
+    if (!Number.isFinite(confidence) || confidence<0 || confidence>1) throw new Error('Entity confidence must be between zero and one.');
+    if (input.birthDate && !/^\d{4}-\d{2}-\d{2}$/.test(input.birthDate)) throw new Error('birthDate must use YYYY-MM-DD.');
+    if (input.ageAnchor && (!Number.isInteger(input.ageAnchor.years) || input.ageAnchor.years<0 || !/^\d{4}-\d{2}-\d{2}$/.test(input.ageAnchor.asOfDate))) throw new Error('Age anchors require a non-negative whole age and YYYY-MM-DD asOfDate.');
+    const entity: WorldEntity = { ...input, aliases:[...(input.aliases ?? [])], parentIds:[...(input.parentIds ?? [])], tags:[...(input.tags ?? [])], confidence, reviewStatus:input.reviewStatus ?? 'candidate', createdAt:input.createdAt ?? Date.now(), ageAnchor:input.ageAnchor ? { ...input.ageAnchor } : undefined };
+    this.entities.set(entity.id,entity); this.revision++;
+    return this.getEntity(entity.id)!;
+  }
+
+  getEntity(entityId: string): WorldEntity | undefined {
+    const entity=this.entities.get(entityId);
+    return entity ? { ...entity, aliases:[...entity.aliases], parentIds:[...entity.parentIds], tags:[...entity.tags], ageAnchor:entity.ageAnchor ? {...entity.ageAnchor} : undefined } : undefined;
+  }
+
+  listEntities(options: { kind?: WorldEntityKind; reviewStatus?: WorldReviewStatus } = {}): WorldEntity[] {
+    return [...this.entities.values()].filter(entity => (!options.kind || entity.kind===options.kind) && (!options.reviewStatus || entity.reviewStatus===options.reviewStatus))
+      .map(entity => ({ ...entity, aliases:[...entity.aliases], parentIds:[...entity.parentIds], tags:[...entity.tags], ageAnchor:entity.ageAnchor ? {...entity.ageAnchor} : undefined }))
+      .sort((a,b)=>a.name.localeCompare(b.name));
+  }
+
+  reviewEntity(entityId: string, reviewStatus: WorldReviewStatus): WorldEntity {
+    const entity=this.entities.get(entityId);
+    if (!entity) throw new Error('Unknown world entity: ' + entityId);
+    entity.reviewStatus=reviewStatus; this.revision++;
+    return this.getEntity(entityId)!;
+  }
+
+  findEntityMentions(text: string): WorldEntity[] {
+    const normalize=(value:string)=>' '+value.normalize('NFKC').toLocaleLowerCase('id').replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' ';
+    const haystack=normalize(text);
+    return this.listEntities({reviewStatus:'accepted'}).filter(entity => [entity.name,...entity.aliases].some(alias => {
+      const phrase=normalize(alias).trim();
+      return phrase.length>1 && haystack.includes(' '+phrase+' ');
+    }));
+  }
+
   getFact(factId: string): WorldFact | undefined { // Retrieves one fact without exposing mutable internal state.
     const fact = this.facts.get(factId); // Looks up the requested fact by stable identifier.
     return fact ? cloneFact(fact) : undefined; // Returns a copy when found, otherwise undefined.
@@ -120,12 +159,23 @@ export class TemporalWorldStateEngine {
     return event ? cloneEvent(event) : undefined; // Returns a defensive copy when found.
   } // Ends getEvent.
 
+  proposeFact(input: WorldFactInput, eventId = 'world:candidate:' + input.id): WorldFact {
+    return this.addFact({ ...input, reviewStatus:'candidate', assertion:input.assertion ?? 'inference' }, eventId);
+  }
+
+  reviewFact(factId: string, reviewStatus: WorldReviewStatus, eventId: string, source: string, timestamp = Date.now()): WorldFact {
+    const fact=this.requireFact(factId);
+    const next: WorldFact = { ...fact, reviewStatus, status:reviewStatus === 'disputed' ? 'disputed' : fact.status, source, recordedAt:timestamp };
+    this.commit(eventId, reviewStatus === 'disputed' ? 'fact-disputed' : 'fact-corrected', source, [{factId,before:fact,after:next}], timestamp);
+    return cloneFact(next);
+  }
+
   addFact(input: WorldFactInput, eventId = `world:create:${input.id}`): WorldFact { // Adds a fact that is already true in the fictional timeline.
     validateFactInput(input); // Validates identifiers, provenance, timestamps, and confidence.
     if (this.facts.has(input.id)) throw new Error(`World fact already exists: ${input.id}`); // Prevents accidental duplicate fact creation.
     const recordedAt = input.recordedAt ?? Date.now(); // Uses supplied recording time or the current clock.
     const validFrom = input.validFrom ?? recordedAt; // Uses supplied world-time start or assumes it starts when recorded.
-    const fact: WorldFact = { id: input.id, subjectId: input.subjectId, predicate: input.predicate, object: input.object, kind: input.kind, status: 'active', validFrom, recordedAt, source: input.source, assertion: input.assertion ?? 'canon', confidence: input.confidence ?? 1, note: input.note }; // Creates an active fact with explicit provenance and temporal boundaries.
+    const fact: WorldFact = { id: input.id, subjectId: input.subjectId, predicate: input.predicate, object: input.object, kind: input.kind, status: 'active', validFrom, recordedAt, source: input.source, assertion: input.assertion ?? 'canon', confidence: input.confidence ?? 1, note: input.note, reviewStatus:input.reviewStatus ?? 'accepted' }; // Creates an active fact with explicit provenance and temporal boundaries.
     this.commit(eventId, 'fact-created', input.source, [{ factId: fact.id, after: fact }], recordedAt); // Commits the new fact as a reversible event.
     return cloneFact(fact); // Returns a copy of the created fact.
   } // Ends addFact.
@@ -134,7 +184,7 @@ export class TemporalWorldStateEngine {
     validateFactInput(input); // Validates the proposed future fact before recording it.
     if (this.facts.has(input.id)) throw new Error(`World fact already exists: ${input.id}`); // Prevents a plan from overwriting an existing fact.
     const recordedAt = input.recordedAt ?? Date.now(); // Records when the plan entered the system.
-    const fact: WorldFact = { id: input.id, subjectId: input.subjectId, predicate: input.predicate, object: input.object, kind: input.kind, status: 'planned', validFrom: input.validFrom ?? recordedAt, recordedAt, source: input.source, assertion: input.assertion ?? 'inference', confidence: input.confidence ?? 1, note: input.note }; // Creates a planned fact that is explicitly not current truth.
+    const fact: WorldFact = { id: input.id, subjectId: input.subjectId, predicate: input.predicate, object: input.object, kind: input.kind, status: 'planned', validFrom: input.validFrom ?? recordedAt, recordedAt, source: input.source, assertion: input.assertion ?? 'inference', confidence: input.confidence ?? 1, note: input.note, reviewStatus:input.reviewStatus ?? 'accepted' }; // Creates a planned fact that is explicitly not current truth.
     this.commit(eventId, 'fact-created', input.source, [{ factId: fact.id, after: fact }], recordedAt); // Commits the intention without activating it.
     return cloneFact(fact); // Returns the planned fact for display or confirmation.
   } // Ends planFact.
@@ -194,7 +244,8 @@ export class TemporalWorldStateEngine {
       if (fact.confidence < (query.minConfidence ?? 0)) return false; // Applies the caller's minimum evidence threshold.
       if (fact.status === 'cancelled') return false; // Never treats a cancelled plan as a real event.
       if (fact.status === 'planned') return Boolean(query.includePlanned) && (at === undefined || fact.validFrom >= at); // Includes plans only when explicitly requested.
-      if (fact.status === 'disputed' && !query.includeDisputed) return false; // Hides disputed claims unless the caller asks to inspect them.
+      if ((fact.status === 'disputed' || fact.reviewStatus === 'disputed') && !query.includeDisputed) return false;
+      if (['candidate','rejected','archived'].includes(fact.reviewStatus ?? 'accepted') && !query.includeCandidates) return false;
       if (at !== undefined && (fact.validFrom > at || (fact.validTo !== undefined && at >= fact.validTo))) return false; // Enforces the fact's valid-time interval for historical queries.
       if (at === undefined && fact.status !== 'active' && fact.status !== 'disputed') return false; // Returns only current facts by default.
       return true; // Keeps facts that pass every requested constraint.
@@ -204,6 +255,54 @@ export class TemporalWorldStateEngine {
   history(subjectId?: string, predicate?: string): WorldFact[] { // Returns superseded facts and current facts as a chronological timeline.
     return [...this.facts.values()].filter(fact => (!subjectId || fact.subjectId === subjectId) && (!predicate || fact.predicate === predicate) && fact.status !== 'cancelled' && fact.status !== 'planned').sort((a, b) => a.validFrom - b.validFrom).map(cloneFact); // Filters optional keys, excludes unrealized plans, and orders by world time.
   } // Ends history.
+
+  renderEvolutionContext(options: { asOf?: number; asOfDate?: string; entityIds?: string[]; queryText?: string; includePlanned?: boolean; maxEntities?: number } = {}): string {
+    const mentioned=this.findEntityMentions(options.queryText ?? '').map(entity=>entity.id);
+    const selectedIds=new Set([...(options.entityIds ?? []),...mentioned]);
+    const activeLongLived=this.listEntities({reviewStatus:'accepted'}).filter(entity=>entity.kind==='project' || entity.kind==='situation').slice(0,8).map(entity=>entity.id);
+    for (const id of activeLongLived) selectedIds.add(id);
+    const entities=this.listEntities({reviewStatus:'accepted'}).filter(entity=>selectedIds.has(entity.id)).slice(0,Math.max(1,options.maxEntities ?? 16));
+    const entityIds=new Set(entities.map(entity=>entity.id));
+    const facts=this.query({asOf:options.asOf,includePlanned:options.includePlanned}).filter(fact=>entityIds.has(fact.subjectId));
+    const lines=['WORLD EVOLUTION STATE (time-scoped; accepted facts only; planned changes are explicitly marked):'];
+    for (const entity of entities) {
+      lines.push('ENTITY: '+entity.name+' [id='+entity.id+'; kind='+entity.kind+'; source='+entity.source+']');
+      if (entity.description) lines.push('  DESCRIPTION: '+entity.description);
+      if (entity.kind==='character' && options.asOfDate) {
+        const age=this.deriveAge(entity,options.asOfDate);
+        if (age) lines.push('  AGE: '+age);
+      }
+      for (const fact of facts.filter(item=>item.subjectId===entity.id && item.status==='active' && (item.reviewStatus ?? 'accepted')==='accepted')) {
+        lines.push('  CURRENT '+fact.predicate+': '+fact.object+' [validFrom='+fact.validFrom+'; assertion='+fact.assertion+'; source='+fact.source+'; confidence='+fact.confidence+']');
+      }
+      for (const fact of facts.filter(item=>item.subjectId===entity.id && item.status==='planned' && (item.reviewStatus ?? 'accepted')==='accepted')) {
+        lines.push('  PLANNED '+fact.predicate+': '+fact.object+' [plannedFor='+fact.validFrom+'; source='+fact.source+'; NOT YET TRUE]');
+      }
+    }
+    if (!entities.length) return '';
+    lines.push('RULES: Advance a project, place, organization, situation, or scene only when an explicit event or accepted source supports the transition. Time passing alone does not complete construction, move a project phase, or change a location. Keep planned states separate from completed/current states. Never invent a birth date; when only an age anchor is recorded, preserve its uncertainty.');
+    return lines.join('\n');
+  }
+
+  private deriveAge(entity: WorldEntity, asOfDate: string): string | undefined {
+    const birthDate=entity.birthDate ?? this.query({subjectId:entity.id,predicate:'BIRTH_DATE'}).find(fact=>/^\d{4}-\d{2}-\d{2}$/.test(fact.object))?.object;
+    if (birthDate) {
+      const birth=new Date(birthDate+'T00:00:00Z'), current=new Date(asOfDate+'T00:00:00Z');
+      if (!Number.isFinite(birth.getTime()) || !Number.isFinite(current.getTime()) || current < birth) return undefined;
+      let years=current.getUTCFullYear()-birth.getUTCFullYear();
+      if (current.getUTCMonth()<birth.getUTCMonth() || (current.getUTCMonth()===birth.getUTCMonth() && current.getUTCDate()<birth.getUTCDate())) years--;
+      return years+' years (derived from recorded birth date '+birthDate+')';
+    }
+    if (entity.ageAnchor) {
+      const anchor=new Date(entity.ageAnchor.asOfDate+'T00:00:00Z'), current=new Date(asOfDate+'T00:00:00Z');
+      if (!Number.isFinite(anchor.getTime()) || !Number.isFinite(current.getTime()) || current < anchor) return 'age anchor: '+entity.ageAnchor.years+' years on '+entity.ageAnchor.asOfDate+'; active story date precedes or cannot be compared to the anchor';
+      if (!entity.ageAnchor.birthdayMonthDay) return 'age last explicitly recorded as '+entity.ageAnchor.years+' on '+entity.ageAnchor.asOfDate+'; exact current age is unknown without a birth date or birthday';
+      let years=entity.ageAnchor.years + current.getUTCFullYear()-anchor.getUTCFullYear();
+      if (asOfDate.slice(5)<entity.ageAnchor.birthdayMonthDay) years--;
+      return Math.max(entity.ageAnchor.years,years)+' years (derived from age anchor dated '+entity.ageAnchor.asOfDate+')';
+    }
+    return undefined;
+  }
 
   renderCurrentState(subjectIds?: string[]): string { // Produces compact prompt context containing only current facts.
     const allowed = subjectIds ? new Set(subjectIds) : undefined; // Builds an optional entity allowlist for perspective-safe injection.
@@ -221,17 +320,24 @@ export class TemporalWorldStateEngine {
   } // Ends rollbackEvent.
 
   toJSON(): TemporalWorldSnapshot { // Serializes facts, event history, and revision for campaign persistence.
-    return { version: 1, facts: [...this.facts.values()].map(cloneFact), events: [...this.events.values()].map(cloneEvent), revision: this.revision }; // Returns a detached JSON-compatible snapshot.
+    return { version:2, entities:this.listEntities(), facts:[...this.facts.values()].map(cloneFact), events:[...this.events.values()].map(cloneEvent), revision:this.revision };
   } // Ends toJSON.
 
-  static fromJSON(snapshot: TemporalWorldSnapshot): TemporalWorldStateEngine { // Restores an engine from a previously saved snapshot.
-    if (snapshot.version !== 1) throw new Error(`Unsupported temporal world snapshot version: ${(snapshot as any).version}`); // Rejects unknown schema versions rather than misreading them.
-    const engine = new TemporalWorldStateEngine(); // Creates an empty engine that will receive the saved history.
-    for (const event of snapshot.events) engine.events.set(event.id, cloneEvent(event)); // Restores every event, including rewound audit entries.
-    for (const fact of snapshot.facts) engine.facts.set(fact.id, cloneFact(fact)); // Restores the serialized current fact collection.
-    engine.revision = snapshot.revision; // Restores the revision counter used by integrations.
-    return engine; // Returns the restored engine ready for queries and future events.
-  } // Ends fromJSON.
+  static fromJSON(snapshot: TemporalWorldSnapshot | LegacyTemporalWorldSnapshot): TemporalWorldStateEngine {
+    if (snapshot.version !== 1 && snapshot.version !== 2) throw new Error('Unsupported temporal world snapshot version: ' + (snapshot as any).version);
+    const engine = new TemporalWorldStateEngine();
+    for (const event of snapshot.events) engine.events.set(event.id, cloneEvent(event));
+    for (const fact of snapshot.facts) engine.facts.set(fact.id, cloneFact(fact));
+    if (snapshot.version === 2) for (const entity of snapshot.entities ?? []) engine.entities.set(entity.id, { ...entity, aliases:[...entity.aliases], parentIds:[...entity.parentIds], tags:[...entity.tags], ageAnchor:entity.ageAnchor ? {...entity.ageAnchor} : undefined });
+    const baseline=new Map([...engine.facts.entries()].map(([id,fact])=>[id,cloneFact(fact)]));
+    const activeEvents=[...engine.events.values()].filter(event=>!event.rewound).sort((a,b)=>b.timestamp-a.timestamp || b.id.localeCompare(a.id));
+    for (const event of activeEvents) for (const change of [...event.changes].reverse()) {
+      if (change.before) baseline.set(change.factId,cloneFact(change.before)); else baseline.delete(change.factId);
+    }
+    for (const [id,fact] of baseline) engine.baselineFacts.set(id,cloneFact(fact));
+    engine.revision=snapshot.revision;
+    return engine;
+  }
 
   private requireFact(factId: string): WorldFact { // Centralizes required-fact lookup and its error behavior.
     const fact = this.facts.get(factId); // Reads the requested fact from the current state.
