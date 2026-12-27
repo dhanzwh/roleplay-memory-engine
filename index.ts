@@ -51,3 +51,6 @@ export type {
   EpisodicMemoryRecord,
   EpisodicMemorySnapshot,
 } from './episodicMemory';
+
+export { normalizeStructuredMemorySummary, parseStructuredMemorySummary, renderStructuredMemorySummaryMarkdown, groupMemoryRecordsByKind } from './memorySummary';
+export type { MemorySummaryCategory, MemorySummaryItem, MemorySummarySection, StructuredMemorySummary } from './memorySummary';
