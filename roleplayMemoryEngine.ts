@@ -73,6 +73,7 @@ export interface MemoryContextOptions extends MemorySearchOptions { // Extends r
   storyTimeAnchor?: StoryTimeAnchorInput; // Supplies the active scene's fictional date/time; never substitute Date.now() or the computer's current date.
   includeTimelineContext?: boolean; // Includes nearby dated episodes when an active scene date exists, even if the user's latest line does not repeat the date.
   timelineOffsets?: number[]; // Defaults to -2,-1,0,+1,+2,+3 for day-before-yesterday through the next day after tomorrow.
+  identityCharacterIds?: string[]; // Requests stable NPC identity context without expanding event-knowledge permissions.
 } // Ends MemoryContextOptions.
 
 export interface SemanticMemoryDocumentPayload { // Returns the exact text and trusted metadata that an offline document encoder needs for one memory record.
@@ -462,7 +463,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     if (episodeItems.length) sections.push(['EPISODIC MEMORIES (each bullet is a separate event; the same place may have multiple visits):', ...episodeItems.map(item => `- ${item.rendered}`)].join('\n')); // Adds visit-specific events so honeymoon and birthday memories remain separate.
     if (narrativeBlock) sections.push(narrativeBlock); // Adds only the explicitly requested, accepted, and perspective-authorized causal memory chain.
     if (geographicGuard) sections.push(geographicGuard); // Adds canonical country identity instructions whenever the query or retrieved events establish a country.
-    const identitySections = (options.perspectiveCharacterIds ?? []).flatMap(id => [this.npcProfiles.renderForCharacter(id), this.social.renderForCharacter(id)]); // Adds identity and relationship context only for explicitly requested NPC perspectives.
+    const identitySections = [...new Set([...(options.perspectiveCharacterIds ?? []), ...(options.identityCharacterIds ?? [])])].flatMap(id => [this.npcProfiles.renderForCharacter(id), this.social.renderForCharacter(id)]); // Adds identity and relationship context only for explicitly requested NPC perspectives.
     if (identitySections.length) sections.push(['NPC IDENTITY & RELATIONSHIPS (individualized; source-backed):', ...identitySections].join('\n\n')); // Keeps stable character identity separate from generic event recall.
     const memoryBlock = sections.length ? sections.join('\n\n') : 'ROLEPLAY MEMORY: No permitted, reviewed, matching source memory or episode is available.'; // Produces a safe no-memory state rather than encouraging the model to invent missing memories.
     const retrievalDiagnostics = { lexicalEpisodeHits: lexicalEpisodeHits.length, timelineEpisodeHits: timelineEpisodeHits.length, mergedEpisodeHits: episodeHits.length, temporalReferences: queryStoryTime?.references.length ?? 0, timelineDates: timelineRanges.map(range => range.date) }; // Exposes candidate counts and exact queried dates for retrieval evaluation and regression analysis.
