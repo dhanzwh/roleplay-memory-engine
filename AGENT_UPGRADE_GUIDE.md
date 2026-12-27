@@ -476,3 +476,28 @@ For every upgrade report, fill in these fields:
 - **Rollback procedure:**
 
 Do not describe a planned item as completed. Do not describe synthetic tests as real-corpus validation. Do not describe engine-side support as host-app integration until the host application actually passes the relevant data and exercises the feature.
+
+
+## v4.6 — Individual NPC Identity & Relationship Continuity
+
+**Goal:** Ensure every NPC has a distinct, persistent behavioral identity and that relationships survive long gaps or sparse mentions, without hard-coding any campaign's cast into the engine.
+
+**Canonical modules:** `npcProfile.ts` (new profile registry), existing `socialRelations.ts` (single relationship graph), existing `characterVoice.ts` (speech mechanics), and existing `characterMind.ts` (subjective mental state). Do not create parallel voice, mind, or relationship engines.
+
+**Profile dimensions:** personality, traits, values, motivations, fears, habits, emotional triggers, decision style, social behavior, boundaries, contradictions/nuance, relationship context, aliases, role, provenance, confidence, and review status.
+
+**Rules:**
+1. Profiles use stable campaign-scoped character IDs, never display names alone.
+2. Personality facts retain source references and confidence. Candidate/disputed/rejected/archived profiles are not authoritative generation instructions.
+3. Stable tendencies guide behavior but do not force deterministic reactions. NPCs reason independently and may disagree.
+4. Reuse the existing `SocialRelationshipGraph` as the sole relationship store. Register explicit directed edges for family, sibling, spouse, friend, colleague, reporting line, rivalry, mentorship, alliance, and campaign-specific relations. Never infer edges from proximity, surnames, titles, honorifics, or dialogue style.
+5. Retrieve profile and relationship context only for explicitly requested character perspectives. Knowing a relationship does not grant knowledge of private events.
+6. Do not seed Dhanu/Nadia or any other cast in the universal engine. Campaign canon belongs in host/session data.
+7. Keep the lorebook immutable. Lorebook profile extraction must be reviewable and provenance-backed; never auto-accept guesses or merge similar names.
+8. Reuse `characterVoice.ts` for pronouns/register/language and `characterMind.ts` for subjective beliefs/goals/emotions. The new profile registry stores stable identity, not per-scene mental state.
+9. Migrate v3.7-v4.5 snapshots by adding empty profile and social stores without discarding older data.
+10. Run duplicate audit, strict type-check, build, all tests, and host-app checks. Sync only canonical changed/new modules into the app vendor directory.
+
+**Required tests:** profile dimensions, provenance and review gating, missing-profile no-invention, snapshot round-trip, v3.7-v4.5 migration, explicit relationship direction, no address-to-kinship inference, perspective-only rendering, and unchanged legacy voice/knowledge tests.
+
+**Acceptance:** each speaker receives their own accepted personality profile and explicit relationship facts; minor NPC profiles remain retrievable by stable identity; unknown facts remain unknown; engine remains campaign-agnostic.
