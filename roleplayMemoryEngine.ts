@@ -309,9 +309,19 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     return this.geography.validateGeneratedText(text, expectedCountryIds, allowedAdditionalCountryIds); // Returns mismatches so the host can repair or reject a country substitution before displaying it.
   } // Ends validateGeneratedGeography.
 
-  registerNpcProfile(profile: NpcIdentityProfile): NpcIdentityProfile { return this.npcProfiles.upsert(profile); } // Registers one campaign-specific NPC profile with source provenance and review state.
-  registerNpcRelationship(input: { from: string; relation: SocialRelation; to: string; source: string; confidence?: number; note?: string }) { return this.social.addRelation(input); } // Adds one explicit directed relationship without inferring inverse or kinship edges.
-  buildNpcIdentityDirective(characterId: string): string { return [this.npcProfiles.renderForCharacter(characterId), this.social.renderForCharacter(characterId)].join('\n\n'); } // Builds one NPC's individualized identity and relationship prompt.
+  registerNpcProfile(profile: NpcIdentityProfile): NpcIdentityProfile { return this.npcProfiles.upsert(profile); }
+  registerNpcRelationship(input: { from: string; relation: SocialRelation; to: string; source: string; confidence?: number; note?: string; validFrom?:number; id?:string }) { return this.social.addRelation(input); }
+  endNpcRelationship(edgeId:string,effectiveAt:number,source:string) { return this.social.endRelation(edgeId,effectiveAt,source); }
+  registerWorldEntity(input: WorldEntityInput) { return this.worldState.registerEntity(input); }
+  addWorldFact(input: WorldFactInput,eventId?:string) { return this.worldState.addFact(input,eventId); }
+  proposeWorldFact(input: WorldFactInput,eventId?:string) { return this.worldState.proposeFact(input,eventId); }
+  reviewWorldFact(factId:string,status:WorldReviewStatus,eventId:string,source:string,timestamp?:number) { return this.worldState.reviewFact(factId,status,eventId,source,timestamp); }
+  registerNpcEvolution(input: Omit<NpcProfileEvolution,'reviewStatus'|'recordedAt'> & {reviewStatus?:NpcProfileReviewStatus;recordedAt?:number}) { return this.npcProfiles.proposeEvolution(input); }
+  reviewNpcEvolution(id:string,status:NpcProfileReviewStatus) { return this.npcProfiles.reviewEvolution(id,status); }
+  recordKnowledgeReport(input: Parameters<RoleplayKnowledgeGraph['recordReport']>[0]) { return this.knowledge.recordReport(input); }
+  recordKnowledgeRumor(input: Parameters<RoleplayKnowledgeGraph['recordRumor']>[0]) { return this.knowledge.recordRumor(input); }
+  recordKnowledgeInference(input: Parameters<RoleplayKnowledgeGraph['recordInference']>[0]) { return this.knowledge.recordInference(input); }
+  buildNpcIdentityDirective(characterId: string, asOf?:number): string { return [this.npcProfiles.renderForCharacter(characterId,asOf), this.social.renderForCharacter(characterId,asOf), this.knowledge.renderKnowledgeForCharacter(characterId)].join('\n\n'); }
 
   buildVoiceDirective(input: VoiceResolutionInput): VoiceDirective { // Builds the exact speaker-specific voice prompt before the roleplay model generates an NPC reply.
     return this.voices.resolve(input); // Uses the curated voice profile and explicit scene context rather than the current region's dominant language.
@@ -519,11 +529,11 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     return { items, episodeItems, narrativeItems, narrativeBlock, memoryBlock, geographicGuard, countryLockIds, tokensUsed, tokenCountEstimated, candidatesConsidered: candidates.length, episodeCandidatesConsidered: episodeHits.length, awareness, storyTimeResolution, timelineDirective, retrievalDiagnostics, worldEvolutionBlock, knowledgeBlock, warnings };
   } // Ends buildContext.
 
-  toJSON(): MemoryEngineSnapshot { // Creates a v3.9 campaign snapshot without embedding or modifying the original lorebook file.
-    return { version: 4, revision: this.revision, records: this.list(), indexManifest: this.index.toManifest(), episodes: this.episodes.toJSON(), geography: this.geography.toJSON(), narrative: this.narrative.toJSON(), voices: this.voices.toJSON(), npcProfiles: this.npcProfiles.toJSON(), social: this.social.toJSON() }; // Persists source memories, independent episodes, canonical geography, reviewed causal links, and character voice profiles.
-  } // Ends toJSON.
+  toJSON(): MemoryEngineSnapshot {
+    return { version:5, revision:this.revision, records:this.list(), indexManifest:this.index.toManifest(), episodes:this.episodes.toJSON(), geography:this.geography.toJSON(), narrative:this.narrative.toJSON(), voices:this.voices.toJSON(), npcProfiles:this.npcProfiles.toJSON(), social:this.social.toJSON(), worldState:this.worldState.toJSON(), knowledge:this.knowledge.toJSON() };
+  }
 
-  static fromJSON(snapshot: MemoryEngineSnapshot | LegacyV3MemoryEngineSnapshot | LegacyV2MemoryEngineSnapshot | LegacyMemoryEngineSnapshot): RoleplayMemoryEngine { // Restores v4.6 and older saves while migrating missing NPC sidecars to empty registries.
+  static fromJSON(snapshot: MemoryEngineSnapshot | LegacyV4MemoryEngineSnapshot | LegacyV3MemoryEngineSnapshot | LegacyV2MemoryEngineSnapshot | LegacyMemoryEngineSnapshot): RoleplayMemoryEngine {
     if (snapshot.indexManifest.version !== 1) throw new Error(`Unsupported memory-index manifest version: ${String(snapshot.indexManifest.version)}`); // Validates the derived-index manifest schema independently from the campaign snapshot schema.
     const restoredIndex = IncrementalMemoryIndex.fromRecords(snapshot.records, snapshot.indexManifest); // Rebuilds searchable postings from authoritative records and verifies their fingerprints.
     const episodes = 'episodes' in snapshot ? EpisodicMemoryStore.fromJSON(snapshot.episodes) : new EpisodicMemoryStore(); // Restores existing v3.8/v3.9 event identities or creates an empty store for v3.7 saves.
@@ -531,8 +541,10 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     const voices = 'voices' in snapshot ? CharacterVoiceRegistry.fromJSON(snapshot.voices) : createCoreVoiceRegistry(); // Restores curated v3.9 voices or seeds only the explicit built-in Satria and Pak Ujang profiles for older saves.
     const narrative = 'narrative' in snapshot ? NarrativeCausalMemoryEngine.fromJSON(snapshot.narrative, episodes) : new NarrativeCausalMemoryEngine(episodes);
     const npcProfiles = 'npcProfiles' in snapshot && snapshot.npcProfiles ? NpcProfileRegistry.fromJSON(snapshot.npcProfiles) : new NpcProfileRegistry();
-    const social = 'social' in snapshot && snapshot.social ? SocialRelationshipGraph.fromJSON(snapshot.social) : new SocialRelationshipGraph(); // Restores reviewed causal links for v3.9 or starts an empty graph for older campaign saves.
-    const engine = new RoleplayMemoryEngine({ index: restoredIndex, episodes, geography, voices, narrative, npcProfiles, social }); // Creates the facade around the restored source index and every sidecar memory engine.
+    const social = 'social' in snapshot && snapshot.social ? SocialRelationshipGraph.fromJSON(snapshot.social) : new SocialRelationshipGraph();
+    const worldState = 'worldState' in snapshot && snapshot.worldState ? TemporalWorldStateEngine.fromJSON(snapshot.worldState) : new TemporalWorldStateEngine();
+    const knowledge = 'knowledge' in snapshot && snapshot.knowledge ? RoleplayKnowledgeGraph.fromJSON(snapshot.knowledge) : new RoleplayKnowledgeGraph();
+    const engine = new RoleplayMemoryEngine({ index: restoredIndex, episodes, geography, voices, narrative, npcProfiles, social, worldState, knowledge });
     for (const record of snapshot.records) engine.records.set(record.id, cloneRecord(record)); // Restores every source-backed memory including candidate, disputed, rejected, and archived history.
     engine.revision = snapshot.revision; // Restores the campaign-level memory revision after source/index verification succeeds.
     return engine; // Returns the restored engine only after all persisted identities and index manifests have been validated.
