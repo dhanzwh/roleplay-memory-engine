@@ -347,7 +347,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   } // Ends consolidate.
 
   search(query: string, options: MemorySearchOptions = {}): MemorySearchHit[] { // Searches current memories through the incremental index with lifecycle and per-character access filtering.
-    return this.index.search(query, options); // Delegates to the shared search engine, which applies strict permission checks before relevance ranking.
+    return this.index.search(query, { ...options, knowledgeGraph:options.knowledgeGraph ?? this.knowledge }); // Delegates to the shared search engine, which applies strict permission checks before relevance ranking.
   } // Ends search.
 
   getSemanticTextForMemory(memoryId: string): string { // Returns the exact deterministic title/text/tag sequence that the document encoder must use when building or refreshing this memory's semantic vectors.
@@ -368,11 +368,12 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   } // Ends createSemanticDocumentPayload.
 
   searchWithSemantic(query: string, queryVectors: SemanticQueryVectors, semanticIndex: SemanticRetrievalIndex, options: MemorySearchOptions = {}, semanticOptions: Omit<SemanticSearchOptions, 'allowedDocumentIds'> = {}): MemorySearchHit[] { // Fuses ColBERT and BM25F while applying the same hard access, lifecycle, and geographic filters to both candidate lists.
-    const allowedDocumentIds = this.index.getEligibleRecordIds(options); // Obtains the authoritative fail-closed allowlist from the same lifecycle and knowledge rules used by lexical retrieval.
+    const safeOptions = { ...options, knowledgeGraph:options.knowledgeGraph ?? this.knowledge };
+     const allowedDocumentIds = this.index.getEligibleRecordIds(safeOptions); // Obtains the authoritative fail-closed allowlist from the same lifecycle and knowledge rules used by lexical retrieval.
     if (allowedDocumentIds.size === 0) return []; // Returns no results when no source memory is eligible for the current NPC perspective or review policy.
     const locationMentions = this.geography.findLocationMention(query); // Resolves exact registered cities and venues before semantic retrieval so their country scope is known.
     const queryCountryIds = uniqueGeoStrings([...this.geography.findCountryMentions(query).map(mention => mention.countryId), ...locationMentions.map(location => location.countryId)]); // Builds the explicit canonical country lock from exact country names and registered location mentions.
-    const lexicalHits = this.search(query, options).filter(hit => this.matchesCountryScope(hit.memory, queryCountryIds)); // Keeps lexical results only when their exact country metadata is compatible with the active query.
+    const lexicalHits = this.search(query, safeOptions).filter(hit => this.matchesCountryScope(hit.memory, queryCountryIds)); // Keeps lexical results only when their exact country metadata is compatible with the active query.
     const semanticHits = semanticIndex.search(queryVectors, { ...semanticOptions, allowedDocumentIds, allowedCountryIds: queryCountryIds.length ? new Set(queryCountryIds) : semanticOptions.allowedCountryIds, requireCountryMetadata: queryCountryIds.length > 0 || semanticOptions.requireCountryMetadata }); // Runs centroid shortlist and MaxSim only on authorized IDs and requires exact geographic anchors for country-scoped queries.
     const safeSemanticHits = semanticHits.filter(hit => { const record = this.get(hit.id); return Boolean(record && allowedDocumentIds.has(hit.id) && this.matchesCountryScope(record, queryCountryIds)); }); // Rechecks source-backed memory and exact country metadata after vector lookup so stale or mismatched derived entries cannot leak.
     const fused = reciprocalRankFuseSources([{ source: 'bm25f', hits: lexicalHits.map(hit => ({ id: hit.id, score: hit.score })) }, { source: 'colbert', hits: safeSemanticHits.map(hit => ({ id: hit.id, score: hit.score })) }]); // Combines only the already filtered candidate lists using reciprocal rank fusion.
@@ -399,6 +400,8 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     const storyTimeResolution = hasExplicitTemporalReference ? queryStoryTime : nearbyTimeline ?? queryStoryTime; // Uses exact query dates when supplied and otherwise the active-scene timeline window.
     const timelineRanges = storyTimeResolution?.references.map(reference => reference.range) ?? []; // Converts resolved fictional dates into exact day intervals for event retrieval.
     const timelineDirective = storyTimeResolution ? renderStoryTimeDirective(storyTimeResolution, options.storyTimeAnchor?.sceneId) : ''; // Renders the scene-relative calendar map as a compact model instruction.
+     const storyTimestamp = options.storyTimeAnchor?.storyTime ?? (options.storyTimeAnchor?.date ? new Date(options.storyTimeAnchor.date).getTime() : undefined);
+     const storyDate = storyDateFromAnchor(options.storyTimeAnchor);
     const queryLocationMentions = this.geography.findLocationMention(query); // Resolves exact registered venues, cities, and regions mentioned in the query before episode retrieval.
     const queryLocationIds = uniqueGeoStrings(queryLocationMentions.map(location => location.id)); // Keeps the canonical IDs of every exact location phrase found in the current turn.
     const allowedEpisodePlaceIds = this.geography.expandLocationDescendants(queryLocationIds); // Includes trusted child locations so a query for Bali can retrieve an event recorded at a villa inside Bali.
