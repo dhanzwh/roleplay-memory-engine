@@ -1,60 +1,164 @@
 # Roleplay Memory Engine
 
-A modular retrieval, memory, and continuity engine for long-running AI roleplay.
+[![CI](https://github.com/dhanzwh/roleplay-memory-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/dhanzwh/roleplay-memory-engine/actions/workflows/ci.yml)
 
-**Repository status:** integration scaffold / specification handoff. The implementation modules from earlier development iterations have not yet been committed here. Do not assume that a feature is implemented merely because it is described in this repository.
+A modular, source-preserving memory and retrieval engine for long-running AI roleplay. It is designed to keep events, people, places, chronology, character knowledge, and narrative continuity distinct instead of flattening a campaign into one vague summary.
 
-## Non-negotiable project rule
+**Current development line: v4.2**  
+**Primary language: TypeScript**  
+**Runtime target: Node.js 20+ for the test/build toolchain; engine modules are designed for embedding in a host roleplay application.**
+
+## What it does
+
+- Retrieves source-backed memories with a deterministic lexical index and optional semantic retrieval.
+- Keeps repeated visits to the same place as separate episodic events.
+- Tracks fictional valid-time separately from database recording time.
+- Resolves relative dates against the active roleplay scene, not the computer clock.
+- Enforces explicit per-character knowledge and witness boundaries before prompt assembly.
+- Preserves geography, identity, provenance, review state, and character-specific voice constraints.
+- Exposes retrieval diagnostics and ranking metrics so failures can be measured instead of guessed.
+
+## v4.2 highlights
+
+### Scene-relative timeline
+
+The host supplies the active scene date/time. The engine resolves:
+
+| Expression | Date relative to the active scene |
+|---|---:|
+| yesterday / kemarin | -1 day |
+| day before yesterday / kemarin lusa | -2 days |
+| today / hari ini | 0 days |
+| tomorrow / besok | +1 day |
+| day after tomorrow / lusa | +2 days |
+| next day after tomorrow | +3 days |
+
+If the active scene is Tuesday 14 January 2025, an event labelled Sunday 12th is resolved as 12 January 2025 and annotated as the day before yesterday.
+
+The engine also searches a bounded nearby-day window by default, so a relevant recent event can enter an NPC's context even when the latest user message does not repeat its date. Strict character-knowledge filtering still applies.
+
+See [Relative Story Time v4.2](./docs/RELATIVE_STORY_TIME_V4.2.md).
+
+### Retrieval evaluation
+
+The new evaluation module computes Precision@K, Recall@K, MRR, nDCG@K, first relevant rank, missed relevant IDs, and unexpected top results. Runtime diagnostics expose lexical and timeline candidate counts and the exact date windows searched.
+
+See [Retrieval Evaluation v4.2](./docs/RETRIEVAL_EVALUATION.md).
+
+## Architecture
+
+~~~text
+Roleplay turn + active scene clock
+              |
+              v
+  turn awareness / source memories
+              |
+              v
+  scene-relative time resolution
+              |
+              v
+  hard eligibility gates
+  identity / geography / knowledge /
+  review state / episode / story time
+              |
+       +------+------+
+       |             |
+       v             v
+  lexical search   timeline search
+       |             |
+       +------+------+
+              |
+              v
+     merge by episode ID
+              |
+              v
+  context budget + prompt directive
+              |
+              v
+       roleplay model
+              |
+              v
+  voice / continuity validation
+~~~
+
+The original lorebook remains a read-only source. Indexes, event records, derived metadata, caches, and evaluation outputs belong in separate storage.
+
+## Quick start
+
+Requirements: Node.js 20+ and npm.
+
+    npm install
+    npm run check
+    npm test
+
+- npm run check performs strict TypeScript checking.
+- npm test builds the TypeScript modules and runs deterministic Node regression tests.
+- Build output is written to dist/ and is ignored by Git.
+
+## Host integration: active scene clock
+
+Pass the fictional date for the scene currently being generated:
+
+~~~ts
+const context = engine.buildContext(latestRoleplayTurn, {
+  storyTimeAnchor: {
+    date: '2025-01-14',
+    timeZone: 'Asia/Jakarta',
+    sceneId: activeScene.id,
+  },
+  perspectiveCharacterIds: ['nadia'],
+  strictKnowledge: true,
+});
+~~~
+
+The host must supply an authoritative scene date or fictional timestamp. Never substitute message createdAt, database recordedAt, or the machine's current date.
+
+For events, prefer numeric fictional timestamps in startTime/endTime. A human-readable timeLabel such as "Sunday 12th" is supported as a compatibility path when the active scene provides the month and year.
+
+## Repository map
+
+| Path | Purpose |
+|---|---|
+| relativeStoryTime.ts | Relative date parsing, timezone-aware day ranges, prompt directive |
+| episodicMemory.ts | Distinct events, provenance, access grants, temporal event filtering |
+| roleplayMemoryEngine.ts | App-facing memory and context orchestration |
+| temporalWorldState.ts | Valid-time, recorded-time, plans, historical facts, rollback |
+| narrativeContinuity.ts | Scene state, actions, presence, intentions, rewind/replay |
+| characterVoice.ts | Character-specific voice and language constraints |
+| narrativeCausality.ts | Reviewed causal links and perspective-safe recall |
+| retrievalEvaluation.ts | Offline ranking metrics for labelled test sets |
+| tests/ | Synthetic regression tests |
+| docs/ | Architecture, integration contracts, and upgrade notes |
+
+## Project status and verification boundaries
+
+This repository contains implementation modules and integration specifications. The engine is not yet integrated into the user's host roleplay application because that application's source and runtime pipeline are not part of this repository.
+
+The v4.2 code and synthetic tests are committed, and a GitHub Actions workflow has been added. The first CI run must complete before the build/test status can be called passing. No real lorebook, private roleplay corpus, Android device, or on-device model benchmark is part of CI.
+
+The v4.0 semantic retrieval lane is optional. Model-weight execution, Android/Kotlin build integration, tokenizer parity, and device performance must be verified separately before claiming production readiness.
+
+## Non-negotiable source rule
 
 The user's original lorebook is immutable source material.
 
-- Never edit, normalize, rewrite, clean, reformat, split, or replace the original lorebook.
-- Treat it as read-only input.
-- Put indexes, metadata, embeddings, databases, caches, migrations, and derived memory artifacts in separate files or storage.
-- If the lorebook is available during integration, calculate and record its SHA-256 before and after every test or migration that could touch it.
-- A matching hash is required to claim it remained unchanged.
+- Never edit, normalize, rewrite, clean, reformat, split, or replace it.
+- Never run formatters or migrations against the original lorebook.
+- Keep indexes, metadata, embeddings, databases, caches, and derived memory artifacts separate.
+- Do not commit the original lorebook, private chat exports, credentials, or personal data.
+- When the original source is available during a test, compare SHA-256 before and after any operation that could touch it.
 
-## Start here
+## Documentation
 
-1. Read [AGENT_TASK.md](./AGENT_TASK.md) completely.
-2. Read [docs/INTEGRATION_SPEC.md](./docs/INTEGRATION_SPEC.md).
-3. Inspect the host roleplay application's actual source tree and the actual engine files supplied by the user.
-4. Report what exists, what is missing, and what can be integrated safely before making broad changes.
-5. Implement in small, reviewable stages. Preserve a working BM25/BM25F path while semantic retrieval is being validated.
+- [Agent integration task](./AGENT_TASK.md)
+- [Integration specification](./docs/INTEGRATION_SPEC.md)
+- [Architecture](./docs/ARCHITECTURE.md)
+- [Relative story time v4.2](./docs/RELATIVE_STORY_TIME_V4.2.md)
+- [Retrieval evaluation v4.2](./docs/RETRIEVAL_EVALUATION.md)
+- [Changelog](./CHANGELOG.md)
+- [Contributing](./CONTRIBUTING.md)
+- [Security and private data](./SECURITY.md)
 
-## Project goals
+## License
 
-- Retrieve relevant lore and episodic memories from a large Indonesian/English roleplay corpus.
-- Preserve exact entity identity, location identity, chronology, event provenance, and character-specific knowledge boundaries.
-- Keep each character's voice, language competence, relationships, and register consistent.
-- Support Android on-device semantic reranking as an optional retrieval path, with a deterministic lexical fallback.
-- Persist memory and world state safely across save/load and schema migrations.
-- Make retrieval decisions observable and testable rather than hiding them in prompt text.
-
-## Planned retrieval architecture
-
-The intended direction is a hybrid pipeline:
-
-1. Parse the user's turn into narration/actions, dialogue, and explicit facts.
-2. Apply hard eligibility filters for identity, geography, chronology, episode, and character knowledge.
-3. Retrieve lexical candidates using BM25/BM25F.
-4. Optionally retrieve/rerank candidates with a multilingual ColBERT-style model.
-5. Fuse rankings, for example with Reciprocal Rank Fusion (RRF).
-6. Apply relevance, provenance, and contradiction checks.
-7. Build a bounded, source-aware context for the roleplay model.
-8. Validate generated character voice and continuity without rewriting the user's original input.
-
-Semantic retrieval must never override hard identity or knowledge constraints.
-
-## Important boundaries
-
-- The repository is private at the time this scaffold was created.
-- No model weights are stored in this repository.
-- Do not commit the original lorebook, private roleplay content, credentials, tokens, or personal data.
-- Do not add a repository license without the owner's explicit decision.
-- Verify model provenance, exact revision, tokenizer contract, checksum, and license from primary sources before shipping a downloader or model integration.
-- A model's multilingual benchmark score is not proof of quality on this user's lorebook. Evaluate against a labelled, privacy-safe test set.
-
-## Status
-
-See [docs/INTEGRATION_SPEC.md](./docs/INTEGRATION_SPEC.md) for the detailed requirements, acceptance criteria, and known verification gaps.
+No license has been added. All rights remain with the repository owner unless a license is explicitly chosen and committed.
