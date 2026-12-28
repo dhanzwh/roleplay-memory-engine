@@ -1,5 +1,7 @@
 # Unreleased engineering improvements
 
+- Reused one detached accepted-entity list across world-evolution mention matching, long-lived project selection, and final entity selection instead of cloning and sorting the full accepted registry three times.
+
 - Reduced world-evolution prompt rendering from repeated per-entity scans of the full fact list to one pass that groups accepted current and planned facts by subject, preserving deterministic fact order and review-state filtering.
 
 - Avoided full geographic-registry snapshot creation during each roleplay context build by adding ID-only registry iteration; world-place synchronization now clones location details only for missing entities and uses an allocation-free entity-existence check and preserves host-owned entities.
