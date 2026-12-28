@@ -201,3 +201,12 @@ test('world evolution rendering groups facts while preserving accepted state and
   assert.doesNotMatch(rendered,/unconfirmed/);
   assert.ok(rendered.indexOf('PLANNED OPENING: 2027-01-01') < rendered.indexOf('CURRENT PHASE: structure'));
 });
+
+test('world evolution resolves accepted entity aliases from the shared entity selection', () => {
+  const world = new TemporalWorldStateEngine();
+  world.registerEntity({ id:'place:medical-campus', kind:'place', name:'Nusantara Medical Campus', aliases:['NMC'], source:'campaign canon', reviewStatus:'accepted' });
+  world.addFact({ id:'fact:nmc-status', subjectId:'place:medical-campus', predicate:'STATUS', object:'operational', kind:'place', validFrom:ts('2026-01-01'), source:'campaign canon', assertion:'canon' });
+  const rendered = world.renderEvolutionContext({ queryText:'What is happening at NMC?' });
+  assert.match(rendered,/Nusantara Medical Campus/);
+  assert.match(rendered,/CURRENT STATUS: operational/);
+});
