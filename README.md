@@ -209,7 +209,7 @@ For events, prefer numeric fictional timestamps in startTime/endTime. A human-re
 
 This repository contains implementation modules and integration specifications. The engine is not yet integrated into the user's host roleplay application because that application's source and runtime pipeline are not part of this repository.
 
-The v4.2 code and synthetic tests are committed. GitHub Actions CI is passing: strict TypeScript type-check, build, and all 14 synthetic regression tests passed on the latest verified run. No real lorebook, private roleplay corpus, Android device, or on-device model benchmark is part of CI.
+The repository's synthetic regression suite and strict TypeScript build are exercised by GitHub Actions on pushes and pull requests. CI does not include the user's original lorebook, private roleplay corpus, Android device, or on-device model benchmark; those verification boundaries must remain explicit.
 
 The v4.0 semantic retrieval lane is optional. Model-weight execution, Android/Kotlin build integration, tokenizer parity, and device performance must be verified separately before claiming production readiness.
 
