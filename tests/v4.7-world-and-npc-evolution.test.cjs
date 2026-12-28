@@ -199,7 +199,7 @@ test('world evolution rendering groups facts while preserving accepted state and
   assert.match(rendered,/PLANNED OPENING: 2027-01-01/);
   assert.match(rendered,/CURRENT STATUS: operational/);
   assert.doesNotMatch(rendered,/unconfirmed/);
-  assert.ok(rendered.indexOf('PLANNED OPENING: 2027-01-01') < rendered.indexOf('CURRENT PHASE: structure'));
+  assert.ok(rendered.indexOf('CURRENT PHASE: structure') < rendered.indexOf('PLANNED OPENING: 2027-01-01'));
 });
 
 test('world evolution resolves accepted entity aliases from the shared entity selection', () => {
