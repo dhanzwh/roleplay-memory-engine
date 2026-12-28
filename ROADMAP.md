@@ -4,6 +4,8 @@ This roadmap tracks implementation work independently from package and feature-v
 
 ## Completed
 
+- [x] Group eligible world facts by subject once before rendering evolution context, replacing repeated full-fact-list scans for each selected entity while preserving current/planned and review-state semantics.
+
 - [x] Remove full geography snapshot creation and redundant world-entity cloning from per-turn place synchronization; retain detached location values and existing-entity protection.
 
 - [x] Reuse query-level entity aliases, graph labels, and normalized query phrases across hybrid reranking candidates.
