@@ -14,9 +14,9 @@ This roadmap tracks implementation work independently from package and feature-v
 
 ### 1. Establish a reproducible performance baseline
 
-- Add a synthetic benchmark harness with configurable corpus sizes and repeatable query sets.
-- Measure lexical retrieval, structured BM25F, hybrid fusion/reranking, and context assembly separately.
-- Report warm-up policy, iteration count, median and tail latency, corpus size, and Node.js version.
+- Extend the existing deterministic large-corpus harness in `lorebookSearch.demo.ts` rather than creating a duplicate benchmark tool.
+- Add configurable corpus sizes and repeatable query sets for lexical retrieval, structured BM25F, hybrid fusion/reranking, and context assembly.
+- Make warm-up policy, iteration count, median and tail latency, corpus size, and Node.js version explicit in its output.
 - Keep benchmark results informational initially; do not introduce flaky wall-clock CI thresholds.
 
 ### 2. Profile context assembly at campaign scale
