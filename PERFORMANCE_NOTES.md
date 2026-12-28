@@ -16,7 +16,7 @@ This is an implementation optimization, not a memory-engine schema or feature-ve
 
 ## World-evolution context rendering
 
-`TemporalWorldStateEngine.renderEvolutionContext()` previously filtered the complete eligible fact list twice for every selected entity, producing repeated scans proportional to the number of entities multiplied by the number of facts. It now groups accepted active and planned facts by subject in one pass, then renders each entity from its own bucket. The source query still controls fictional-time, planned-state, candidate, and dispute eligibility; each bucket retains the query's deterministic fact order. A focused regression covers current/planned output, order, and candidate exclusion. This is an algorithmic reduction in repeated filtering, not a measured latency claim.
+`TemporalWorldStateEngine.renderEvolutionContext()` now reuses one detached, name-sorted accepted-entity list for alias matching, long-lived project/situation selection, and final entity selection. This removes two redundant full-registry clone/sort passes while preserving the existing selection order. It also previously filtered the complete eligible fact list twice for every selected entity, producing repeated scans proportional to the number of entities multiplied by the number of facts. It now groups accepted active and planned facts by subject in one pass, then renders each entity from its own bucket. The source query still controls fictional-time, planned-state, candidate, and dispute eligibility; each bucket retains the query's deterministic fact order. A focused regression covers current/planned output, order, and candidate exclusion. This is an algorithmic reduction in repeated filtering, not a measured latency claim.
 
 ## Hybrid ranking pass
 
