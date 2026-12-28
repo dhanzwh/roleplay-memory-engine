@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { LorebookSearch } = require('../dist/lorebookSearch.js');
-const { searchRoleplayHybrid } = require('../dist/hybridRetrieval.js');
+const { searchRoleplayHybrid, searchCatalogBM25F } = require('../dist/hybridRetrieval.js');
 
 test('hybrid reranking reuses query evidence without changing deterministic feature output', () => {
   const engine = new LorebookSearch();
@@ -28,6 +28,12 @@ test('hybrid reranking reuses query evidence without changing deterministic feat
     warnings: [],
     stats: { characters: 1, assets: 0, bytes: 0, lines: 1 },
   };
+
+  const bm25First = searchCatalogBM25F(catalog, 'Nadia plans a Bali visit', { limit: 10 });
+  const bm25Second = searchCatalogBM25F(catalog, 'Nadia plans a Bali visit', { limit: 10 });
+  assert.equal(bm25First[0]?.id, 'nadia');
+  assert.deepEqual(bm25First, bm25Second);
+  assert.ok(bm25First[0].matchedFields.includes('name'));
 
   const options = { limit: 5, pool: 10, rerankPool: 10, rankerMode: 'heuristic' };
   const first = searchRoleplayHybrid(engine, catalog, 'Nadia plans a Bali visit', options);
