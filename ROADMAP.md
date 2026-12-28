@@ -4,6 +4,8 @@ This roadmap tracks implementation work independently from package and feature-v
 
 ## Completed
 
+- [x] Reuse one detached accepted-entity collection during world-evolution selection instead of repeatedly cloning and sorting the full registry for alias matching and entity selection.
+
 - [x] Group eligible world facts by subject once before rendering evolution context, replacing repeated full-fact-list scans for each selected entity while preserving current/planned and review-state semantics.
 
 - [x] Remove full geography snapshot creation and redundant world-entity cloning from per-turn place synchronization; retain detached location values and existing-entity protection.
