@@ -236,12 +236,30 @@ export class SemanticRetrievalIndex { // Maintains a compact per-token vector in
     if (!normalizedQuery.length) return []; // Returns no results when the query mask removes all vectors.
     if (normalizedQuery.length > JINA_COLBERT_V2_ANDROID.maxQueryTokens) throw new Error(`Query contains ${normalizedQuery.length} scored tokens; Jina-ColBERT-v2 permits at most ${JINA_COLBERT_V2_ANDROID.maxQueryTokens}.`); // Rejects a mismatched query encoder configuration instead of silently truncating or mis-scoring vectors.
     const queryMean = meanCentroid(normalizedQuery); // Builds a single query summary vector for the inexpensive coarse candidate pass.
-    const allowedCandidates = [...this.documents.values()].filter(document => options.allowedDocumentIds.has(document.id)).filter(document => !options.allowedCountryIds || (document.countryIds.length === 0 ? !options.requireCountryMetadata : document.countryIds.every(countryId => options.allowedCountryIds?.has(countryId)))).filter(document => !options.requiredEpisodeIds || Boolean(document.episodeId && options.requiredEpisodeIds.has(document.episodeId))); // Applies privacy, country, and exact-event constraints before computing any relevance score.
+    const allowedCandidates: SemanticVectorDocument[] = []; // Collects authorized documents in one pass to avoid three intermediate filter arrays on memory-constrained devices.
+    for (const document of this.documents.values()) { // Applies the authoritative allowlist and optional hard identity constraints before any relevance math.
+      if (!options.allowedDocumentIds.has(document.id)) continue; // Preserves the privacy/lifecycle gate as the first mandatory check.
+      if (options.allowedCountryIds && (document.countryIds.length === 0 ? options.requireCountryMetadata : !document.countryIds.every(countryId => options.allowedCountryIds?.has(countryId)))) continue; // Keeps exact country filtering and fail-closed metadata behavior unchanged.
+      if (options.requiredEpisodeIds && (!document.episodeId || !options.requiredEpisodeIds.has(document.episodeId))) continue; // Keeps exact episode filtering unchanged.
+      allowedCandidates.push(document); // Retains only documents that pass every active hard constraint.
+    }
     if (!allowedCandidates.length) return []; // Avoids running semantic math when no document is authorized and geographically/event compatible.
     const prefilterK = clampInt(options.prefilterK ?? 64, 1, 512); // Bounds the expensive late-interaction stage to a manageable candidate count on mobile hardware.
     const limit = clampInt(options.limit ?? 20, 1, 100); // Caps the number of final semantic hits returned to the context planner.
     const shortlist = allowedCandidates.map(document => ({ document, coarseScore: dot(queryMean, document.centroid) })).sort((left, right) => right.coarseScore - left.coarseScore || left.document.id.localeCompare(right.document.id)).slice(0, prefilterK); // Ranks all authorized document centroids and selects only the top coarse candidates for MaxSim.
-    const scored = shortlist.map(candidate => { const perQueryToken = normalizedQuery.map(queryToken => Math.max(...Array.from({ length: candidate.document.vectorCount }, (_, tokenIndex) => quantizedDot(queryToken, candidate.document, tokenIndex)))); const maxSim = perQueryToken.reduce((sum, score) => sum + score, 0); return { id: candidate.document.id, score: maxSim, coarseScore: candidate.coarseScore, vectorCount: candidate.document.vectorCount, countryIds: [...candidate.document.countryIds], episodeId: candidate.document.episodeId }; }).sort((left, right) => right.score - left.score || right.coarseScore - left.coarseScore || left.id.localeCompare(right.id)); // Uses ColBERT's sum-of-token-wise-maximum dot products and deterministic tie-breaking for final ranking.
+    const scored = shortlist.map(candidate => {
+      const document = candidate.document; // Keeps the document reference local so the inner scoring loop avoids repeated property lookups.
+      let maxSim = 0; // Accumulates ColBERT's exact sum of per-query-token maximum similarities without allocating temporary arrays.
+      for (const queryToken of normalizedQuery) { // Scores each retained query token against every token in the shortlisted document.
+        let tokenMaximum = Number.NEGATIVE_INFINITY; // Starts below every valid cosine-like dot product.
+        for (let tokenIndex = 0; tokenIndex < document.vectorCount; tokenIndex++) { // Scans packed document token vectors without Array.from or spread allocation.
+          const score = quantizedDot(queryToken, document, tokenIndex); // Computes the same quantized dot product used by the previous implementation.
+          if (score > tokenMaximum) tokenMaximum = score; // Retains the maximum match for this query token.
+        }
+        maxSim += tokenMaximum; // Adds each query token's maximum in the same order as the previous reduce operation.
+      }
+      return { id: document.id, score: maxSim, coarseScore: candidate.coarseScore, vectorCount: document.vectorCount, countryIds: [...document.countryIds], episodeId: document.episodeId }; // Preserves the public hit shape and detached country metadata.
+    }).sort((left, right) => right.score - left.score || right.coarseScore - left.coarseScore || left.id.localeCompare(right.id)); // Uses ColBERT's sum-of-token-wise-maximum dot products and deterministic tie-breaking for final ranking.
     return scored.slice(0, limit).map((hit, index) => ({ ...hit, rank: index + 1 })); // Returns only the final bounded ranking with one-based ranks.
   } // Ends search.
 
