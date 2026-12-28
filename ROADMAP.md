@@ -4,6 +4,8 @@ This roadmap tracks implementation work independently from package and feature-v
 
 ## Completed
 
+- [x] Remove full geography snapshot creation and redundant world-entity cloning from per-turn place synchronization; retain detached location values and existing-entity protection.
+
 - [x] Reuse query-level entity aliases, graph labels, and normalized query phrases across hybrid reranking candidates.
 - [x] Normalize each candidate chunk once for entity, graph, and exact-query phrase evidence.
 - [x] Precompute BM25F per-document field term frequencies and field lengths instead of rescanning token arrays for every query term.
