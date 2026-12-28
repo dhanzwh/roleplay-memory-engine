@@ -46,6 +46,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `MEMORY_ENGINE_DESIGN_V4.0.md` | Historical architecture specification for semantic retrieval and the optional ColBERT-based retrieval path. |
 | `MODEL_LICENSE_AND_ATTRIBUTION_V4.0.md` | Model provenance and license/attribution notes for the optional semantic model artifact referenced by the v4.0 work. It is not a license for the overall repository. |
 | `CHANGELOG.md` | Chronological record of implemented project changes, modules, behavior, tests, and stated verification limits from v3.1 onward. |
+| `PERFORMANCE_NOTES.md` | Records implementation-level performance changes, the work they avoid, behavior-preservation boundaries, and which performance claims remain unmeasured. |
 | `RELEASE_V3.7.md` | Historical v3.7 release summary describing memory intelligence, incremental index integration, and source-preservation guarantees. |
 | `RELEASE_V3.8.md` | Historical v3.8 release summary describing episodic memory and geographic identity improvements. |
 | `RELEASE_V3.9.md` | Historical v3.9 release summary describing character voice and narrative causality capabilities. |
