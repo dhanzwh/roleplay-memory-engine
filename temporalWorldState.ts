@@ -144,13 +144,17 @@ export class TemporalWorldStateEngine {
     return this.getEntity(entityId)!;
   }
 
-  findEntityMentions(text: string): WorldEntity[] {
+  private findEntityMentionsIn(text: string, candidates: WorldEntity[]): WorldEntity[] {
     const normalize=(value:string)=>' '+value.normalize('NFKC').toLocaleLowerCase('id').replace(/[^\p{L}\p{N}]+/gu,' ').trim()+' ';
     const haystack=normalize(text);
-    return this.listEntities({reviewStatus:'accepted'}).filter(entity => [entity.name,...entity.aliases].some(alias => {
+    return candidates.filter(entity => [entity.name,...entity.aliases].some(alias => {
       const phrase=normalize(alias).trim();
       return phrase.length>1 && haystack.includes(' '+phrase+' ');
     }));
+  }
+
+  findEntityMentions(text: string): WorldEntity[] {
+    return this.findEntityMentionsIn(text,this.listEntities({reviewStatus:'accepted'}));
   }
 
   getFact(factId: string): WorldFact | undefined { // Retrieves one fact without exposing mutable internal state.
@@ -261,11 +265,12 @@ export class TemporalWorldStateEngine {
   } // Ends history.
 
   renderEvolutionContext(options: { asOf?: number; asOfDate?: string; entityIds?: string[]; queryText?: string; includePlanned?: boolean; maxEntities?: number } = {}): string {
-    const mentioned=this.findEntityMentions(options.queryText ?? '').map(entity=>entity.id);
+    const acceptedEntities=this.listEntities({reviewStatus:'accepted'});
+    const mentioned=this.findEntityMentionsIn(options.queryText ?? '',acceptedEntities).map(entity=>entity.id);
     const selectedIds=new Set([...(options.entityIds ?? []),...mentioned]);
-    const activeLongLived=this.listEntities({reviewStatus:'accepted'}).filter(entity=>entity.kind==='project' || entity.kind==='situation').slice(0,8).map(entity=>entity.id);
+    const activeLongLived=acceptedEntities.filter(entity=>entity.kind==='project' || entity.kind==='situation').slice(0,8).map(entity=>entity.id);
     for (const id of activeLongLived) selectedIds.add(id);
-    const entities=this.listEntities({reviewStatus:'accepted'}).filter(entity=>selectedIds.has(entity.id)).slice(0,Math.max(1,options.maxEntities ?? 16));
+    const entities=acceptedEntities.filter(entity=>selectedIds.has(entity.id)).slice(0,Math.max(1,options.maxEntities ?? 16));
     const entityIds=new Set(entities.map(entity=>entity.id));
     const facts=this.query({asOf:options.asOf,includePlanned:options.includePlanned}).filter(fact=>entityIds.has(fact.subjectId));
     const factsByEntity=new Map<string,{active:WorldFact[];planned:WorldFact[]}>();
