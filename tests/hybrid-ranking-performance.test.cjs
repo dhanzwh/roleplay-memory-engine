@@ -1,0 +1,42 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+const { LorebookSearch } = require('../dist/lorebookSearch.js');
+const { searchRoleplayHybrid } = require('../dist/hybridRetrieval.js');
+
+test('hybrid reranking reuses query evidence without changing deterministic feature output', () => {
+  const engine = new LorebookSearch();
+  engine.add({
+    id: 'memory-nadia-bali',
+    source: 'synthetic-fixture',
+    kind: 'entry',
+    text: 'Nadia plans a Bali visit with her family. The trip is still only a plan.',
+  });
+
+  const catalog = {
+    characters: [{
+      id: 'nadia',
+      name: 'Nadia',
+      aliases: ['Nad'],
+      role: 'Diplomatic aide',
+      relationships: [],
+      facts: ['Plans a Bali visit'],
+      source: 'synthetic fixture',
+      confidence: 1,
+    }],
+    assets: [],
+    warnings: [],
+    stats: { characters: 1, assets: 0, bytes: 0, lines: 1 },
+  };
+
+  const options = { limit: 5, pool: 10, rerankPool: 10, rankerMode: 'heuristic' };
+  const first = searchRoleplayHybrid(engine, catalog, 'Nadia plans a Bali visit', options);
+  const second = searchRoleplayHybrid(engine, catalog, 'Nadia plans a Bali visit', options);
+
+  assert.equal(first.hits.length, 1);
+  assert.equal(first.hits[0].id, 'memory-nadia-bali');
+  assert.equal(first.hits[0].ranking.features.exactQueryPhrase, 1);
+  assert.ok(first.hits[0].ranking.features.structuredEntity > 0);
+  assert.deepEqual(first.hits[0].ranking.features, second.hits[0].ranking.features);
+  assert.equal(first.hits[0].score, second.hits[0].score);
+});
