@@ -337,8 +337,8 @@ function makeRankFeatures(hit: SearchHit, rrfScore: number, chunkText: string, c
     recency: clamp01(hit.features.rec), // Keeps a small recency signal for otherwise similar memories.
     futurePenalty: clamp01(hit.features.future), // Marks events after the current story time so the signed weight can demote them.
     facetAgreement: clamp01(Math.max(0, (hit.fusion?.sources.length ?? 1) - 1) / 3), // Rewards support from multiple independent action/dialogue/search streams.
-    structuredEntity: clamp01(entityCandidates.length ? entityMentions.length / Math.min(4, entityCandidates.length) : 0), // Measures explicit mentions of BM25F-resolved characters and assets.
-    graphEvidence: clamp01(graphCandidates.length ? graphMentions.length / Math.min(4, graphCandidates.length) : 0), // Measures explicit mentions of graph results without granting any new permissions.
+    structuredEntity: clamp01(context.entityCandidates.length ? entityMentions.length / Math.min(4, context.entityCandidates.length) : 0), // Measures explicit mentions of BM25F-resolved characters and assets.
+    graphEvidence: clamp01(context.graphCandidates.length ? graphMentions.length / Math.min(4, context.graphCandidates.length) : 0), // Measures explicit mentions of graph results without granting any new permissions.
     freshness: clamp01(1 - hit.features.cont), // Reduces repeated use of a memory that already appeared recently.
     kindPrior: kindPrior, // Applies only a mild content-kind prior and stays neutral for unknown chunk kinds.
     exactQueryPhrase: exactQueryPhrase ? 1 : 0, // Records whether a complete query phrase occurs in the chunk text.
