@@ -14,6 +14,10 @@ This does not change duplicate detection, source-reference aggregation, candidat
 
 This is an implementation optimization, not a memory-engine schema or feature-version change.
 
+## World-evolution context rendering
+
+`TemporalWorldStateEngine.renderEvolutionContext()` previously filtered the complete eligible fact list twice for every selected entity, producing repeated scans proportional to the number of entities multiplied by the number of facts. It now groups accepted active and planned facts by subject in one pass, then renders each entity from its own bucket. The source query still controls fictional-time, planned-state, candidate, and dispute eligibility; each bucket retains the query's deterministic fact order. A focused regression covers current/planned output, order, and candidate exclusion. This is an algorithmic reduction in repeated filtering, not a measured latency claim.
+
 ## Hybrid ranking pass
 
 `searchRoleplayHybrid()` previously rebuilt character and asset lookup maps, expanded the same structured entity candidates, collected graph labels, and split/normalized query phrases for every fused candidate. Those values are now prepared once per query and reused across the bounded rerank pool. Each candidate's text is normalized once before checking entity, graph, and exact-query phrase evidence.
