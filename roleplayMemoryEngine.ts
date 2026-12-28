@@ -499,6 +499,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     const hits = queryCountryIds.length ? retrievedHits.filter(hit => this.matchesCountryScope(hit.memory, queryCountryIds)) : retrievedHits; // Applies a second hard country-identity filter after BM25/semantic retrieval so a Switzerland memory cannot accompany a Sweden query.
     const consolidation = this.consolidate(); // Identifies exact text duplicates while preserving different event IDs and epistemic scopes.
     const duplicateByMember = new Map<string, string>(); // Maps each exact-duplicate source record to one safe display group.
+    const clusterById = new Map(consolidation.exactClusters.map(cluster => [cluster.id, cluster])); // Resolves cluster metadata in constant time while assembling selected prompt items.
     for (const cluster of consolidation.exactClusters) for (const memberId of cluster.memberRecordIds) duplicateByMember.set(memberId, cluster.id); // Registers exact duplicate membership without ever merging episodic event records.
     const bestByGroup = new Map<string, MemorySearchHit>(); // Stores the highest-ranked allowed source memory for each exact duplicate group.
     for (const hit of hits) { const group = duplicateByMember.get(hit.id) ?? hit.id; const current = bestByGroup.get(group); if (!current || hit.finalScore > current.finalScore) bestByGroup.set(group, hit); } // Keeps one display representative for exact duplicate source text only.
@@ -520,7 +521,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
       const tokens = countTokens(rendered); // Measures the rendered source memory using the configured tokenizer.
       if (tokensUsed + tokens > tokenBudget) continue; // Skips an oversized item while allowing smaller later records to fit.
       const clusterId = duplicateByMember.get(hit.id); // Resolves the exact-duplicate source group for this selected memory.
-      const cluster = clusterId ? consolidation.exactClusters.find(candidate => candidate.id === clusterId) : undefined; // Retrieves every original source reference represented by the display item.
+      const cluster = clusterId ? clusterById.get(clusterId) : undefined; // Retrieves original source references in constant time instead of rescanning every duplicate cluster.
       items.push({ id: hit.id, text: hit.memory.text, rendered, tokens, score: hit.score, importanceScore: hit.importanceScore, finalScore: hit.finalScore, sourceRefs: cluster?.sourceRefs ?? [...hit.memory.sourceRefs], reviewStatus: hit.memory.reviewStatus }); // Adds the selected source-backed item and preserves its original wording and provenance.
       tokensUsed += tokens; // Updates the shared context token count after accepting this memory.
     } // Ends source-memory budget selection.
