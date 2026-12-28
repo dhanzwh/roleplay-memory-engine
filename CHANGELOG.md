@@ -1,5 +1,7 @@
 # Unreleased engineering improvements
 
+- Reduced world-evolution prompt rendering from repeated per-entity scans of the full fact list to one pass that groups accepted current and planned facts by subject, preserving deterministic fact order and review-state filtering.
+
 - Avoided full geographic-registry snapshot creation during each roleplay context build by adding ID-only registry iteration; world-place synchronization now clones location details only for missing entities and uses an allocation-free entity-existence check and preserves host-owned entities.
 - Added regression coverage for detached geographic iteration, idempotent place synchronization, and protection of pre-existing world entities.
 
