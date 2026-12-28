@@ -1,5 +1,8 @@
 # Unreleased engineering improvements
 
+- Avoided full geographic-registry snapshot creation during each roleplay context build by adding detached per-location iteration; world-place synchronization now uses an allocation-free entity-existence check and preserves host-owned entities.
+- Added regression coverage for detached geographic iteration, idempotent place synchronization, and protection of pre-existing world entities.
+
 - Reduced repeated work in hybrid second-stage ranking by preparing character/asset aliases, graph labels, and query phrases once per query; each candidate's text is normalized once before phrase evidence checks.
 - Reworked BM25F field scoring to precompute per-document field term frequencies and lengths, replacing repeated token-array scans with map lookups while preserving the existing formula and ranking behavior.
 - Removed repeated rank-object enumeration during Reciprocal Rank Fusion by tracking each candidate's best rank directly; preserved score contributions and earliest-ranked item selection.
