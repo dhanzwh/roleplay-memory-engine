@@ -2,16 +2,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { RoleplayMemoryEngine } = require('../dist/roleplayMemoryEngine.js');
 
-test('geographic iteration returns detached locations without changing registry state', () => {
+test('geographic iteration visits IDs without exposing mutable registry records', () => {
   const engine = new RoleplayMemoryEngine();
   const visited = [];
-  engine.geography.forEachLocation(location => {
-    visited.push(location.id);
-    location.canonicalName = 'mutated by visitor';
-    location.aliases.push({ value: 'unsafe alias', kind: 'nickname', source: 'test' });
-  });
+  engine.geography.forEachLocation(locationId => visited.push(locationId));
   assert.ok(visited.length > 0);
-  assert.notEqual(engine.geography.getLocation(visited[0]).canonicalName, 'mutated by visitor');
+  const original = engine.geography.getLocation(visited[0]);
+  original.canonicalName = 'mutated by caller';
+  original.aliases.push({ value: 'unsafe alias', kind: 'nickname', source: 'test' });
+  assert.notEqual(engine.geography.getLocation(visited[0]).canonicalName, 'mutated by caller');
   assert.equal(engine.geography.getLocation(visited[0]).aliases.some(alias => alias.value === 'unsafe alias'), false);
 });
 
