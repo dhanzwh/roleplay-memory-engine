@@ -1,6 +1,6 @@
 # Unreleased engineering improvements
 
-- Avoided full geographic-registry snapshot creation during each roleplay context build by adding detached per-location iteration; world-place synchronization now uses an allocation-free entity-existence check and preserves host-owned entities.
+- Avoided full geographic-registry snapshot creation during each roleplay context build by adding ID-only registry iteration; world-place synchronization now clones location details only for missing entities and uses an allocation-free entity-existence check and preserves host-owned entities.
 - Added regression coverage for detached geographic iteration, idempotent place synchronization, and protection of pre-existing world entities.
 
 - Reduced repeated work in hybrid second-stage ranking by preparing character/asset aliases, graph labels, and query phrases once per query; each candidate's text is normalized once before phrase evidence checks.
