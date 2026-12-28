@@ -268,6 +268,13 @@ export class TemporalWorldStateEngine {
     const entities=this.listEntities({reviewStatus:'accepted'}).filter(entity=>selectedIds.has(entity.id)).slice(0,Math.max(1,options.maxEntities ?? 16));
     const entityIds=new Set(entities.map(entity=>entity.id));
     const facts=this.query({asOf:options.asOf,includePlanned:options.includePlanned}).filter(fact=>entityIds.has(fact.subjectId));
+    const factsByEntity=new Map<string,{active:WorldFact[];planned:WorldFact[]}>();
+    for(const fact of facts){
+      if((fact.reviewStatus ?? 'accepted')!=='accepted' || (fact.status!=='active' && fact.status!=='planned')) continue;
+      let group=factsByEntity.get(fact.subjectId);
+      if(!group){group={active:[],planned:[]};factsByEntity.set(fact.subjectId,group);}
+      (fact.status==='active' ? group.active : group.planned).push(fact);
+    }
     const lines=['WORLD EVOLUTION STATE (time-scoped; accepted facts only; planned changes are explicitly marked):'];
     for (const entity of entities) {
       lines.push('ENTITY: '+entity.name+' [id='+entity.id+'; kind='+entity.kind+'; source='+entity.source+']');
@@ -276,10 +283,11 @@ export class TemporalWorldStateEngine {
         const age=this.deriveAge(entity,options.asOfDate);
         if (age) lines.push('  AGE: '+age);
       }
-      for (const fact of facts.filter(item=>item.subjectId===entity.id && item.status==='active' && (item.reviewStatus ?? 'accepted')==='accepted')) {
+      const groupedFacts=factsByEntity.get(entity.id);
+      for (const fact of groupedFacts?.active ?? []) {
         lines.push('  CURRENT '+fact.predicate+': '+fact.object+' [validFrom='+fact.validFrom+'; assertion='+fact.assertion+'; source='+fact.source+'; confidence='+fact.confidence+']');
       }
-      for (const fact of facts.filter(item=>item.subjectId===entity.id && item.status==='planned' && (item.reviewStatus ?? 'accepted')==='accepted')) {
+      for (const fact of groupedFacts?.planned ?? []) {
         lines.push('  PLANNED '+fact.predicate+': '+fact.object+' [plannedFor='+fact.validFrom+'; source='+fact.source+'; NOT YET TRUE]');
       }
     }
