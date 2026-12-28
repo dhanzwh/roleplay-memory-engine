@@ -7,3 +7,9 @@ During context assembly, exact-duplicate membership was already mapped by record
 This does not change duplicate detection, source-reference aggregation, candidate ordering, review status, memory permissions, geographic locks, snapshot schema, or persisted data. The application vendor copy is updated byte-for-byte with this canonical source.
 
 This is an implementation optimization, not a memory-engine schema or feature-version change.
+
+## Hybrid ranking pass
+
+`searchRoleplayHybrid()` previously rebuilt character and asset lookup maps, expanded the same structured entity candidates, collected graph labels, and split/normalized query phrases for every fused candidate. Those values are now prepared once per query and reused across the bounded rerank pool. Each candidate's text is normalized once before checking entity, graph, and exact-query phrase evidence.
+
+This is an allocation and repeated-string-processing reduction. It does not change feature definitions, ranking weights, candidate order inputs, hard eligibility/knowledge filters, snapshot formats, or persisted data. A synthetic regression test checks stable feature output across repeated searches. No latency or thermal benchmark is claimed; the repository CI is the verification boundary until a representative corpus and target device are available.
