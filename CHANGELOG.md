@@ -1,6 +1,7 @@
 # Unreleased engineering improvements
 
 - Reduced repeated work in hybrid second-stage ranking by preparing character/asset aliases, graph labels, and query phrases once per query; each candidate's text is normalized once before phrase evidence checks.
+- Reworked BM25F field scoring to precompute per-document field term frequencies and lengths, replacing repeated token-array scans with map lookups while preserving the existing formula and ranking behavior.
 - Added a deterministic regression test for structured-entity and exact-phrase ranking features. Ranking weights, candidate eligibility, permission gates, and persisted data are unchanged.
 
 # v4.9.0 — Campaign Genre, Purpose & Presentation Recognition
