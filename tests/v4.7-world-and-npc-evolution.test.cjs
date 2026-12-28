@@ -191,7 +191,7 @@ test('world evolution rendering groups facts while preserving accepted state and
   world.registerEntity({ id:'project:clinic', kind:'project', name:'Clinic project', source:'campaign canon', reviewStatus:'accepted' });
   world.registerEntity({ id:'place:campus', kind:'place', name:'Campus', source:'campaign canon', reviewStatus:'accepted' });
   world.addFact({ id:'fact:clinic-phase', subjectId:'project:clinic', predicate:'PHASE', object:'structure', kind:'project', validFrom:ts('2026-01-01'), source:'canon', assertion:'canon' });
-  world.addFact({ id:'fact:clinic-opening', subjectId:'project:clinic', predicate:'OPENING', object:'2027-01-01', kind:'project', validFrom:ts('2026-06-01'), source:'plan', assertion:'canon', status:'planned' });
+  world.planFact({ id:'fact:clinic-opening', subjectId:'project:clinic', predicate:'OPENING', object:'2027-01-01', kind:'project', validFrom:ts('2027-01-01'), source:'plan', assertion:'canon' });
   world.addFact({ id:'fact:campus-status', subjectId:'place:campus', predicate:'STATUS', object:'operational', kind:'place', validFrom:ts('2026-02-01'), source:'canon', assertion:'canon' });
   world.addFact({ id:'fact:clinic-unreviewed', subjectId:'project:clinic', predicate:'OWNER', object:'unconfirmed', kind:'project', validFrom:ts('2026-03-01'), source:'assistant inference', assertion:'inference', reviewStatus:'candidate' });
   const rendered = world.renderEvolutionContext({ entityIds:['project:clinic','place:campus'], asOf:ts('2026-07-01'), includePlanned:true });
@@ -199,5 +199,5 @@ test('world evolution rendering groups facts while preserving accepted state and
   assert.match(rendered,/PLANNED OPENING: 2027-01-01/);
   assert.match(rendered,/CURRENT STATUS: operational/);
   assert.doesNotMatch(rendered,/unconfirmed/);
-  assert.ok(rendered.indexOf('CURRENT PHASE: structure') < rendered.indexOf('PLANNED OPENING: 2027-01-01'));
+  assert.ok(rendered.indexOf('PLANNED OPENING: 2027-01-01') < rendered.indexOf('CURRENT PHASE: structure'));
 });
