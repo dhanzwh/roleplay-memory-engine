@@ -270,6 +270,7 @@ export function reciprocalRankFusion<T extends { id: string }>(
   k = 60,
 ): FusedRank<T>[] {
   const merged = new Map<string, FusedRank<T>>();
+  const bestRankById = new Map<string, number>(); // Tracks the earliest representation without allocating Object.values() for every duplicate.
   for (const stream of streams) {
     const weight = stream.weight ?? 1;
     const seen = new Set<string>();
@@ -284,13 +285,17 @@ export function reciprocalRankFusion<T extends { id: string }>(
           id: item.id, item, rrfScore: contribution,
           sources: [stream.name], ranks: { [stream.name]: rank },
         });
+        bestRankById.set(item.id, rank);
       } else {
-        const previousBest = Math.min(...Object.values(old.ranks));
+        const previousBest = bestRankById.get(item.id) ?? Infinity;
         old.rrfScore += contribution;
         old.sources.push(stream.name);
         old.ranks[stream.name] = rank;
         // Keep the item from its earliest-ranked representation.
-        if (rank < previousBest) old.item = item;
+        if (rank < previousBest) {
+          old.item = item;
+          bestRankById.set(item.id, rank);
+        }
       }
     });
   }
