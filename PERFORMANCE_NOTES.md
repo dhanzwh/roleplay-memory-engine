@@ -1,5 +1,11 @@
 # Performance notes for RoleplAI v5.0
 
+## Geographic context synchronization
+
+`RoleplayMemoryEngine.buildContext()` synchronizes canonical geographic places with the temporal world-state ledger. The previous path called `geography.toJSON()` on every context build, cloning every country, location, and alias before checking which places already existed. It also called `worldState.getEntity()` for every location, cloning existing world entities merely to test membership.
+
+The registry now exposes detached per-location iteration, avoiding the full country snapshot and its aggregate arrays. The world-state ledger exposes `hasEntity()` for a direct membership check. Synchronization retains the same location registration fields, skips existing IDs, and does not overwrite host-owned world entities. Focused regression tests cover detached iteration, idempotence, and preservation of existing entities. This reduces avoidable snapshot and entity-copy allocations; no wall-clock, memory, or thermal improvement is claimed without a controlled benchmark.
+
 The app's v5.0 performance pass includes one canonical engine-side optimization in `roleplayMemoryEngine.ts`.
 
 During context assembly, exact-duplicate membership was already mapped by record ID, but each selected memory then searched the complete duplicate-cluster array again to recover source references. The engine now creates a cluster-ID map once per context build and uses constant-time lookups for selected records.
