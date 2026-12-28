@@ -16,6 +16,12 @@ A modular, source-preserving memory and retrieval engine for long-running AI rol
 
 See [Campaign Genre, Purpose & Presentation Recognition v4.9](./V4.9_ROLEPLAY_MODE.md).
 
+### Performance maintenance
+
+- Hybrid reranking prepares query-level entity/graph evidence once per search and normalizes each candidate once.
+- BM25F precomputes per-field term frequencies to avoid repeatedly scanning token arrays during scoring.
+- These are implementation optimizations, not a new persisted schema or numbered feature release. See [performance notes](./PERFORMANCE_NOTES.md) for scope and verification boundaries.
+
 ## What it does
 
 - Retrieves source-backed memories with a deterministic lexical index and optional semantic retrieval.
@@ -226,6 +232,7 @@ The user's original lorebook is immutable source material.
 - [Relative story time v4.2](./docs/RELATIVE_STORY_TIME_V4.2.md)
 - [Retrieval evaluation v4.2](./docs/RETRIEVAL_EVALUATION.md)
 - [Lexical precision v4.3](./docs/LEXICAL_PRECISION_V4.3.md)
+- [Performance notes](./PERFORMANCE_NOTES.md)
 - [Repository file catalog](./FILE_CATALOG.md)
 - [Changelog](./CHANGELOG.md)
 - [Contributing](./CONTRIBUTING.md)
