@@ -1,3 +1,8 @@
+# Unreleased engineering improvements
+
+- Reduced repeated work in hybrid second-stage ranking by preparing character/asset aliases, graph labels, and query phrases once per query; each candidate's text is normalized once before phrase evidence checks.
+- Added a deterministic regression test for structured-entity and exact-phrase ranking features. Ranking weights, candidate eligibility, permission gates, and persisted data are unchanged.
+
 # v4.9.0 — Campaign Genre, Purpose & Presentation Recognition
 
 - Added deterministic, explicit-intent genre/purpose detection and session-scoped presentation profiles.
