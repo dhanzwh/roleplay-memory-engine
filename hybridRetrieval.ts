@@ -174,35 +174,52 @@ export function searchCatalogBM25F(
   const b = Math.min(1, Math.max(0, options.b ?? 0.75));
   const fw = { ...DEFAULT_FIELD_WEIGHTS, ...(options.fieldWeights ?? {}) };
   const fieldNames = [...new Set(docs.flatMap(d => Object.keys(d.fields)))];
-  const tokenFields = docs.map(d => Object.fromEntries(fieldNames.map(f => [f, terms(d.fields[f] ?? '').map(fold)])));
+  // Build term-frequency maps once. The array-based path rescanned every
+  // token list for each query term during document-frequency and score passes.
+  const fieldFrequencies: Map<string, Map<string, number>>[] = [];
+  const fieldLengths: Map<string, number>[] = [];
+  for (const doc of docs) {
+    const frequencies = new Map<string, Map<string, number>>();
+    const lengths = new Map<string, number>();
+    for (const field of fieldNames) {
+      const tokens = terms(doc.fields[field] ?? '').map(fold);
+      const counts = new Map<string, number>();
+      for (const token of tokens) counts.set(token, (counts.get(token) ?? 0) + 1);
+      frequencies.set(field, counts);
+      lengths.set(field, tokens.length);
+    }
+    fieldFrequencies.push(frequencies);
+    fieldLengths.push(lengths);
+  }
   const avgLen = new Map<string, number>();
-  for (const f of fieldNames) {
-    const total = tokenFields.reduce((sum, d) => sum + (d[f]?.length ?? 0), 0);
-    avgLen.set(f, total / Math.max(1, docs.length));
+  for (const field of fieldNames) {
+    let total = 0;
+    for (const lengths of fieldLengths) total += lengths.get(field) ?? 0;
+    avgLen.set(field, total / Math.max(1, docs.length));
   }
   const df = new Map<string, number>();
   for (const term of qTerms) {
     let n = 0;
-    for (const doc of tokenFields) {
-      if (fieldNames.some(f => (doc[f] ?? []).includes(term))) n++;
+    for (const document of fieldFrequencies) {
+      if (fieldNames.some(field => document.get(field)?.has(term))) n++;
     }
     df.set(term, n);
   }
   const scored: BM25FHit[] = [];
   for (let i = 0; i < docs.length; i++) {
     const d = docs[i];
-    const fieldTerms = tokenFields[i];
+    const fieldTerms = fieldFrequencies[i];
+    const lengths = fieldLengths[i];
     let score = 0;
     const matched = new Set<string>();
     const reasons: string[] = [];
     for (const term of qTerms) {
       let tfw = 0;
       for (const f of fieldNames) {
-        const arr = fieldTerms[f] ?? [];
-        const tf = arr.reduce((n, t) => n + (t === term ? 1 : 0), 0);
+        const tf = fieldTerms.get(f)?.get(term) ?? 0;
         if (!tf) continue;
         const avg = avgLen.get(f) || 1;
-        const normLen = 1 - b + b * (arr.length / avg);
+        const normLen = 1 - b + b * ((lengths.get(f) ?? 0) / avg);
         const weight = (fw as any)[f] ?? 0.5;
         tfw += weight * tf / Math.max(0.25, normLen);
         matched.add(f);
