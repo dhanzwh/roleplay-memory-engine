@@ -122,6 +122,10 @@ export class TemporalWorldStateEngine {
     return this.getEntity(entity.id)!;
   }
 
+  hasEntity(entityId: string): boolean {
+    return this.entities.has(entityId);
+  }
+
   getEntity(entityId: string): WorldEntity | undefined {
     const entity=this.entities.get(entityId);
     return entity ? { ...entity, aliases:[...entity.aliases], parentIds:[...entity.parentIds], tags:[...entity.tags], ageAnchor:entity.ageAnchor ? {...entity.ageAnchor} : undefined } : undefined;
