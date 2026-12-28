@@ -111,8 +111,8 @@ export class GeographicIdentityRegistry { // Owns canonical country and place id
     return record ? this.copyLocation(record) : undefined; // Returns a detached location or undefined when the app has not registered it.
   } // Ends getLocation.
 
-  forEachLocation(visitor: (location: GeographicLocation) => void): void { // Visits registered places without allocating a complete serialized registry snapshot.
-    for (const location of this.locations.values()) visitor(this.copyLocation(location)); // Supplies one detached place at a time so callers cannot mutate registry-owned data.
+  forEachLocation(visitor: (locationId: string) => void): void { // Visits stable place IDs without allocating a serialized registry snapshot or cloning location records.
+    for (const locationId of this.locations.keys()) visitor(locationId); // Exposes only immutable string identifiers; callers must use getLocation for a detached record.
   } // Ends forEachLocation.
 
   expandLocationDescendants(anchorLocationIds: string[]): string[] { // Expands an exact query location into its registered child locations, such as Bali into a villa registered inside Bali.
