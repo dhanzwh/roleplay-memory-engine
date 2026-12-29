@@ -20,6 +20,7 @@ See [Campaign Genre, Purpose & Presentation Recognition v4.9](./V4.9_ROLEPLAY_MO
 
 - Hybrid reranking prepares query-level entity/graph evidence once per search and normalizes each candidate once.
 - BM25F precomputes per-field term frequencies to avoid repeatedly scanning token arrays during scoring.
+- The existing large-corpus demo now includes synthetic context-assembly workloads at 250, 1,000, and 2,500 memories with world facts, warm/cold latency summaries, and token-budget checks.
 - These are implementation optimizations, not a new persisted schema or numbered feature release. See [performance notes](./PERFORMANCE_NOTES.md) for scope and verification boundaries.
 
 ## What it does
