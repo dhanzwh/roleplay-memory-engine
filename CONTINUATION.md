@@ -33,6 +33,16 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 - A manual benchmark workflow now exists at `.github/workflows/performance.yml`. It has been added and CI is green, but no full benchmark timing report has yet been captured. Trigger it from the Actions page before citing baseline numbers.
 - The current branch may have advanced since this note was written. Always refresh it first.
 
+## Downstream host application synchronization
+
+- Host app: https://github.com/dhanzwh/RoleplAI (default branch: `main`).
+- RoleplAI vendors the engine under `src/lib/memoryV4/`; `src/lib/memoryV4Integration.ts` and the Express routes are host-owned and must not be overwritten during canonical source syncs.
+- Downstream sync commit: `9b1539d526c76dfd292bdd710f1c709c026f96bc` (2026-12-29).
+- At the sync checkpoint, all 51 vendored engine files were byte-identical to the matching files in this repository. The host adapter, legacy fallback, persisted schema v6, and v1-v5 migration support were preserved.
+- The app now exposes `npm run test:memory-v4` for its deterministic vendored regression programs; its CI runs this command. The private real-corpus test is intentionally excluded.
+- The app also exposes `npm run benchmark:memory-v4` and a manual `memory-v4-performance.yml` workflow. Benchmark output remains informational and is not a CI timing gate.
+- At the time of this note, the app CI and Android APK workflows were queued. Refresh their status before claiming the downstream integration is verified. Do not claim an APK build passed until its workflow conclusion is successful.
+
 ## Completed optimization work to preserve
 
 ### Hybrid retrieval and ranking
