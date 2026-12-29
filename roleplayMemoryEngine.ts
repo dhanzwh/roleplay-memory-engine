@@ -184,7 +184,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   private records = new Map<string, MemoryRecord>(); // Stores the authoritative source-backed memory ledger independently from search postings.
   private revision = 0; // Counts successful memory-ledger mutations independently from index-internal revisions.
   private roleplayMode: RoleplayModeProfile | null = null; // Keeps presentation mode scoped to this campaign/session, not globally across the app.
-  private consolidationCache?: { revision: number; similarityThreshold: number; maxComparisons: number; result: MemoryConsolidationResult }; // Caches expensive review suggestions until the source-backed memory ledger changes.
+  private consolidationCache?: { revision: number; similarityThreshold: number; maxComparisons: number; result: MemoryConsolidationResult; duplicateByMember: Map<string, string>; clusterById: Map<string, MemoryConsolidationResult['exactClusters'][number]> }; // Caches consolidation output and its read-only context lookups until the source-backed memory ledger changes.
 
   constructor(options: { index?: IncrementalMemoryIndex; searchConfig?: Partial<SearchConfig>; episodes?: EpisodicMemoryStore; geography?: GeographicIdentityRegistry; narrative?: NarrativeCausalMemoryEngine; voices?: CharacterVoiceRegistry; npcProfiles?: NpcProfileRegistry; social?: SocialRelationshipGraph; worldState?: TemporalWorldStateEngine; knowledge?: RoleplayKnowledgeGraph; roleplayMode?: RoleplayModeProfile | null } = {}) { // Allows the app to inject existing campaign stores or use a self-contained low-cost memory engine.
     this.index = options.index ?? new IncrementalMemoryIndex(new LorebookSearch(options.searchConfig)); // Creates the local lexical index when the host does not inject an existing one.
@@ -424,13 +424,26 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     return buildMemoryAwareness(input); // Delegates parsing and explicit-attribution checks to the deterministic awareness module.
   } // Ends analyzeTurn.
 
-  consolidate(options: { similarityThreshold?: number; maxComparisons?: number } = {}): MemoryConsolidationResult { // Reports exact duplicate groups and possible near-duplicates without rewriting or deleting records.
-    const similarityThreshold = options.similarityThreshold ?? 0.88; // Resolves the same default threshold used by the deterministic consolidation helper.
-    const maxComparisons = options.maxComparisons ?? 10_000; // Resolves the same bounded-work default used by the review-only similarity scan.
-    if (this.consolidationCache?.revision === this.revision && this.consolidationCache.similarityThreshold === similarityThreshold && this.consolidationCache.maxComparisons === maxComparisons) return { ...this.consolidationCache.result, exactClusters: this.consolidationCache.result.exactClusters.map(cluster => ({ ...cluster, memberRecordIds: [...cluster.memberRecordIds], sourceRefs: [...cluster.sourceRefs] })), potentialDuplicates: this.consolidationCache.result.potentialDuplicates.map(pair => ({ ...pair })) }; // Reuses the previous result only when no memory mutation or option change has occurred.
-    const result = consolidateMemories(this.list(), { similarityThreshold, maxComparisons }); // Runs lossless consolidation over detached copies when the cached result is stale.
-    this.consolidationCache = { revision: this.revision, similarityThreshold, maxComparisons, result }; // Saves the result against the exact ledger revision and settings that produced it.
-    return { ...result, exactClusters: result.exactClusters.map(cluster => ({ ...cluster, memberRecordIds: [...cluster.memberRecordIds], sourceRefs: [...cluster.sourceRefs] })), potentialDuplicates: result.potentialDuplicates.map(pair => ({ ...pair })) }; // Returns detached result arrays so callers cannot corrupt the internal cache.
+  private getConsolidationContext(options: { similarityThreshold?: number; maxComparisons?: number } = {}) { // Builds or reuses the revision-scoped consolidation data needed internally by context assembly.
+    const similarityThreshold = options.similarityThreshold ?? 0.88; // Uses the same default threshold as public consolidation.
+    const maxComparisons = options.maxComparisons ?? 10_000; // Keeps the review-only similarity scan bounded.
+    const cached = this.consolidationCache;
+    if (cached?.revision === this.revision && cached.similarityThreshold === similarityThreshold && cached.maxComparisons === maxComparisons) return cached; // Reuses internal consolidation and lookup maps while the source ledger is unchanged.
+    const result = consolidateMemories(this.list(), { similarityThreshold, maxComparisons }); // Rebuilds only after a source-backed memory mutation or option change.
+    const duplicateByMember = new Map<string, string>(); // Maps every exact-duplicate member to its display cluster once per ledger revision.
+    const clusterById = new Map<string, MemoryConsolidationResult['exactClusters'][number]>(); // Provides direct access to cluster provenance during prompt assembly.
+    for (const cluster of result.exactClusters) {
+      clusterById.set(cluster.id, cluster);
+      for (const memberId of cluster.memberRecordIds) duplicateByMember.set(memberId, cluster.id);
+    }
+    const next = { revision: this.revision, similarityThreshold, maxComparisons, result, duplicateByMember, clusterById };
+    this.consolidationCache = next; // Stores the result and both lookup maps behind the same source-ledger revision.
+    return next;
+  } // Ends getConsolidationContext.
+
+  consolidate(options: { similarityThreshold?: number; maxComparisons?: number } = {}): MemoryConsolidationResult { // Reports exact duplicate groups and possible near-duplicates without rewriting or deleting them.
+    const { result } = this.getConsolidationContext(options); // Reuses internal consolidation while keeping the public result detached.
+    return { ...result, exactClusters: result.exactClusters.map(cluster => ({ ...cluster, memberRecordIds: [...cluster.memberRecordIds], sourceRefs: [...cluster.sourceRefs] })), potentialDuplicates: result.potentialDuplicates.map(pair => ({ ...pair })) }; // Returns detached arrays so callers cannot corrupt cached source metadata or context lookups.
   } // Ends consolidate.
 
   search(query: string, options: MemorySearchOptions = {}): MemorySearchHit[] { // Searches current memories through the incremental index with lifecycle and per-character access filtering.
@@ -498,10 +511,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     const hasSemanticInput = Boolean(options.semanticIndex && options.semanticQueryVectors); // Checks that both a loaded semantic index and current-turn query vectors are available before enabling hybrid retrieval.
     const retrievedHits = hasSemanticInput ? this.searchWithSemantic(query, options.semanticQueryVectors!, options.semanticIndex!, retrievalOptions, options.semanticSearchOptions) : this.search(query, retrievalOptions); // Uses BM25F plus ColBERT when fully configured and falls back to the original lexical path otherwise.
     const hits = queryCountryIds.length ? retrievedHits.filter(hit => this.matchesCountryScope(hit.memory, queryCountryIds)) : retrievedHits; // Applies a second hard country-identity filter after BM25/semantic retrieval so a Switzerland memory cannot accompany a Sweden query.
-    const consolidation = this.consolidate(); // Identifies exact text duplicates while preserving different event IDs and epistemic scopes.
-    const duplicateByMember = new Map<string, string>(); // Maps each exact-duplicate source record to one safe display group.
-    const clusterById = new Map(consolidation.exactClusters.map(cluster => [cluster.id, cluster])); // Resolves cluster metadata in constant time while assembling selected prompt items.
-    for (const cluster of consolidation.exactClusters) for (const memberId of cluster.memberRecordIds) duplicateByMember.set(memberId, cluster.id); // Registers exact duplicate membership without ever merging episodic event records.
+    const { result: consolidation, duplicateByMember, clusterById } = this.getConsolidationContext(); // Reuses revision-scoped duplicate membership and provenance lookups without cloning or rebuilding them on every turn.
     const bestByGroup = new Map<string, MemorySearchHit>(); // Stores the highest-ranked allowed source memory for each exact duplicate group.
     for (const hit of hits) { const group = duplicateByMember.get(hit.id) ?? hit.id; const current = bestByGroup.get(group); if (!current || hit.finalScore > current.finalScore) bestByGroup.set(group, hit); } // Keeps one display representative for exact duplicate source text only.
     const candidates = [...bestByGroup.values()].sort((a, b) => b.finalScore - a.finalScore || a.id.localeCompare(b.id)); // Orders allowed source memories deterministically by final retrieval score.
