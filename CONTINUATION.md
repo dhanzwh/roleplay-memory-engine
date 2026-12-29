@@ -37,16 +37,16 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 
 - Host app: https://github.com/dhanzwh/RoleplAI (default branch: `main`).
 - RoleplAI vendors the engine under `src/lib/memoryV4/`; `src/lib/memoryV4Integration.ts` and the Express routes are host-owned and must not be overwritten during canonical source syncs.
-- Current app checkpoint: `224fd4445d7abfeb1f59b34c49bf13ff6672fec2` (2026-12-29).
+- Current app checkpoint: `b98ae2386f585c0902398d78942d5b10a6a8f6b8` (2026-12-29).
 - Canonical source revision synchronized: `20b103c47161bab5bf1a3c07e8adb3921cd3e6cb`.
-- All 51 vendored implementation TypeScript files were byte-identical to the canonical files. The engine package's `index.ts` export barrel is intentionally not vendored because the app imports explicit implementation modules.
-- App CI now checks canonical upstream parity on every push and pull request via `scripts/check-memory-v4-upstream-sync.mjs`; it fetches `roleplay-memory-engine/main` as a second checkout and fails on any missing, extra, or changed implementation module.
+- All 51 vendored implementation TypeScript files were byte-identical to canonical files. The engine package's `index.ts` export barrel is intentionally not vendored because the app imports explicit implementation modules.
+- App CI checks canonical upstream parity on every push and pull request, on a weekly schedule, and through manual dispatch. It fetches `roleplay-memory-engine/main` as a second checkout and fails on any missing, extra, or changed implementation module.
 - The app exposes `npm run test:memory-v4` for 13 deterministic vendored test programs plus host integration coverage. The private real-corpus test is intentionally excluded.
 - The app also exposes `npm run benchmark:memory-v4` and a manual `memory-v4-performance.yml` workflow. Benchmark output remains informational and is not a CI timing gate.
 - Host adapter sidecar fix commit: `cfcfee6fbe0f87401eb55ed0da2eb03a57671c09`. It invalidates vectors from the engine's exact changed-record diagnostics and atomically persists/deletes the RPMI sidecar for source edits, lorebook refresh, batch ingestion, and source deletion.
 - App CI run `52449105892` on commit `e1985af3bdbe1d8be3dce86a98181d85e2eb534f` passed upstream parity, type-check, all 16 regression cases, and application build.
 - Android APK run `52448713956` completed successfully for the adapter code change and uploaded the `RoleplAI-Android-arm64` artifact (49,047,216 bytes).
-- Latest app commit `224fd4445d7abfeb1f59b34c49bf13ff6672fec2` was documentation-only after the verified code changes; fresh CI `52449127930` and Android workflow `52449127907` were still running at the last status check.
+- Latest app `main` head is `b98ae2386f585c0902398d78942d5b10a6a8f6b8`; fresh CI `52449310597` and Android workflow `52449310603` were queued at the last check.
 - No benchmark timings have been captured. Do not claim a measured latency, battery, or thermal improvement from this source sync alone.
 
 ## Completed optimization work to preserve
