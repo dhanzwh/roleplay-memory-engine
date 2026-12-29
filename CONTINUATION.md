@@ -25,8 +25,8 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 
 ## Last verified checkpoint
 
-- Engine code and test checkpoint: `97b9478875a36fdf9f0ac8ec8d04c8cb5b9185cc` (2026-12-29).
-- CI run [52454212894](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52454212894) completed successfully: type-check, build, 62 Node regression tests, and 14 deterministic TypeScript regression programs passed.
+- Engine current handoff checkpoint: `c44ba97e6ef319cdd12b7dc8a164ad3ad572cfed` (2026-12-29); implementation/test checkpoint: `97b9478875a36fdf9f0ac8ec8d04c8cb5b9185cc`.
+- Implementation CI [52454212894](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52454212894) and latest handoff CI [52455784198](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52455784198) completed successfully: type-check, build, 62 Node regression tests, and 14 deterministic TypeScript regression programs passed.
 - Performance run [52454179359](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52454179359) completed successfully and uploaded the `roleplay-memory-performance-report` artifact. At 2,500 memories/250 episodes it measured strict episode retrieval at 0.152 ms median and strict context assembly at 3.084 ms median.
 - Benchmark fixture defaults: Node.js 22 hosted runner; memory scales 250/1,000/2,500; 25/100/250 episodes; 32 accepted project entities; 320 accepted world facts; strict NPC perspective is Nadia; two warm-ups and nine measured calls for each of three queries.
 - At 2,500 memories/250 episodes, separate hosted runs observed strict episode retrieval at 1.898 ms baseline, 1.327 ms after query preparation reuse, and 0.152 ms after per-record normalized-field caching. Strict context medians were 4.401, 3.393, and 3.084 ms. The final run also showed broad slowdown in unrelated catalog/hybrid workloads; repeat under comparable conditions and do not claim stable percentage or device-level gains.
@@ -35,16 +35,16 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 ## Downstream host application synchronization
 
 - Host app: https://github.com/dhanzwh/RoleplAI (default branch: `main`).
-- Current app `main`: `9db2c4aba59d37c500e49a1345804f3f1a9df4a9` (2026-12-29); the latest app code sync checkpoint is `666a47b3f4eaa52927920918eea7ec346aeb648a`, followed by documentation-only changes.
-- Canonical engine implementation checkpoint synchronized: `772fec2b361ad579168b7b2b451bd1fc766326dc`; current canonical engine `main`: `9477b82a86c0412856542d253f38e04e79493389`.
+- Current app `main`: `21e6f8620b17882f5526b75d0e4629972e99b3e2` (2026-12-29); implementation sync checkpoint: `666a47b3f4eaa52927920918eea7ec346aeb648a`; later commits only update synchronization documentation.
+- Canonical engine implementation checkpoint synchronized: `772fec2b361ad579168b7b2b451bd1fc766326dc`; current canonical engine `main`: `c44ba97e6ef319cdd12b7dc8a164ad3ad572cfed`.
 - All 52 vendored implementation/test TypeScript files under `src/lib/memoryV4/` are byte-identical to canonical root-level engine files. The package root export barrel `index.ts` is intentionally excluded because the app imports implementation modules directly.
-- Latest app CI [52455325308](https://github.com/dhanzwh/RoleplAI/actions/runs/52455325308) passed live upstream parity, type-check, all 17 Memory V4 test cases, and app build on current app `main`.
-- Latest Android APK [52455325273](https://github.com/dhanzwh/RoleplAI/actions/runs/52455325273) completed successfully and uploaded artifact `RoleplAI-Android-arm64`, ID `18117236598` (49,047,465 bytes).
+- Latest app CI [52455794555](https://github.com/dhanzwh/RoleplAI/actions/runs/52455794555) passed live upstream parity, type-check, all 17 Memory V4 test cases, and app build on the current app `main`.
+- Android APK for the synchronized code checkpoint [52455325273](https://github.com/dhanzwh/RoleplAI/actions/runs/52455325273) completed successfully and uploaded artifact `RoleplAI-Android-arm64`, ID `18117236598` (49,047,465 bytes).
+- The latest app head contains only synchronization-document updates after the successful code APK. Its redundant docs-only APK rebuild [52455794519](https://github.com/dhanzwh/RoleplAI/actions/runs/52455794519) was still in progress at the last check; it is not required to validate the already-built code checkpoint.
 - The app exposes `npm run test:memory-v4`, which runs the vendored regression programs, host semantic-sidecar lifecycle tests, and `contextAssemblyRegression.test.ts`. The private real-corpus test remains excluded.
 - The app also exposes `npm run benchmark:memory-v4` and a manual `memory-v4-performance.yml` workflow. Its CI parity check runs on pushes, PRs, weekly schedule, and manual dispatch.
 - Host semantic sidecar invalidation commit: `cfcfee6fbe0f87401eb55ed0da2eb03a57671c09`. It invalidates vectors from exact changed record IDs and atomically persists/deletes the RPMI sidecar for source edits, lorebook refresh, batch ingestion, and source deletion.
 - Context-allocation/query-reuse engine changes included in this sync: `roleplayMemoryEngine.ts` revision-scoped duplicate lookup cache, `episodicMemory.ts` bounded detached episode copies, once-per-search query normalization/token reuse, WeakMap normalized-field cache with same-ID replacement invalidation, `lorebookSearch.demo.ts` expanded benchmarks, and `contextAssemblyRegression.test.ts` shared regression.
-- Engine CI [52454212894](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52454212894) passed the per-record episode-cache implementation and same-ID replacement regression. Latest engine handoff CI [52455483266](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52455483266) passed on current engine `main`.
 - Engine benchmark [52454179359](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52454179359) measured 0.152 ms median strict episode retrieval and 3.084 ms strict context assembly at 2,500 memories/250 episodes. Separate hosted runs vary; do not claim a stable percentage improvement or Android device performance without repeated controlled runs/device measurements.
 - No snapshot schema change, package version bump, private lorebook data, campaign snapshot, model weights, or chat-history export was added.
 
