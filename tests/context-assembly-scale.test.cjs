@@ -15,7 +15,7 @@ test('large synthetic context assembly remains deterministic and respects its sh
       createdAt: baseTime + i,
       storyTime: baseTime + i,
       segmentRecords: false,
-      text: `Campaign archive record ${i}: Kael verified the Dawnbreaker ledger entry ${i} and recorded its witness, inventory, and expedition status.`,
+      text: `Campaign archive record ${i}: Kael verified the ledger entry ${i} and recorded its witness, inventory, and expedition status. ${i % 20 === 0 ? 'The Dawnbreaker expedition was recorded in this source.' : 'Routine archive maintenance was recorded in this source.'}`,
     });
   }
 
@@ -50,7 +50,7 @@ test('large synthetic context assembly remains deterministic and respects its sh
     tokenBudget: 2400,
     session: false,
   };
-  const first = engine.buildContext('Kael Dawnbreaker ledger archive', options);
+  const first = engine.buildContext('Dawnbreaker', options);
   const second = engine.buildContext('Kael Dawnbreaker ledger archive', options);
 
   assert.ok(first.items.length > 0);
