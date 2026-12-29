@@ -20,7 +20,7 @@ See [Campaign Genre, Purpose & Presentation Recognition v4.9](./V4.9_ROLEPLAY_MO
 
 - Hybrid reranking prepares query-level entity/graph evidence once per search and normalizes each candidate once.
 - BM25F precomputes per-field term frequencies to avoid repeatedly scanning token arrays during scoring.
-- The existing large-corpus demo supports configurable memory scales and query sets, strict NPC-permission context with episodes, structured BM25F, and hybrid retrieval/reranking. Its GitHub Actions [performance workflow](https://github.com/dhanzwh/roleplay-memory-engine/actions/workflows/performance.yml) runs on relevant source pushes or manual dispatch and uploads a benchmark report.
+- The existing large-corpus demo supports configurable memory scales and query sets, strict NPC-permission context with episodes, isolated memory/episode retrieval, structured BM25F, and hybrid retrieval/reranking. Its GitHub Actions [performance workflow](https://github.com/dhanzwh/roleplay-memory-engine/actions/workflows/performance.yml) runs on relevant source pushes or manual dispatch and uploads a benchmark report.
 - These are implementation optimizations, not a new persisted schema or numbered feature release. See [performance notes](./PERFORMANCE_NOTES.md) for scope and verification boundaries.
 
 ## What it does
