@@ -250,12 +250,12 @@ export class EpisodicMemoryStore { // Stores distinct story occurrences and inde
       const scored = scoreEpisode(record, options.query ?? ''); // Computes transparent title/place/purpose/occasion matching for this one occurrence.
       if (temporalMatch) { scored.score = Math.min(1, scored.score + 0.45); scored.matchedFields.push('temporal'); } // Gives exact date overlap an explainable boost so a relative-time-only query can retrieve the event.
       if (options.query?.trim() && scored.score <= 0 && !options.placeId && !options.placeIds?.length && !options.countryId && !options.countryIds?.length && !options.participantIds?.length && !options.storyTimeRanges?.length) continue; // Avoids unrelated free-text results but permits exact time windows and explicit metadata filters.
-      hits.push({ episode: copyEpisode(record), score: scored.score, matchedFields: scored.matchedFields }); // Adds the unique episode with field-level explanation instead of grouping by location.
+      hits.push({ episode: record, score: scored.score, matchedFields: scored.matchedFields }); // Retains an internal read-only record reference until ranking and result truncation are complete.
     } // Ends event candidate scan.
     const intentFields = new Set(['purpose', 'occasion', 'timeLabel', 'temporal']); // Identifies event-specific fields, including exact date evidence, that distinguish repeated visits.
     const intentMatchedHits = hits.filter(hit => hit.matchedFields.some(field => intentFields.has(field))); // Finds episodes whose occasion or story period directly matches the query.
     const selectedHits = intentMatchedHits.length ? intentMatchedHits : hits; // When the user names a specific occasion, suppresses other visits that match only the shared location.
-    return selectedHits.sort((a, b) => b.score - a.score || (a.episode.startTime ?? a.episode.storyTime ?? a.episode.createdAt) - (b.episode.startTime ?? b.episode.storyTime ?? b.episode.createdAt) || a.episode.id.localeCompare(b.episode.id)).slice(0, Math.max(0, options.limit ?? 10)); // Sorts by relevance then story chronology while retaining each occurrence.
+    return selectedHits.sort((a, b) => b.score - a.score || (a.episode.startTime ?? a.episode.storyTime ?? a.episode.createdAt) - (b.episode.startTime ?? b.episode.storyTime ?? b.episode.createdAt) || a.episode.id.localeCompare(b.episode.id)).slice(0, Math.max(0, options.limit ?? 10)).map(hit => ({ ...hit, episode: copyEpisode(hit.episode) })); // Sorts and truncates first, then returns detached copies only for the bounded result set.
   } // Ends search.
 
   toJSON(): EpisodicMemorySnapshot { // Serializes the event ledger for persistence with the campaign save.
