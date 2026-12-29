@@ -1,9 +1,11 @@
 # Unreleased
 
-- Fix Indonesian address-term tokenization so multiword honorifics such as `Mas Satria` are classified using whitespace boundaries.
-- Refresh legacy Memory V4 regression expectations to the current v4.9 snapshot schema v6.
-- Add execution of the deterministic TypeScript regression programs to the standard `npm test` pipeline while continuing to exclude the private real-corpus integration test.
-
+- Extended the existing synthetic benchmark to configurable memory scales and query sets, including ordinary context, strict NPC-permission context with episodes, isolated strict memory/episode retrieval, structured BM25F, and hybrid reranking. The performance workflow runs on relevant engine-source changes and uploads a report artifact.
+- Cached exact-duplicate membership and cluster-provenance lookup maps with the consolidation result for each source-ledger revision. Public `consolidate()` results remain detached from internal cache state.
+- Reduced episode-search copy work by cloning only the bounded sorted result set, while keeping returned episode objects and nested arrays detached from the internal ledger.
+- Prepared episode-query normalization and tokenization once per search scan while retaining the raw query for explicit participant-ID matching. Regression tests preserve exact scores and matched-field diagnostics.
+- Added portable TypeScript regression coverage for context-cache invalidation, source/provenance retention, snapshot restoration, episode limits, knowledge/review eligibility, deterministic order, and detached results.
+- Recorded Node 22.24.0 campaign-scale benchmark evidence. A same-workload before/after run observed lower strict episode/context medians, but more repeated runs are needed before treating the difference as stable; no Android-device benefit is claimed.
 # Unreleased engineering improvements
 
 - Added a manually triggered GitHub Actions performance workflow for running the full deterministic retrieval, snapshot, context-planner, and campaign-scale context benchmark harness outside normal regression CI.
