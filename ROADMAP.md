@@ -18,25 +18,26 @@ This roadmap tracks implementation work independently from package and feature-v
 
 ## Next priorities
 
-### 1. Establish a reproducible performance baseline
+### 1. Reproducible context and retrieval benchmarks
 
-- [x] Extend the existing deterministic large-corpus harness in `lorebookSearch.demo.ts` rather than creating a duplicate benchmark tool.
-- [x] Add repeatable context-assembly workloads at 250, 1,000, and 2,500 source memories, with 320 synthetic world facts per scale.
-- [x] Report warm-up policy, measured iteration count, median/p90 latency, corpus size, Node.js version, and optional post-GC heap delta.
-- [x] Add a deterministic context-assembly regression covering 160 source memories, 36 world facts, review-state exclusion, and shared token-budget limits.
-- [ ] Add configurable benchmark scales and repeatable query sets for structured BM25F, hybrid fusion/reranking, and permission-filtered context assembly.
-- [ ] Run and record a reproducible baseline on a documented Node.js runtime before optimizing a newly measured context-assembly hotspot.
-- Keep benchmark results informational initially; do not introduce flaky wall-clock CI thresholds.
+- [x] Extend the existing deterministic large-corpus harness rather than creating a duplicate tool.
+- [x] Support configurable benchmark scales through `RPME_BENCH_SCALES` and query sets through `RPME_BENCH_QUERIES`.
+- [x] Benchmark ordinary context, strict NPC-knowledge context with episodes, structured BM25F catalog search, and hybrid retrieval/reranking.
+- [x] Include episode counts, candidate/selected counts, token budgets, warm-up policy, measured iterations, percentiles, Node version, and machine-readable benchmark output.
+- [x] Make the workflow run on relevant engine-source changes and upload a 30-day benchmark report artifact; keep wall-clock timings out of pass/fail CI.
+- [x] Capture a Node 22.24.0 baseline and a post-change benchmark. The reports show warm context medians in the low-single-digit millisecond range at 250-2,500 synthetic memories, plus higher costs for structured catalog/hybrid retrieval.
+- Continue repeating the same benchmark before attributing small timing differences to one code change. Hosted-runner variance is visible; no stable performance percentage is claimed yet.
 
-### 2. Profile context assembly at campaign scale
+### 2. Context assembly allocation profile
 
-- Inspect repeated cloning, sorting, filtering, and token-count operations in `RoleplayMemoryEngine.buildContext()`.
-- Use large synthetic campaigns with thousands of memories and episodes.
-- Optimize only measured hot paths, preserving review-state, knowledge, geography, chronology, and token-budget gates.
+- [x] Cache duplicate membership and cluster-provenance lookup maps together with the consolidation result for the exact memory-ledger revision. Public `consolidate()` still returns detached copies.
+- [x] Keep episode records as internal read-only references during filtering/scoring/sorting and clone only the bounded result set after applying the caller's limit.
+- [x] Add source mutation, public-result mutation, snapshot restoration, result-limit, review-gate, deterministic-order, and detached-output regression coverage.
+- Continue inspecting retrieval and context sub-stages before adding more caches. Every retained cache needs clear invalidation tied to source/episode mutation and snapshot restoration.
 
 ### 3. Review index lifecycle and invalidation costs
 
-- Trace source replacement/removal through the memory ledger, incremental lexical index, episode links, and derived caches.
+- Trace source replacement/removal through the memory ledger, incremental lexical index, episode links, semantic sidecars, and derived caches.
 - Identify repeated full scans that can be replaced by maintained reverse indexes without weakening source-scoped deletion.
 - Add mutation and snapshot round-trip regressions before introducing any cache.
 
