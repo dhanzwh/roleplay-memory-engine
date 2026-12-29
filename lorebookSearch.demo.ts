@@ -241,6 +241,7 @@ check('spillover can be turned off', p3.budget.spilledToLore === 0 && p3.budget.
 console.log('\n=== 5. Roleplay memory context assembly at campaign scale ===');
 console.log(`runtime Node ${G.process?.versions?.node ?? 'unknown'}; warm-up 2; measured iterations 9; latency summary median/p90`);
 const percentile = (values: number[], p: number) => values[Math.min(values.length - 1, Math.ceil(values.length * p) - 1)];
+const benchmarkNow = () => typeof G.performance?.now === 'function' ? G.performance.now() : Date.now();
 for (const memoryCount of [250, 1000, 2500]) {
   const engine = new RoleplayMemoryEngine();
   const createdAt = Date.UTC(2024, 0, 1);
@@ -275,16 +276,16 @@ for (const memoryCount of [250, 1000, 2500]) {
   const options = { maxItems: 16, maxEpisodes: 0, includeEpisodes: false, includeTimelineContext: false, tokenBudget: 6000, session: false };
   if (G.gc) G.gc();
   const heapBefore = G.process?.memoryUsage?.().heapUsed;
-  const coldStart = Date.now();
+  const coldStart = benchmarkNow();
   const cold = engine.buildContext('Dawnbreaker', options);
-  const coldMs = Date.now() - coldStart;
-  for (let warmup = 0; warmup < 2; warmup++) engine.buildContext('Kael Dawnbreaker ledger archive', options);
+  const coldMs = benchmarkNow() - coldStart;
+  for (let warmup = 0; warmup < 2; warmup++) engine.buildContext('Dawnbreaker', options);
   const samples: number[] = [];
   let latest = cold;
   for (let iteration = 0; iteration < 9; iteration++) {
-    const started = Date.now();
-    latest = engine.buildContext('Kael Dawnbreaker ledger archive', options);
-    samples.push(Date.now() - started);
+    const started = benchmarkNow();
+    latest = engine.buildContext('Dawnbreaker', options);
+    samples.push(benchmarkNow() - started);
   }
   samples.sort((a, b) => a - b);
   if (G.gc) G.gc();
@@ -292,7 +293,7 @@ for (const memoryCount of [250, 1000, 2500]) {
   const heapDelta = G.gc && typeof heapBefore === 'number' && typeof heapAfter === 'number'
     ? `, post-GC heap delta ${((heapAfter - heapBefore) / 1048576).toFixed(1)} MB`
     : ', heap delta unavailable (run with --expose-gc)';
-  console.log(`buildContext ${memoryCount} memories + 320 world facts: cold ${coldMs} ms; warm median ${percentile(samples, 0.5)} ms; p90 ${percentile(samples, 0.9)} ms; candidates ${latest.candidatesConsidered}; selected ${latest.items.length}; tokens ${latest.tokensUsed}/${options.tokenBudget}${heapDelta}`);
+  console.log(`buildContext ${memoryCount} memories + 320 world facts: cold ${coldMs.toFixed(2)} ms; warm median ${percentile(samples, 0.5).toFixed(2)} ms; p90 ${percentile(samples, 0.9).toFixed(2)} ms; candidates ${latest.candidatesConsidered}; selected ${latest.items.length}; tokens ${latest.tokensUsed}/${options.tokenBudget}${heapDelta}`);
   check(`context benchmark ${memoryCount}: token budget respected`, latest.tokensUsed <= options.tokenBudget);
   check(`context benchmark ${memoryCount}: item cap respected`, latest.items.length <= options.maxItems);
   check(`context benchmark ${memoryCount}: source-backed results returned`, latest.items.length > 0 && latest.memoryBlock.length > 0);
