@@ -25,13 +25,12 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 
 ## Last verified checkpoint
 
-- Checkpoint commit: `1c47e13a031ad54252cc3c71a0584396f21e251a`
-- Checkpoint date: 2026-12-29
-- Latest Actions run at checkpoint: https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52446961520
-- Result: CI completed successfully. Type-check, repository audit, build, and all 62 Node regression tests passed.
-- The context-scale regression is independently verified at commit `9fd005f7a46354fd5791537927b7537c561a01be`; its Actions run passed with 62 tests and zero failures.
-- A manual benchmark workflow now exists at `.github/workflows/performance.yml`. It has been added and CI is green, but no full benchmark timing report has yet been captured. Trigger it from the Actions page before citing baseline numbers.
-- The current branch may have advanced since this note was written. Always refresh it first.
+- Engine code and test checkpoint: `09e7d791c8f092b51d99ffd6e0bf11c16010fe32` (2026-12-29).
+- CI run [52453176640](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52453176640) completed successfully: type-check, build, 62 Node regression tests, and 14 deterministic TypeScript regression programs passed.
+- Performance run [52453176621](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52453176621) completed successfully and uploaded the `roleplay-memory-performance-report` artifact. It includes isolated strict memory and episode retrieval timings.
+- Benchmark fixture defaults: Node.js 22 hosted runner; memory scales 250/1,000/2,500; 25/100/250 episodes; 32 accepted project entities; 320 accepted world facts; strict NPC perspective is Nadia; two warm-ups and nine measured calls for each of three queries.
+- At 2,500 memories, one before/after pair observed strict episode retrieval at 1.898 → 1.327 ms median and strict context assembly at 4.401 → 3.393 ms median after query preparation reuse. A later run showed broad runner slowdown across unrelated workloads. Treat the result as promising but not stable; no device-level gain is claimed.
+- No snapshot schema or package version changed. No private lorebook, model weights, or user campaign data was added.
 
 ## Downstream host application synchronization
 
@@ -72,32 +71,13 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 - Preserve fact order, accepted/review filtering, current-vs-planned rendering, time scoping, and candidate/dispute rules.
 - Regression coverage is in `tests/v4.7-world-and-npc-evolution.test.cjs`.
 
-## Current roadmap and next work
-
-The authoritative ordered backlog is in `ROADMAP.md`. At this checkpoint the next high-value task is:
-
-1. Extend the existing `lorebookSearch.demo.ts` harness. It already generates a deterministic multi-megabyte lorebook, indexes thousands of scenes, measures snapshot creation/load and lexical search latency, and exercises the context planner. Do not create a duplicate benchmark harness.
-2. Add a repeatable context-assembly benchmark for `RoleplayMemoryEngine.buildContext()` using synthetic, non-private campaign data at several scales. Include memories, episodes, geography, world facts, and optional knowledge restrictions where the public APIs allow.
-3. Record corpus dimensions, Node version, warm-up count, measured iterations, median and p90/p95, and heap deltas only when GC is explicitly available. Keep timings informational, not CI pass/fail thresholds.
-4. Before optimizing `buildContext()`, inspect costs such as `consolidate()`, memory retrieval, token counting, episode merging/sorting, geography resolution, and world evolution rendering. Only change a hotspot after the harness makes its cost reproducible.
-5. In every optimization, preserve token budget behavior and all permission/review/chronology/geography gates. Add focused tests before considering the item complete.
-
-After context assembly, audit source replacement/removal and derived-index invalidation. Reverse indexes or caches must be justified by mutation and snapshot-round-trip tests; never introduce stale-cache risks.
-
 ## Known implementation boundaries
 
-- `buildContext()` currently calls geographic-to-world synchronization, resolves scene-relative time and geography, retrieves source memories, calls `consolidate()`, deduplicates exact duplicate groups, token-counts selected memory and episode items, merges lexical/timeline episode hits, and optionally traverses causal memory.
-- `lorebookSearch.demo.ts` already has a large-corpus benchmark section, a separate context-planner workload, and a new multi-scale `RoleplayMemoryEngine.buildContext()` workload. Extend it with context-engine coverage rather than duplicating its generated-corpus machinery.
-- The lexical index's automatic stop-term filter removes terms that occur in a large fraction of the corpus. Synthetic retrieval benchmarks must include a discriminative low-document-frequency query term, otherwise a benchmark can accidentally report zero candidates. Standalone context benchmarks should set `session: false` so previous session-memory state does not contaminate measurements.
-- `package.json` currently uses `npm test` for repository audit, TypeScript build, and Node's `tests/*.test.cjs` suite. The demo harness is invoked separately with `npx tsx lorebookSearch.demo.ts`; the manually triggered `.github/workflows/performance.yml` runs it on GitHub-hosted Node 22 without adding timing gates to normal CI.
-- Snapshot schema is currently v6 for the v4.9 roleplay-mode feature. Do not bump or alter persisted schemas for performance-only work.
+- `buildContext()` synchronizes geography/world state, resolves scene-relative time and geography, retrieves source memories and episodes, consolidates duplicates, applies review/knowledge gates, token-counts selected items, merges lexical/timeline event hits, and optionally traverses accepted causal memory.
+- `EpisodicMemoryStore.search()` prepares normalized query evidence once per scan, retains internal records only while filtering/scoring/sorting/limiting, then clones only the bounded results. The returned records and nested arrays remain detached.
+- `RoleplayMemoryEngine.getConsolidationContext()` caches exact-duplicate output plus member/cluster lookup maps against the source-ledger revision. The public `consolidate()` method returns detached copies; cache state is not serialized and is rebuilt from authoritative memory records after restore.
+- The benchmark uses synthetic fixture data. Its search tests include a discriminative low-document-frequency term because automatic lexical stop-term filtering removes highly frequent terms. Context benchmarks set `session: false`.
+- `package.json` runs the root TypeScript regression programs from `dist/`; CJS tests run from `tests/*.test.cjs`. The real-corpus test remains excluded from the default synthetic suite.
+- Snapshot schema remains v6. Do not alter persisted schemas for performance-only work.
 
-## Repository hygiene checklist
 
-- Update `CHANGELOG.md` under Unreleased for user-visible or meaningful engineering changes.
-- Update `PERFORMANCE_NOTES.md` with what work is avoided, what behavior is preserved, and what has not been measured.
-- Update `ROADMAP.md` only when a task is genuinely completed or priorities change.
-- Update `FILE_CATALOG.md` whenever adding, removing, or materially changing tracked files.
-- Keep README links and current development/version descriptions accurate.
-- Prefer focused conventional commit messages. Several commits are welcome, but avoid noisy one-line commits that do not represent a coherent change.
-- Check the latest GitHub Actions run after pushing.
