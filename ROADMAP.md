@@ -22,7 +22,7 @@ This roadmap tracks implementation work independently from package and feature-v
 
 - [x] Extend the existing deterministic large-corpus harness rather than creating a duplicate tool.
 - [x] Support configurable benchmark scales through `RPME_BENCH_SCALES` and query sets through `RPME_BENCH_QUERIES`.
-- [x] Benchmark ordinary context, strict NPC-knowledge context with episodes, structured BM25F catalog search, and hybrid retrieval/reranking.
+- [x] Benchmark ordinary context, strict NPC-knowledge context with episodes, isolated strict memory and episode retrieval, structured BM25F catalog search, and hybrid retrieval/reranking.
 - [x] Include episode counts, candidate/selected counts, token budgets, warm-up policy, measured iterations, percentiles, Node version, and machine-readable benchmark output.
 - [x] Make the workflow run on relevant engine-source changes and upload a 30-day benchmark report artifact; keep wall-clock timings out of pass/fail CI.
 - [x] Capture a Node 22.24.0 baseline and a post-change benchmark. The reports show warm context medians in the low-single-digit millisecond range at 250-2,500 synthetic memories, plus higher costs for structured catalog/hybrid retrieval.
@@ -31,8 +31,10 @@ This roadmap tracks implementation work independently from package and feature-v
 ### 2. Context assembly allocation profile
 
 - [x] Cache duplicate membership and cluster-provenance lookup maps together with the consolidation result for the exact memory-ledger revision. Public `consolidate()` still returns detached copies.
+- [x] Prepare normalized episode-search query text and tokens once per event scan instead of repeating that work for every candidate episode; preserve the original raw query for participant-ID matching.
 - [x] Keep episode records as internal read-only references during filtering/scoring/sorting and clone only the bounded result set after applying the caller's limit.
 - [x] Add source mutation, public-result mutation, snapshot restoration, result-limit, review-gate, deterministic-order, and detached-output regression coverage.
+- The first same-workload before/after run observed strict episode-search median dropping from 1.898 ms to 1.327 ms and strict context median from 4.401 ms to 3.393 ms at 2,500 memories/250 episodes. Repeat on additional runs before treating the change as a stable gain.
 - Continue inspecting retrieval and context sub-stages before adding more caches. Every retained cache needs clear invalidation tied to source/episode mutation and snapshot restoration.
 
 ### 3. Review index lifecycle and invalidation costs
