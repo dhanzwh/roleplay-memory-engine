@@ -98,4 +98,43 @@ assert(!secondEpisodeHits[0].episode.tags.includes('caller-only-tag'), 'nested e
 equal(secondEpisodeHits[0].episode.sourceRefs.length, 1, 'episode provenance remains intact after caller mutation'); // Confirms exact source references survive detached result handling.
 assert(!secondEpisodeHits[0].matchedFields.includes('caller-only-field'), 'episode match diagnostics are detached from subsequent searches'); // Confirms mutable score explanations are not reused between searches.
 
+const replacementStore = new EpisodicMemoryStore(); // Creates a separate ledger to verify normalized record fields follow replacement object identity.
+replacementStore.record({
+  id: 'episode:replaceable',
+  kind: 'journey',
+  title: 'Dawnbreaker expedition ledger review',
+  purpose: 'inspect the northern archive ledger',
+  occasion: 'expedition review',
+  participants: ['character:nadia'],
+  status: 'completed',
+  reviewStatus: 'accepted',
+  access: { visibility: 'public' },
+  confidence: 1,
+  tags: ['Dawnbreaker', 'expedition'],
+  sourceRefs: ['source:original-event'],
+  sourceMemoryIds: [],
+  createdAt: 1_800_000_000_000,
+}); // Inserts a source-backed event whose searchable text will be cached on first search.
+assert(replacementStore.search({ query: 'Dawnbreaker expedition ledger', strictKnowledge: true, perspectiveCharacterIds: ['character:nadia'] }).length === 1, 'initial episode fields are searchable before replacement'); // Populates the per-record normalized-field WeakMap.
+replacementStore.record({
+  id: 'episode:replaceable',
+  kind: 'journey',
+  title: 'Moonrise observatory archive',
+  purpose: 'inspect the telescope control room',
+  occasion: 'night-sky survey',
+  participants: ['character:nadia'],
+  status: 'completed',
+  reviewStatus: 'accepted',
+  access: { visibility: 'public' },
+  confidence: 1,
+  tags: ['Moonrise', 'observatory'],
+  sourceRefs: ['source:updated-event'],
+  sourceMemoryIds: [],
+  createdAt: 1_800_000_000_100,
+}); // Replaces the authoritative event object under the same stable episode ID with new title/purpose/tags.
+assert(replacementStore.search({ query: 'Dawnbreaker expedition ledger', strictKnowledge: true, perspectiveCharacterIds: ['character:nadia'] }).length === 0, 'replaced event text cannot reuse the old normalized-field cache'); // Confirms stale searchable text is not retained across record replacement.
+const refreshedEpisodeHit = replacementStore.search({ query: 'Moonrise observatory archive', strictKnowledge: true, perspectiveCharacterIds: ['character:nadia'] });
+equal(refreshedEpisodeHit.length, 1, 'replacement event fields are normalized and indexed on first access'); // Confirms the new object receives its own fresh cache entry.
+equal(refreshedEpisodeHit[0].episode.title, 'Moonrise observatory archive', 'replacement search returns the latest episode contents'); // Confirms the host receives the current stored record.
+
 console.log('All context consolidation cache and detached episode retrieval tests passed.'); // Reports successful execution of both context-assembly lifecycle regressions.
