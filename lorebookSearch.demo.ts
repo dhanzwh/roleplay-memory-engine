@@ -6,6 +6,9 @@ import { LorebookSearch, Chunk, SearchInfo } from './lorebookSearch';
 import { parseStamps, parseTimeRefs, splitLorebook, dayNum, estimateTokens } from './scene';
 import { planContext, ChatMessage } from './contextPlanner';
 import { RoleplayMemoryEngine } from './roleplayMemoryEngine';
+import { searchCatalogBM25F, searchRoleplayHybrid } from './hybridRetrieval';
+import type { LorebookCatalog } from './entityCatalog';
+import { RoleplayKnowledgeGraph } from './knowledgeGraph';
 
 let fails = 0;
 const check = (name: string, ok: boolean, extra = '') => {
@@ -237,26 +240,127 @@ const p3 = planContext(big2, { maxContextTokens: 250_000, maxOutputTokens: 8_000
 check('spillover can be turned off', p3.budget.spilledToLore === 0 && p3.budget.spilledToHistory === 0);
 
 
- // ---------------------------------------------------------------------------
-console.log('\n=== 5. Roleplay memory context assembly at campaign scale ===');
-console.log(`runtime Node ${G.process?.versions?.node ?? 'unknown'}; warm-up 2; measured iterations 9; latency summary median/p90`);
-const percentile = (values: number[], p: number) => values[Math.min(values.length - 1, Math.ceil(values.length * p) - 1)];
+// ---------------------------------------------------------------------------
+console.log('\n=== 5. Roleplay memory context + retrieval benchmarks ===');
+const benchmarkEnv = (G.process?.env ?? {}) as Record<string, string | undefined>;
+const parsePositiveInteger = (value: string | undefined, fallback: number, maximum: number): number => {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? Math.min(parsed, maximum) : fallback;
+};
+const parseScaleList = (value: string | undefined): number[] => {
+  if (!value?.trim()) return [250, 1000, 2500];
+  const parsed = value.split(',').map(part => Number(part.trim())).filter(value => Number.isInteger(value) && value > 0 && value <= 10000);
+  return [...new Set(parsed)].sort((a, b) => a - b);
+};
+const benchmarkScales = parseScaleList(benchmarkEnv.RPME_BENCH_SCALES);
+const benchmarkWarmups = Math.min(10, Math.max(0, Number(benchmarkEnv.RPME_BENCH_WARMUPS) || 2));
+const benchmarkIterations = parsePositiveInteger(benchmarkEnv.RPME_BENCH_ITERATIONS, 9, 100);
+const benchmarkQueries = (benchmarkEnv.RPME_BENCH_QUERIES ?? 'Dawnbreaker expedition archive|Dawnbreaker witness inventory|Dawnbreaker campaign chronology')
+  .split('|').map(query => query.trim()).filter(Boolean).slice(0, 12);
 const benchmarkNow = () => typeof G.performance?.now === 'function' ? G.performance.now() : Date.now();
-for (const memoryCount of [250, 1000, 2500]) {
+const percentile = (values: number[], p: number) => values[Math.min(values.length - 1, Math.ceil(values.length * p) - 1)];
+const benchmarkResults: Array<Record<string, unknown>> = [];
+console.log(`runtime Node ${G.process?.versions?.node ?? 'unknown'}; scales ${benchmarkScales.join(',')}; warm-up ${benchmarkWarmups}; measured iterations/query ${benchmarkIterations}`);
+console.log(`queries: ${benchmarkQueries.join(' || ')}`);
+console.log('config: RPME_BENCH_SCALES=250,1000,2500; RPME_BENCH_QUERIES=query|query; RPME_BENCH_WARMUPS=2; RPME_BENCH_ITERATIONS=9');
+
+function measureQuerySet<T>(
+  label: string,
+  scale: number,
+  queries: string[],
+  run: (query: string) => T,
+  describe: (result: T) => string,
+): T | undefined {
+  const samples: number[] = [];
+  let coldMs = 0;
+  let latest: T | undefined;
+  for (const query of queries) {
+    let started = benchmarkNow();
+    latest = run(query);
+    const elapsed = benchmarkNow() - started;
+    if (coldMs === 0) coldMs = elapsed;
+    for (let warmup = 0; warmup < benchmarkWarmups; warmup++) latest = run(query);
+    for (let iteration = 0; iteration < benchmarkIterations; iteration++) {
+      started = benchmarkNow();
+      latest = run(query);
+      samples.push(benchmarkNow() - started);
+    }
+  }
+  samples.sort((a, b) => a - b);
+  const row = {
+    label,
+    scale,
+    queryCount: queries.length,
+    warmupsPerQuery: benchmarkWarmups,
+    iterationsPerQuery: benchmarkIterations,
+    samples: samples.length,
+    coldMs: Number(coldMs.toFixed(3)),
+    medianMs: Number(percentile(samples, 0.5).toFixed(3)),
+    p90Ms: Number(percentile(samples, 0.9).toFixed(3)),
+    p95Ms: Number(percentile(samples, 0.95).toFixed(3)),
+    summary: latest === undefined ? '' : describe(latest),
+  };
+  benchmarkResults.push(row);
+  console.log(`${label} ${scale}: cold ${row.coldMs.toFixed(2)} ms; warm median ${row.medianMs.toFixed(2)} ms; p90 ${row.p90Ms.toFixed(2)} ms; p95 ${row.p95Ms.toFixed(2)} ms; ${row.summary}`);
+  return latest;
+}
+
+for (const memoryCount of benchmarkScales) {
   const engine = new RoleplayMemoryEngine();
   const createdAt = Date.UTC(2024, 0, 1);
+  const duplicateText = 'The Dawnbreaker expedition was recorded at the northern archive with a verified witness and supply ledger.';
   for (let i = 0; i < memoryCount; i++) {
+    const duplicate = i % 20 === 0;
+    const access = duplicate
+      ? { visibility: 'private' as const, knownBy: ['character:nadia'] }
+      : i % 10 < 7
+        ? { visibility: 'public' as const }
+        : i % 10 < 9
+          ? { visibility: 'private' as const, knownBy: ['character:nadia'] }
+          : { visibility: 'private' as const, knownBy: ['character:kael'] };
     engine.ingest({
       id: `context-bench-source-${i}`,
       sourceType: 'immutable-lorebook',
       kind: 'canon',
-      reviewStatus: 'accepted',
+      reviewStatus: i % 31 === 0 && !duplicate ? 'candidate' : 'accepted',
       createdAt: createdAt + i,
-      storyTime: createdAt + i,
       segmentRecords: false,
-      text: `Campaign record ${i}: Kael documented ledger entry ${i}, including the archive witness and the expedition's verified supply inventory. ${i % 25 === 0 ? 'The Dawnbreaker expedition was confirmed in this source.' : 'Routine expedition records were confirmed in this source.'} The record remains part of the campaign's source-backed history.`,
+      text: duplicate
+        ? duplicateText
+        : `Campaign record ${i}: Kael documented ledger entry ${i}, including the archive witness and the expedition's verified supply inventory. ${i % 25 === 0 ? 'The Dawnbreaker expedition was confirmed in this source.' : 'Routine expedition records were confirmed in this source.'} The record remains part of the campaign's source-backed history.`,
+      tags: duplicate ? [] : ['campaign-archive', i % 25 === 0 ? 'dawnbreaker' : 'routine'],
+      access,
     });
   }
+
+  const episodeCount = Math.max(20, Math.floor(memoryCount / 10));
+  for (let episodeIndex = 0; episodeIndex < episodeCount; episodeIndex++) {
+    const episodeAccess = episodeIndex % 10 < 7
+      ? { visibility: 'public' as const }
+      : episodeIndex % 10 < 9
+        ? { visibility: 'private' as const, knownBy: ['character:nadia'] }
+        : { visibility: 'private' as const, knownBy: ['character:kael'] };
+    engine.recordEpisode({
+      id: `episode:context-bench-${episodeIndex}`,
+      kind: episodeIndex % 3 === 0 ? 'journey' : 'milestone',
+      title: `Dawnbreaker expedition archive event ${episodeIndex}`,
+      placeName: `Northern archive sector ${episodeIndex % 12}`,
+      purpose: 'verify the Dawnbreaker expedition records',
+      occasion: episodeIndex % 2 === 0 ? 'archive review' : 'supply inventory',
+      participants: ['character:nadia'],
+      startTime: createdAt + episodeIndex * 86400000,
+      storyTime: createdAt + episodeIndex * 86400000,
+      status: episodeIndex % 13 === 0 ? 'planned' : 'completed',
+      reviewStatus: episodeIndex % 29 === 0 ? 'candidate' : 'accepted',
+      access: episodeAccess,
+      confidence: 1,
+      tags: ['Dawnbreaker', 'expedition', 'archive'],
+      sourceRefs: [`synthetic-episode-source-${episodeIndex}`],
+      sourceMemoryIds: [],
+      createdAt: createdAt + episodeIndex * 86400000,
+    });
+  }
+
   for (let entityIndex = 0; entityIndex < 32; entityIndex++) {
     const entityId = `project:context-bench-${entityIndex}`;
     engine.worldState.registerEntity({ id: entityId, kind: 'project', name: `Campaign project ${entityIndex}`, source: 'synthetic benchmark fixture', reviewStatus: 'accepted' });
@@ -273,30 +377,88 @@ for (const memoryCount of [250, 1000, 2500]) {
       });
     }
   }
-  const options = { maxItems: 16, maxEpisodes: 0, includeEpisodes: false, includeTimelineContext: false, tokenBudget: 6000, session: false };
+
+  const baseOptions = { maxItems: 16, maxEpisodes: 0, includeEpisodes: false, includeTimelineContext: false, tokenBudget: 6000, session: false };
   if (G.gc) G.gc();
   const heapBefore = G.process?.memoryUsage?.().heapUsed;
-  const coldStart = benchmarkNow();
-  const cold = engine.buildContext('Dawnbreaker', options);
-  const coldMs = benchmarkNow() - coldStart;
-  for (let warmup = 0; warmup < 2; warmup++) engine.buildContext('Dawnbreaker', options);
-  const samples: number[] = [];
-  let latest = cold;
-  for (let iteration = 0; iteration < 9; iteration++) {
-    const started = benchmarkNow();
-    latest = engine.buildContext('Dawnbreaker', options);
-    samples.push(benchmarkNow() - started);
-  }
-  samples.sort((a, b) => a - b);
+  const simpleResult = measureQuerySet(
+    'buildContext/simple',
+    memoryCount,
+    benchmarkQueries,
+    query => engine.buildContext(query, baseOptions),
+    result => `candidates ${result.candidatesConsidered}; selected ${result.items.length}; tokens ${result.tokensUsed}/${baseOptions.tokenBudget}`,
+  );
+  check(`context benchmark ${memoryCount}: simple context respects token budget`, Boolean(simpleResult && simpleResult.tokensUsed <= baseOptions.tokenBudget));
+  check(`context benchmark ${memoryCount}: simple context returns source records`, Boolean(simpleResult && simpleResult.items.length > 0));
+
+  const strictOptions = {
+    maxItems: 16,
+    maxEpisodes: 12,
+    includeEpisodes: true,
+    includeTimelineContext: false,
+    tokenBudget: 6000,
+    session: false,
+    strictKnowledge: true,
+    perspectiveCharacterIds: ['character:nadia'],
+  };
+  const strictResult = measureQuerySet(
+    'buildContext/strict-episodes',
+    memoryCount,
+    benchmarkQueries,
+    query => engine.buildContext(query, strictOptions),
+    result => `memory candidates ${result.candidatesConsidered}; selected ${result.items.length}; episodes ${result.episodeCandidatesConsidered}/${result.episodeItems.length}; tokens ${result.tokensUsed}/${strictOptions.tokenBudget}`,
+  );
+  const selectedMemories = strictResult?.items.map(item => engine.get(item.id)).filter(Boolean) ?? [];
+  const selectedEpisodes = strictResult?.episodeItems.map(item => engine.episodes.get(item.id)).filter(Boolean) ?? [];
+  check(`context benchmark ${memoryCount}: strict memory gate excludes unknown/candidate records`, selectedMemories.every(record => record?.reviewStatus === 'accepted' && (record.access.visibility === 'public' || record.access.knownBy?.includes('character:nadia'))));
+  check(`context benchmark ${memoryCount}: strict episode gate excludes unknown/candidate events`, selectedEpisodes.every(episode => episode?.reviewStatus === 'accepted' && (episode.access.visibility === 'public' || episode.access.knownBy?.includes('character:nadia'))));
+  check(`context benchmark ${memoryCount}: strict context respects shared token budget`, Boolean(strictResult && strictResult.tokensUsed <= strictOptions.tokenBudget));
+  check(`context benchmark ${memoryCount}: distinct episodes are exercised`, Boolean(strictResult && strictResult.episodeCandidatesConsidered > 0 && strictResult.episodeItems.length > 0));
+
+  const catalogCount = Math.min(512, Math.max(32, Math.floor(memoryCount / 4)));
+  const catalog: LorebookCatalog = {
+    characters: Array.from({ length: catalogCount }, (_, index) => ({
+      id: `character:catalog-${index}`,
+      name: `Archive specialist ${index}`,
+      aliases: [`Specialist ${index}`],
+      role: index % 16 === 0 ? 'Dawnbreaker expedition archivist' : 'Campaign operations specialist',
+      relationships: [`works with archive team ${index % 12}`],
+      facts: index % 16 === 0
+        ? ['Verified the Dawnbreaker expedition ledger and northern archive witness records.']
+        : [`Maintains campaign supply inventory record ${index}.`],
+      source: 'synthetic benchmark fixture',
+      confidence: 1,
+    })),
+    assets: [],
+    warnings: [],
+    stats: { characters: catalogCount, assets: 0, bytes: catalogCount * 180, lines: catalogCount * 4 },
+  };
+  const graph = new RoleplayKnowledgeGraph(catalog);
+  const lexical = engine.index.searchEngine;
+  const bm25fResult = measureQuerySet(
+    'searchCatalogBM25F',
+    memoryCount,
+    benchmarkQueries,
+    query => searchCatalogBM25F(catalog, query, { limit: 16 }),
+    hits => `catalog ${catalogCount}; hits ${hits.length}`,
+  );
+  check(`BM25F benchmark ${memoryCount}: structured catalog results returned`, Boolean(bm25fResult && bm25fResult.length > 0));
+  const hybridResult = measureQuerySet(
+    'searchRoleplayHybrid',
+    memoryCount,
+    benchmarkQueries,
+    query => searchRoleplayHybrid(lexical, catalog, query, { graph, limit: 20, pool: 120, rerankPool: 80, session: false }),
+    result => `catalog ${catalogCount}; BM25F entities ${result.entities.length}; fused ${result.debug.fusedCandidates}; hits ${result.hits.length}`,
+  );
+  check(`hybrid benchmark ${memoryCount}: fused retrieval results returned`, Boolean(hybridResult && hybridResult.hits.length > 0));
+
   if (G.gc) G.gc();
   const heapAfter = G.process?.memoryUsage?.().heapUsed;
   const heapDelta = G.gc && typeof heapBefore === 'number' && typeof heapAfter === 'number'
-    ? `, post-GC heap delta ${((heapAfter - heapBefore) / 1048576).toFixed(1)} MB`
-    : ', heap delta unavailable (run with --expose-gc)';
-  console.log(`buildContext ${memoryCount} memories + 320 world facts: cold ${coldMs.toFixed(2)} ms; warm median ${percentile(samples, 0.5).toFixed(2)} ms; p90 ${percentile(samples, 0.9).toFixed(2)} ms; candidates ${latest.candidatesConsidered}; selected ${latest.items.length}; tokens ${latest.tokensUsed}/${options.tokenBudget}${heapDelta}`);
-  check(`context benchmark ${memoryCount}: token budget respected`, latest.tokensUsed <= options.tokenBudget);
-  check(`context benchmark ${memoryCount}: item cap respected`, latest.items.length <= options.maxItems);
-  check(`context benchmark ${memoryCount}: source-backed results returned`, latest.items.length > 0 && latest.memoryBlock.length > 0);
+    ? `post-GC heap delta ${((heapAfter - heapBefore) / 1048576).toFixed(1)} MB`
+    : 'heap delta unavailable (run with --expose-gc)';
+  console.log(`campaign ${memoryCount}: ${episodeCount} episodes; 32 entities; 320 world facts; ${heapDelta}`);
 }
 
+console.log('BENCHMARK_JSON ' + JSON.stringify(benchmarkResults));
 console.log(`\n${fails === 0 ? 'ALL CHECKS PASSED' : fails + ' CHECK(S) FAILED'}`);
