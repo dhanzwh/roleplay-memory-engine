@@ -69,7 +69,8 @@ After context assembly, audit source replacement/removal and derived-index inval
 ## Known implementation boundaries
 
 - `buildContext()` currently calls geographic-to-world synchronization, resolves scene-relative time and geography, retrieves source memories, calls `consolidate()`, deduplicates exact duplicate groups, token-counts selected memory and episode items, merges lexical/timeline episode hits, and optionally traverses causal memory.
-- `lorebookSearch.demo.ts` already has a large-corpus benchmark section and a separate context-planner workload. Extend it with context-engine coverage rather than duplicating its generated-corpus machinery.
+- `lorebookSearch.demo.ts` already has a large-corpus benchmark section, a separate context-planner workload, and a new multi-scale `RoleplayMemoryEngine.buildContext()` workload. Extend it with context-engine coverage rather than duplicating its generated-corpus machinery.
+- The lexical index's automatic stop-term filter removes terms that occur in a large fraction of the corpus. Synthetic retrieval benchmarks must include a discriminative low-document-frequency query term, otherwise a benchmark can accidentally report zero candidates. Standalone context benchmarks should set `session: false` so previous session-memory state does not contaminate measurements.
 - `package.json` currently uses `npm test` for repository audit, TypeScript build, and Node's `tests/*.test.cjs` suite. The demo harness is invoked separately with `npx tsx lorebookSearch.demo.ts`; check dependencies and CI configuration before changing how it runs.
 - Snapshot schema is currently v6 for the v4.9 roleplay-mode feature. Do not bump or alter persisted schemas for performance-only work.
 
