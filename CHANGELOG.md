@@ -1,3 +1,9 @@
+# Unreleased
+
+- Fix Indonesian address-term tokenization so multiword honorifics such as `Mas Satria` are classified using whitespace boundaries.
+- Refresh legacy Memory V4 regression expectations to the current v4.9 snapshot schema v6.
+- Add execution of the deterministic TypeScript regression programs to the standard `npm test` pipeline while continuing to exclude the private real-corpus integration test.
+
 # Unreleased engineering improvements
 
 - Added a manually triggered GitHub Actions performance workflow for running the full deterministic retrieval, snapshot, context-planner, and campaign-scale context benchmark harness outside normal regression CI.
