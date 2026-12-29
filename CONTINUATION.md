@@ -25,10 +25,12 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 
 ## Last verified checkpoint
 
-- Checkpoint commit: `2fe1fbd1213e2d2facd9965c7c4511e70938b182`
-- Checkpoint date: 2026-12-28
-- Latest Actions run at checkpoint: https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52329715810
-- Result: CI completed successfully for the checkpoint commit.
+- Checkpoint commit: `1c47e13a031ad54252cc3c71a0584396f21e251a`
+- Checkpoint date: 2026-12-29
+- Latest Actions run at checkpoint: https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52446961520
+- Result: CI completed successfully. Type-check, repository audit, build, and all 62 Node regression tests passed.
+- The context-scale regression is independently verified at commit `9fd005f7a46354fd5791537927b7537c561a01be`; its Actions run passed with 62 tests and zero failures.
+- A manual benchmark workflow now exists at `.github/workflows/performance.yml`. It has been added and CI is green, but no full benchmark timing report has yet been captured. Trigger it from the Actions page before citing baseline numbers.
 - The current branch may have advanced since this note was written. Always refresh it first.
 
 ## Completed optimization work to preserve
