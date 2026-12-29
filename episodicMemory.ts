@@ -100,9 +100,20 @@ function explicitlyKnownByAll(record: EpisodicMemoryRecord, perspectiveIds: stri
   return perspectiveIds.every(id => record.access.knownBy?.includes(id) || record.access.witnessedBy?.includes(id) || record.access.toldTo?.includes(id)); // Requires every NPC sharing the prompt to have an explicit grant or direct witness/told record.
 } // Ends explicitlyKnownByAll.
 
-function scoreEpisode(record: EpisodicMemoryRecord, query: string): { score: number; matchedFields: string[] } { // Computes an explainable local score without a generative model or semantic-vector dependency.
-  const normalizedQuery = normalizeEpisodeText(query); // Normalizes the caller's query once before phrase and token matching.
-  const queryTokens = [...new Set(normalizedQuery.split(' ').filter(token => token.length > 1 && !episodeQueryStopWords.has(token)))]; // Removes empty, one-character, and common function words so generic phrasing cannot masquerade as an event occasion.
+interface EpisodeQueryContext { // Holds query-only normalization shared by every candidate event in one search.
+  normalizedText: string; // Stores the normalized full query used for exact-phrase matching.
+  tokens: string[]; // Stores unique query tokens after function-word removal, preserving their deterministic order.
+} // Ends EpisodeQueryContext.
+
+function createEpisodeQueryContext(query: string): EpisodeQueryContext { // Prepares the query once rather than repeating the same normalization for every episode.
+  const normalizedText = normalizeEpisodeText(query); // Normalizes the caller's query once before phrase and token matching.
+  const tokens = [...new Set(normalizedText.split(' ').filter(token => token.length > 1 && !episodeQueryStopWords.has(token)))]; // Removes empty, one-character, and common function words so generic phrasing cannot masquerade as an event occasion.
+  return { normalizedText, tokens }; // Returns immutable-by-convention query evidence for this one event search.
+} // Ends createEpisodeQueryContext.
+
+function scoreEpisode(record: EpisodicMemoryRecord, queryContext: EpisodeQueryContext): { score: number; matchedFields: string[] } { // Computes an explainable local score without a generative model or semantic-vector dependency.
+  const normalizedQuery = queryContext.normalizedText; // Reuses the shared normalized query for exact-phrase matching.
+  const queryTokens = queryContext.tokens; // Reuses the shared query tokens for every field of every candidate event.
   const placeTokens = new Set(normalizeEpisodeText(record.placeName ?? '').split(' ').filter(token => token.length > 1)); // Separates venue words from event-purpose words so a brand name such as 'Sixth Sense' cannot impersonate a birthday cue.
   const fields: [string, string][] = [['title', record.title], ['place', record.placeName ?? ''], ['purpose', record.purpose ?? ''], ['occasion', record.occasion ?? ''], ['timeLabel', record.timeLabel ?? ''], ['tags', record.tags.join(' ')]]; // Lists the event fields that can provide an explicit lexical match.
   const matchedFields: string[] = []; // Collects each matching field for diagnostics and explainability.
@@ -222,6 +233,7 @@ export class EpisodicMemoryStore { // Stores distinct story occurrences and inde
     const strict = options.strictKnowledge ?? Boolean(options.perspectiveCharacterIds?.length); // Defaults to strict access filtering whenever NPC perspectives are supplied.
     const perspectives = uniqueEpisodeStrings(options.perspectiveCharacterIds); // Deduplicates every NPC that must share the retrieved event context.
     const allowedStatuses = options.status ? new Set(options.status) : undefined; // Builds the optional event-state filter once before scanning records.
+    const queryContext = createEpisodeQueryContext(options.query ?? ''); // Normalizes and tokenizes the search query once for the entire event scan.
     const hits: EpisodeSearchHit[] = []; // Collects only events that pass lifecycle and knowledge checks.
     for (const record of this.records.values()) { // Examines each event separately, even when several records point to the same place.
       if (record.reviewStatus === 'rejected' || record.reviewStatus === 'archived') continue; // Never returns rejected or archived events to ordinary retrieval.
@@ -247,7 +259,7 @@ export class EpisodicMemoryStore { // Stores distinct story occurrences and inde
         return false; // Fails closed when neither a fictional timestamp nor a resolvable source date label exists.
       }) : false; // Records whether this episode belongs to one of the resolved dates.
       if (options.storyTimeRanges?.length && !temporalMatch) continue; // Excludes events from other dates when a temporal reference was resolved.
-      const scored = scoreEpisode(record, options.query ?? ''); // Computes transparent title/place/purpose/occasion matching for this one occurrence.
+      const scored = scoreEpisode(record, queryContext); // Scores this occurrence using query evidence prepared once before the candidate scan.
       if (temporalMatch) { scored.score = Math.min(1, scored.score + 0.45); scored.matchedFields.push('temporal'); } // Gives exact date overlap an explainable boost so a relative-time-only query can retrieve the event.
       if (options.query?.trim() && scored.score <= 0 && !options.placeId && !options.placeIds?.length && !options.countryId && !options.countryIds?.length && !options.participantIds?.length && !options.storyTimeRanges?.length) continue; // Avoids unrelated free-text results but permits exact time windows and explicit metadata filters.
       hits.push({ episode: record, score: scored.score, matchedFields: scored.matchedFields }); // Retains an internal read-only record reference until ranking and result truncation are complete.
