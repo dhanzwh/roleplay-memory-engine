@@ -272,7 +272,7 @@ for (const memoryCount of [250, 1000, 2500]) {
       });
     }
   }
-  const options = { maxItems: 16, maxEpisodes: 0, includeEpisodes: false, includeTimelineContext: false, tokenBudget: 6000 };
+  const options = { maxItems: 16, maxEpisodes: 0, includeEpisodes: false, includeTimelineContext: false, tokenBudget: 6000, session: false };
   if (G.gc) G.gc();
   const heapBefore = G.process?.memoryUsage?.().heapUsed;
   const coldStart = Date.now();
