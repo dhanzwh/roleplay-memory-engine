@@ -14,6 +14,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `.github/ISSUE_TEMPLATE/feature_request.md` | Issue form for proposing a feature. It captures the problem, desired behavior, alternatives, and compatibility or integration considerations. |
 | `.github/PULL_REQUEST_TEMPLATE.md` | Pull-request checklist covering the change summary, verification performed, documentation, compatibility, and source-lorebook immutability. |
 | `.github/workflows/ci.yml` | GitHub Actions workflow for installing the declared TypeScript toolchain, running strict type-checking, and building and executing regression tests on pushes, pull requests, and manual dispatch. |
+| `.github/workflows/performance.yml` | Manually triggered GitHub Actions workflow that runs the deterministic large-corpus retrieval, snapshot, context-planner, and multi-scale roleplay context benchmark harness without adding timing thresholds to normal CI. |
 | `.gitignore` | Excludes generated build output, local dependencies, temporary files, and local-only artifacts from version control. It does not authorize ignoring or mutating the original lorebook. |
 | `package.json` | Defines the npm package metadata, v4.9.0 version, TypeScript build/check commands, repository audit command, automated test command, runtime requirement, and public package entry points. |
 | `tsconfig.json` | Configures strict TypeScript compilation targeting ES2022/CommonJS and emits JavaScript plus declaration files into the ignored `dist/` directory. |
