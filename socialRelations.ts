@@ -22,7 +22,7 @@ const cloneEvent = (event: SocialRelationEvent): SocialRelationEvent => ({ ...ev
 
 export function classifyAddressTerm(term: string): AddressCategory {
   const value = normalize(term);
-  const first = value.split(/\\s+/u)[0] ?? '';
+  const first = value.split(/\s+/u)[0] ?? '';
   if (['mas', 'mbak', 'mba', 'kak', 'abang', 'bang', 'dek', 'adik', 'pak', 'bu', 'bapak', 'ibu', 'om', 'oom', 'tante', 'ustaz', 'ustadz'].includes(first)) return 'kinship-word-used-as-address';
   if (first.length > 0) return 'honorific';
   return 'unknown';
