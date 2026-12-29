@@ -63,7 +63,7 @@ assert(!context.narrativeItems.some(item => item.id === privateEpisode.id), 'the
 assert(context.memoryBlock.includes('NARRATIVE RECALL') && context.memoryBlock.includes('motivated'), 'the prompt block explains that recalled events are linked by an accepted narrative relationship'); // Confirms the model receives causal labels instead of an unexplained chronological list.
 
 const saved = engine.toJSON(); // Saves all current source memory, events, voice profiles, and accepted or candidate causal links.
-equal(saved.version, 3, 'v3.9 writes the new campaign snapshot version'); // Confirms the expanded sidecar schema is versioned independently from v3.8.
+equal(saved.version, 6, 'v4.9 writes the roleplay-mode campaign snapshot schema'); // Confirms the expanded sidecar schema is versioned independently from v3.8.
 const restored = RoleplayMemoryEngine.fromJSON(saved); // Restores v3.9 voice profiles and causal links against the restored event ledger.
 equal(restored.voices.getProfile('character:pak-ujang')?.prohibitedLanguages[0], 'jv', 'Pak Ujang language restrictions survive persistence'); // Confirms the cultural voice guard remains active after campaign reload.
 assert(restored.narrative.listLinks('accepted').length === 3, 'accepted causal relationships survive persistence'); // Confirms the causal graph is restored without losing its review state.
