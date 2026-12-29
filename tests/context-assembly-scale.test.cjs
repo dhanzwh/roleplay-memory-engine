@@ -51,8 +51,10 @@ test('large synthetic context assembly remains deterministic and respects its sh
     session: false,
   };
   const first = engine.buildContext('Dawnbreaker', options);
-  const second = engine.buildContext('Kael Dawnbreaker ledger archive', options);
+  const second = engine.buildContext('Dawnbreaker', options);
 
+  const directHits = engine.search('Dawnbreaker', { session: false, limit: 20 });
+  assert.ok(directHits.length > 0, `expected synthetic rare-term hits, got ${directHits.length} from ${engine.list().length} records; context candidates=${first.candidatesConsidered}`);
   assert.ok(first.items.length > 0);
   assert.ok(first.items.length <= options.maxItems);
   assert.ok(first.tokensUsed <= options.tokenBudget);
