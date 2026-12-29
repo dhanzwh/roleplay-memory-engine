@@ -1,8 +1,26 @@
 # Performance notes for RoleplAI v5.0
 
-## Context-assembly benchmark
+## Context-assembly and retrieval benchmark
 
-The existing `lorebookSearch.demo.ts` harness now also creates synthetic `RoleplayMemoryEngine` campaigns at 250, 1,000, and 2,500 source memories, with 32 accepted project entities and 320 accepted world facts per scale. It reports a cold context-build sample, two warm-up calls, nine measured warm calls, high-resolution median and p90 latency, candidate/selected counts, token-budget checks, Node version, and an optional post-GC heap delta when run with `--expose-gc`. The benchmark uses synthetic fixture text only and keeps timing informational; it does not introduce flaky CI thresholds or claim device-level thermal/battery effects. A separate Node regression test exercises 160 source memories and 36 accepted world facts, asserting deterministic selected IDs, candidate exclusion, world-fact rendering, and token-budget compliance. The repository exposes the complete demo harness through the manually triggered `.github/workflows/performance.yml` workflow; its logs provide the runtime-specific measurements without making ordinary CI depend on noisy wall-clock thresholds. Extend this harness with episode and knowledge-permission workloads before using it to justify deeper context-assembly changes.
+The existing `lorebookSearch.demo.ts` harness now supports configurable scales with `RPME_BENCH_SCALES`, query sets with `RPME_BENCH_QUERIES`, warm-up count with `RPME_BENCH_WARMUPS`, and measured iterations with `RPME_BENCH_ITERATIONS`. Defaults are 250, 1,000, and 2,500 source memories; three discriminative Dawnbreaker queries; two warm-ups; and nine measured iterations per query.
+
+Each synthetic campaign includes source-backed memories, exact duplicate groups, 25/100/250 episode events by scale, 32 accepted project entities, and 320 accepted world facts. It measures ordinary context assembly, strict NPC-perspective context with episode retrieval, structured BM25F catalog ranking, and the full hybrid retrieval/reranking path. Output includes cold sample, warm median/p90/p95, candidate/selected counts, episode counts, token usage, Node version, and machine-readable `BENCHMARK_JSON`. The benchmark is diagnostic only; no wall-clock threshold is used by regular CI. Post-GC heap deltas remain unavailable unless the runner is explicitly started with `--expose-gc`.
+
+Benchmark run [52451123857](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52451123857) on Node 22.24.0 provides the first full baseline for the extended workload. At 2,500 source memories, its warm medians were 1.586 ms for ordinary context, 3.250 ms for strict NPC context with episodes, 28.562 ms for a 512-profile BM25F catalog, and 60.569 ms for hybrid retrieval/reranking. The context token budgets and synthetic permission checks passed.
+
+After the context-cache and bounded episode-clone changes, run [52451667974](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52451667974) observed 1.485 ms, 3.063 ms, 26.489 ms, and 55.241 ms respectively at the 2,500-memory scale. An intermediate run [52451388745](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52451388745) reported higher context medians, illustrating hosted-runner variance. These separate workflow invocations are not a controlled paired experiment; **do not interpret the observed differences as a proven percentage speedup**. They establish workload scale and a repeatable measurement procedure, not Android-device performance.
+
+The performance workflow runs on pushes that touch benchmarked engine source and can also be started manually. It uploads the text report as a 30-day artifact. No real lorebook, campaign content, model weights, or private chat data is used.
+
+## Context assembly allocation changes
+
+`RoleplayMemoryEngine` now builds duplicate membership and cluster-provenance lookup maps in the same revision-scoped cache as the exact-consolidation result. Internal context assembly reuses those maps directly instead of calling the public `consolidate()` method, cloning all result arrays, and rebuilding the same maps on every turn. Public callers still receive detached result arrays, so caller mutation cannot corrupt internal state. The cache is invalidated by the existing source-ledger revision changes and is reconstructed from authoritative source records after snapshot restoration.
+
+`EpisodicMemoryStore.search()` now retains internal record references only while applying lifecycle/knowledge/geography/time filters, calculating scores, sorting, and limiting. It clones nested episode values only for the bounded results returned to the caller. This preserves detached-output behavior while avoiding deep copies for eligible hits discarded by the result limit.
+
+Regression coverage includes cache refresh after source insertion/removal, public consolidation-result mutation, snapshot restoration, episode result limits, accepted/candidate filtering, stable ordering, and mutation of returned episode records. No persisted schema, ranking formula, access rule, ordering rule, or token-budget policy changed. The benchmark evidence remains too noisy to claim a robust wall-clock improvement; the changes are justified primarily by the directly observed allocation pattern and bounded-copy design.
+
+
 
 ## Geographic context synchronization
 
