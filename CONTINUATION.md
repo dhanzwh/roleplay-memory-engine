@@ -37,13 +37,15 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 
 - Host app: https://github.com/dhanzwh/RoleplAI (default branch: `main`).
 - RoleplAI vendors the engine under `src/lib/memoryV4/`; `src/lib/memoryV4Integration.ts` and the Express routes are host-owned and must not be overwritten during canonical source syncs.
-- App handoff commit: `315e2b2c242f86fedac54e715a8145434f8235ad` (2026-12-29).
+- Current app checkpoint: `4d50c23f9e0e0751981e0fb2b7cbac28a961eecb` (2026-12-29).
 - Canonical source revision synchronized: `20b103c47161bab5bf1a3c07e8adb3921cd3e6cb`.
 - All 51 vendored engine files were byte-identical to the matching files in the canonical repository at the parity check. The host adapter, legacy fallback, persisted schema v6, and v1-v5 migration support were preserved.
-- The app exposes `npm run test:memory-v4` for 13 deterministic vendored regression programs; its CI executes them. The private real-corpus test is intentionally excluded.
+- The app exposes `npm run test:memory-v4` for 13 deterministic vendored test programs plus host integration coverage; its CI executes the suite. The private real-corpus test is intentionally excluded.
 - The app also exposes `npm run benchmark:memory-v4` and a manual `memory-v4-performance.yml` workflow. Benchmark output remains informational and is not a CI timing gate.
-- App CI for the code-sync commit `bd40a6a6203931c9ecd39e3a24705e6c8e35196f` passed type-check, all 13 Memory V4 test programs, and the web build (run `52448134439`). Later commits only updated synchronization documentation; refresh the latest app run before claiming the current head is green.
-- Android APK packaging was still running at the last check. Do not claim an APK build passed until its workflow conclusion is successful.
+- Host adapter sidecar fix commit: `cfcfee6fbe0f87401eb55ed0da2eb03a57671c09`. It invalidates vectors from the engine's exact changed-record diagnostics and atomically persists/deletes the RPMI sidecar for source edits, lorebook refresh, batch ingestion, and source deletion.
+- App CI on code/test commit `78d926d61e08e68141aaa8f55b54d836b7b05f64`, run `52448713983`, passed type-check, all 16 test cases, and app build. The 16 cases include the new host sidecar lifecycle tests.
+- The later docs-only app commit `4d50c23f9e0e0751981e0fb2b7cbac28a961eecb` triggered fresh CI run `52448793097`; refresh its final status before treating the latest branch head as green.
+- Android APK workflow for the adapter code change was running under `52448713956` at the last check. Do not claim an APK build passed until the run concludes successfully.
 - No benchmark timings have been captured. Do not claim a measured latency, battery, or thermal improvement from this source sync alone.
 
 ## Completed optimization work to preserve
