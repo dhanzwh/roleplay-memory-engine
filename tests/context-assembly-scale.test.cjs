@@ -48,6 +48,7 @@ test('large synthetic context assembly remains deterministic and respects its sh
     includeEpisodes: false,
     includeTimelineContext: false,
     tokenBudget: 2400,
+    session: false,
   };
   const first = engine.buildContext('Kael Dawnbreaker ledger archive', options);
   const second = engine.buildContext('Kael Dawnbreaker ledger archive', options);
