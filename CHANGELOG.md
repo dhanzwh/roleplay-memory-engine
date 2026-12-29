@@ -1,5 +1,7 @@
 # Unreleased engineering improvements
 
+- Added a manually triggered GitHub Actions performance workflow for running the full deterministic retrieval, snapshot, context-planner, and campaign-scale context benchmark harness outside normal regression CI.
+
 - Added a deterministic campaign-scale context regression with 160 synthetic source memories and 36 accepted world facts, verifying repeatable selection, candidate exclusion, and the shared token budget.
 
 - Extended the existing large-corpus demo harness with deterministic RoleplayMemoryEngine context-assembly workloads at 250, 1,000, and 2,500 source memories plus 320 world facts; reports cold and warmed latency, candidate/selection counts, token-budget checks, Node version, and optional post-GC heap delta without timing-based CI thresholds.
