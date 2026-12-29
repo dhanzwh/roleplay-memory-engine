@@ -1,5 +1,7 @@
 # Unreleased engineering improvements
 
+- Extended the existing large-corpus demo harness with deterministic RoleplayMemoryEngine context-assembly workloads at 250, 1,000, and 2,500 source memories plus 320 world facts; reports cold and warmed latency, candidate/selection counts, token-budget checks, Node version, and optional post-GC heap delta without timing-based CI thresholds.
+
 - Reused one detached accepted-entity list across world-evolution mention matching, long-lived project selection, and final entity selection instead of cloning and sorting the full accepted registry three times.
 
 - Reduced world-evolution prompt rendering from repeated per-entity scans of the full fact list to one pass that groups accepted current and planned facts by subject, preserving deterministic fact order and review-state filtering.
