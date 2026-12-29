@@ -31,10 +31,10 @@ This roadmap tracks implementation work independently from package and feature-v
 ### 2. Context assembly allocation profile
 
 - [x] Cache duplicate membership and cluster-provenance lookup maps together with the consolidation result for the exact memory-ledger revision. Public `consolidate()` still returns detached copies.
-- [x] Prepare normalized episode-search query text and tokens once per event scan instead of repeating that work for every candidate episode; preserve the original raw query for participant-ID matching.
+- [x] Prepare normalized episode-search query text and tokens once per event scan instead of repeating that work for every candidate episode; use a shared token Set for field-overlap membership and preserve the original raw query for participant-ID matching.
 - [x] Keep episode records as internal read-only references during filtering/scoring/sorting and clone only the bounded result set after applying the caller's limit.
 - [x] Add source mutation, public-result mutation, snapshot restoration, result-limit, review-gate, deterministic-order, and detached-output regression coverage.
-- The first same-workload before/after run observed strict episode-search median dropping from 1.898 ms to 1.327 ms and strict context median from 4.401 ms to 3.393 ms at 2,500 memories/250 episodes. Repeat on additional runs before treating the change as a stable gain.
+- One same-workload before/after run observed strict episode-search median dropping from 1.898 ms to 1.327 ms and strict context median from 4.401 ms to 3.393 ms at 2,500 memories/250 episodes. A later hosted run slowed several unrelated paths at once, so repeat under comparable runner conditions before treating the change as a stable gain.
 - Continue inspecting retrieval and context sub-stages before adding more caches. Every retained cache needs clear invalidation tied to source/episode mutation and snapshot restoration.
 
 ### 3. Review index lifecycle and invalidation costs
