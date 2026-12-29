@@ -253,7 +253,7 @@ for (const memoryCount of [250, 1000, 2500]) {
       createdAt: createdAt + i,
       storyTime: createdAt + i,
       segmentRecords: false,
-      text: `Campaign record ${i}: Kael documented the Dawnbreaker ledger entry ${i}, including the archive witness and the expedition's verified supply inventory. The record remains part of the campaign's source-backed history.`,
+      text: `Campaign record ${i}: Kael documented ledger entry ${i}, including the archive witness and the expedition's verified supply inventory. ${i % 25 === 0 ? 'The Dawnbreaker expedition was confirmed in this source.' : 'Routine expedition records were confirmed in this source.'} The record remains part of the campaign's source-backed history.`,
     });
   }
   for (let entityIndex = 0; entityIndex < 32; entityIndex++) {
@@ -276,7 +276,7 @@ for (const memoryCount of [250, 1000, 2500]) {
   if (G.gc) G.gc();
   const heapBefore = G.process?.memoryUsage?.().heapUsed;
   const coldStart = Date.now();
-  const cold = engine.buildContext('Kael Dawnbreaker ledger archive', options);
+  const cold = engine.buildContext('Dawnbreaker', options);
   const coldMs = Date.now() - coldStart;
   for (let warmup = 0; warmup < 2; warmup++) engine.buildContext('Kael Dawnbreaker ledger archive', options);
   const samples: number[] = [];
