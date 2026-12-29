@@ -37,7 +37,7 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 
 - Host app: https://github.com/dhanzwh/RoleplAI (default branch: `main`).
 - RoleplAI vendors the engine under `src/lib/memoryV4/`; `src/lib/memoryV4Integration.ts` and the Express routes are host-owned and must not be overwritten during canonical source syncs.
-- Current app checkpoint: `b98ae2386f585c0902398d78942d5b10a6a8f6b8` (2026-12-29).
+- Current app checkpoint: `ca5f5c92259061b1f1818b43bd817e35e49e7b45` (2026-12-29).
 - Canonical source revision synchronized: `20b103c47161bab5bf1a3c07e8adb3921cd3e6cb`.
 - All 51 vendored implementation TypeScript files were byte-identical to canonical files. The engine package's `index.ts` export barrel is intentionally not vendored because the app imports explicit implementation modules.
 - App CI checks canonical upstream parity on every push and pull request, on a weekly schedule, and through manual dispatch. It fetches `roleplay-memory-engine/main` as a second checkout and fails on any missing, extra, or changed implementation module.
@@ -46,7 +46,7 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 - Host adapter sidecar fix commit: `cfcfee6fbe0f87401eb55ed0da2eb03a57671c09`. It invalidates vectors from the engine's exact changed-record diagnostics and atomically persists/deletes the RPMI sidecar for source edits, lorebook refresh, batch ingestion, and source deletion.
 - App CI run `52449105892` on commit `e1985af3bdbe1d8be3dce86a98181d85e2eb534f` passed upstream parity, type-check, all 16 regression cases, and application build.
 - Android APK run `52448713956` completed successfully for the adapter code change and uploaded the `RoleplAI-Android-arm64` artifact (49,047,216 bytes).
-- Latest app `main` head is `b98ae2386f585c0902398d78942d5b10a6a8f6b8`; fresh CI `52449310597` and Android workflow `52449310603` were queued at the last check.
+- App CI run `52449355902` on the current app checkpoint passed source parity, type-check, all 16 tests, and the application build. Android workflow `52449355858` for the docs-only latest app head was still running at the last check; the adapter-code APK build `52448713956` already completed successfully.
 - No benchmark timings have been captured. Do not claim a measured latency, battery, or thermal improvement from this source sync alone.
 
 ## Completed optimization work to preserve
