@@ -104,18 +104,20 @@ interface EpisodeQueryContext { // Holds query-only normalization shared by ever
   rawText: string; // Preserves the exact original query for explicit participant-ID substring matching.
   normalizedText: string; // Stores the normalized full query used for exact-phrase matching.
   tokens: string[]; // Stores unique query tokens after function-word removal, preserving their deterministic order.
+  tokenSet: Set<string>; // Provides allocation-light membership checks while scoring each event field.
 } // Ends EpisodeQueryContext.
 
 function createEpisodeQueryContext(query: string): EpisodeQueryContext { // Prepares the query once rather than repeating the same normalization for every episode.
   const normalizedText = normalizeEpisodeText(query); // Normalizes the caller's query once before phrase and token matching.
   const tokens = [...new Set(normalizedText.split(' ').filter(token => token.length > 1 && !episodeQueryStopWords.has(token)))]; // Removes empty, one-character, and common function words so generic phrasing cannot masquerade as an event occasion.
-  return { rawText: query, normalizedText, tokens }; // Returns immutable-by-convention query evidence for this one event search.
+  return { rawText: query, normalizedText, tokens, tokenSet: new Set(tokens) }; // Returns immutable-by-convention query evidence for this one event search.
 } // Ends createEpisodeQueryContext.
 
 function scoreEpisode(record: EpisodicMemoryRecord, queryContext: EpisodeQueryContext): { score: number; matchedFields: string[] } { // Computes an explainable local score without a generative model or semantic-vector dependency.
   const normalizedQuery = queryContext.normalizedText; // Reuses the shared normalized query for exact-phrase matching.
   const queryTokens = queryContext.tokens; // Reuses the shared query tokens for every field of every candidate event.
   const placeTokens = new Set(normalizeEpisodeText(record.placeName ?? '').split(' ').filter(token => token.length > 1)); // Separates venue words from event-purpose words so a brand name such as 'Sixth Sense' cannot impersonate a birthday cue.
+  const nonPlaceQueryTokenCount = queryTokens.filter(token => !placeTokens.has(token)).length; // Computes the denominator shared by all event-specific fields once per candidate episode.
   const fields: [string, string][] = [['title', record.title], ['place', record.placeName ?? ''], ['purpose', record.purpose ?? ''], ['occasion', record.occasion ?? ''], ['timeLabel', record.timeLabel ?? ''], ['tags', record.tags.join(' ')]]; // Lists the event fields that can provide an explicit lexical match.
   const matchedFields: string[] = []; // Collects each matching field for diagnostics and explainability.
   let score = 0; // Starts with no relevance until an event field matches the query.
@@ -124,8 +126,8 @@ function scoreEpisode(record: EpisodicMemoryRecord, queryContext: EpisodeQueryCo
     if (!value) continue; // Skips optional fields that were not supplied by the source.
     const exactPhrase = normalizedQuery.includes(value) && value.length > 2; // Detects a complete field phrase inside the query without using fuzzy country matching.
     const fieldTokens = [...new Set(value.split(' ').filter(token => token.length > 1 && (fieldName === 'place' || !placeTokens.has(token))))]; // Removes shared venue words from event-specific fields while leaving them searchable in the place field.
-    const fieldQueryTokens = fieldName === 'place' ? queryTokens : queryTokens.filter(token => !placeTokens.has(token)); // Requires purpose and occasion matches to use words beyond the shared location name.
-    const overlap = fieldQueryTokens.length ? fieldTokens.filter(token => fieldQueryTokens.includes(token)).length / fieldQueryTokens.length : 0; // Measures field-specific query coverage without letting venue words select the wrong visit.
+    const fieldQueryTokenCount = fieldName === 'place' ? queryTokens.length : nonPlaceQueryTokenCount; // Uses the full query-token count for venue matching and the location-excluded count for event-specific fields.
+    const overlap = fieldQueryTokenCount ? fieldTokens.filter(token => queryContext.tokenSet.has(token)).length / fieldQueryTokenCount : 0; // Uses constant-time token membership while preserving the same intersection and denominator.
     const fieldWeight = fieldName === 'place' ? 0.34 : fieldName === 'purpose' || fieldName === 'occasion' ? 0.28 : fieldName === 'title' ? 0.22 : fieldName === 'timeLabel' ? 0.18 : 0.12; // Gives place and event purpose strong but separate retrieval contributions.
     if (exactPhrase || overlap > 0) matchedFields.push(fieldName); // Records the field that supplied evidence for this result.
     score += (exactPhrase ? fieldWeight : 0) + overlap * fieldWeight; // Rewards exact phrases and token overlap without treating one venue as one event.
