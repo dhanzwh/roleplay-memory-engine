@@ -5,6 +5,7 @@
 import { LorebookSearch, Chunk, SearchInfo } from './lorebookSearch';
 import { parseStamps, parseTimeRefs, splitLorebook, dayNum, estimateTokens } from './scene';
 import { planContext, ChatMessage } from './contextPlanner';
+import { RoleplayMemoryEngine } from './roleplayMemoryEngine';
 
 let fails = 0;
 const check = (name: string, ok: boolean, extra = '') => {
@@ -234,5 +235,67 @@ const p2 = planContext(big2, { maxContextTokens: 250_000, maxOutputTokens: 8_000
 check('short chat: unused history budget flows to lorebook', p2.budget.spilledToLore > 0 && p2.budget.loreUsed > p2.budget.loreBudget, `lore ${p2.budget.loreUsed} > own share ${p2.budget.loreBudget}`);
 const p3 = planContext(big2, { maxContextTokens: 250_000, maxOutputTokens: 8_000, loreShare: 0.4, query: 'Kael pedang Dawnbreaker', messages: history, spillover: false });
 check('spillover can be turned off', p3.budget.spilledToLore === 0 && p3.budget.spilledToHistory === 0);
+
+
+ // ---------------------------------------------------------------------------
+console.log('\n=== 5. Roleplay memory context assembly at campaign scale ===');
+console.log(`runtime Node ${G.process?.versions?.node ?? 'unknown'}; warm-up 2; measured iterations 9; latency summary median/p90`);
+const percentile = (values: number[], p: number) => values[Math.min(values.length - 1, Math.ceil(values.length * p) - 1)];
+for (const memoryCount of [250, 1000, 2500]) {
+  const engine = new RoleplayMemoryEngine();
+  const createdAt = Date.UTC(2024, 0, 1);
+  for (let i = 0; i < memoryCount; i++) {
+    engine.ingest({
+      id: `context-bench-source-${i}`,
+      sourceType: 'immutable-lorebook',
+      kind: 'canon',
+      reviewStatus: 'accepted',
+      createdAt: createdAt + i,
+      storyTime: createdAt + i,
+      segmentRecords: false,
+      text: `Campaign record ${i}: Kael documented the Dawnbreaker ledger entry ${i}, including the archive witness and the expedition's verified supply inventory. The record remains part of the campaign's source-backed history.`,
+    });
+  }
+  for (let entityIndex = 0; entityIndex < 32; entityIndex++) {
+    const entityId = `project:context-bench-${entityIndex}`;
+    engine.worldState.registerEntity({ id: entityId, kind: 'project', name: `Campaign project ${entityIndex}`, source: 'synthetic benchmark fixture', reviewStatus: 'accepted' });
+    for (let factIndex = 0; factIndex < 10; factIndex++) {
+      engine.worldState.addFact({
+        id: `fact:context-bench-${entityIndex}-${factIndex}`,
+        subjectId: entityId,
+        predicate: `MILESTONE_${factIndex}`,
+        object: `verified milestone ${factIndex} for project ${entityIndex}`,
+        kind: 'project',
+        validFrom: createdAt + factIndex,
+        source: 'synthetic benchmark fixture',
+        assertion: 'canon',
+      });
+    }
+  }
+  const options = { maxItems: 16, maxEpisodes: 0, includeEpisodes: false, includeTimelineContext: false, tokenBudget: 6000 };
+  if (G.gc) G.gc();
+  const heapBefore = G.process?.memoryUsage?.().heapUsed;
+  const coldStart = Date.now();
+  const cold = engine.buildContext('Kael Dawnbreaker ledger archive', options);
+  const coldMs = Date.now() - coldStart;
+  for (let warmup = 0; warmup < 2; warmup++) engine.buildContext('Kael Dawnbreaker ledger archive', options);
+  const samples: number[] = [];
+  let latest = cold;
+  for (let iteration = 0; iteration < 9; iteration++) {
+    const started = Date.now();
+    latest = engine.buildContext('Kael Dawnbreaker ledger archive', options);
+    samples.push(Date.now() - started);
+  }
+  samples.sort((a, b) => a - b);
+  if (G.gc) G.gc();
+  const heapAfter = G.process?.memoryUsage?.().heapUsed;
+  const heapDelta = G.gc && typeof heapBefore === 'number' && typeof heapAfter === 'number'
+    ? `, post-GC heap delta ${((heapAfter - heapBefore) / 1048576).toFixed(1)} MB`
+    : ', heap delta unavailable (run with --expose-gc)';
+  console.log(`buildContext ${memoryCount} memories + 320 world facts: cold ${coldMs} ms; warm median ${percentile(samples, 0.5)} ms; p90 ${percentile(samples, 0.9)} ms; candidates ${latest.candidatesConsidered}; selected ${latest.items.length}; tokens ${latest.tokensUsed}/${options.tokenBudget}${heapDelta}`);
+  check(`context benchmark ${memoryCount}: token budget respected`, latest.tokensUsed <= options.tokenBudget);
+  check(`context benchmark ${memoryCount}: item cap respected`, latest.items.length <= options.maxItems);
+  check(`context benchmark ${memoryCount}: source-backed results returned`, latest.items.length > 0 && latest.memoryBlock.length > 0);
+}
 
 console.log(`\n${fails === 0 ? 'ALL CHECKS PASSED' : fails + ' CHECK(S) FAILED'}`);
