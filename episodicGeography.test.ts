@@ -81,7 +81,7 @@ const rejectedText = engine.validateGeneratedGeography('You and Nadia took your 
 assert(!rejectedText.valid && rejectedText.mismatches.some(item => item.countryId === 'country:CH'), 'the integrated output guard catches Swiss as Switzerland'); // Confirms the demonym is checked just like the canonical country name.
 
 const saved = engine.toJSON(); // Captures source memories, episodes, and geographic identities in the v3.8 campaign snapshot.
-equal(saved.version, 3, 'v3.9 uses the expanded campaign snapshot schema for voice and causal sidecars'); // Confirms the new snapshot version records its additional sidecar stores.
+equal(saved.version, 6, 'v4.9 preserves voice and causal sidecars in the roleplay-mode snapshot schema'); // Confirms the new snapshot version records its additional sidecar stores.
 const restored = RoleplayMemoryEngine.fromJSON(saved); // Restores all source memories, episodes, and geography through their validation-aware loaders.
 equal(restored.findVisits(placeId).length, 2, 'snapshot restoration preserves both visits to the same venue'); // Confirms persistence never collapses same-place event identities.
 assert(restored.episodes.get(honeymoon.id)?.sourceMemoryIds.includes(attached.records[0].id), 'snapshot restoration preserves source-memory links to episodes'); // Confirms the link between chat memory and its visit survives campaign reload.
