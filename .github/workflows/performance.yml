@@ -1,6 +1,14 @@
 name: Performance benchmark
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "lorebookSearch.demo.ts"
+      - "roleplayMemoryEngine.ts"
+      - "hybridRetrieval.ts"
+      - "temporalWorldState.ts"
+      - ".github/workflows/performance.yml"
   workflow_dispatch:
 
 permissions:
@@ -20,4 +28,14 @@ jobs:
       - name: Install project dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Run deterministic retrieval and context benchmarks
-        run: npx --yes tsx lorebookSearch.demo.ts
+        shell: bash
+        run: |
+          set -o pipefail
+          npx --yes tsx lorebookSearch.demo.ts | tee performance-report.txt
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: roleplay-memory-performance-report
+          path: performance-report.txt
+          if-no-files-found: error
+          retention-days: 30
