@@ -3,9 +3,10 @@
 - Extended the existing synthetic benchmark to configurable memory scales and query sets, including ordinary context, strict NPC-permission context with episodes, isolated strict memory/episode retrieval, structured BM25F, and hybrid reranking. The performance workflow runs on relevant engine-source changes and uploads a report artifact.
 - Cached exact-duplicate membership and cluster-provenance lookup maps with the consolidation result for each source-ledger revision. Public `consolidate()` results remain detached from internal cache state.
 - Reduced episode-search copy work by cloning only the bounded sorted result set, while keeping returned episode objects and nested arrays detached from the internal ledger.
-- Prepared episode query normalization/tokenization once per scan and reused a token `Set` for field overlap checks, retaining the raw query for explicit participant-ID matching. Regression tests preserve exact relevance scores and ordered matched-field diagnostics.
-- Added portable TypeScript regression coverage for context-cache invalidation, public-result mutation, snapshot restoration, episode limits, knowledge/review eligibility, deterministic order, detached results, and score/diagnostic stability.
-- Recorded Node 22.24.0 campaign-scale benchmark evidence. Separate hosted-runner invocations show variance, so no stable percentage speedup or device-level benefit is claimed.
+- Prepared episode query normalization/tokenization once per scan and reused a token `Set` for field overlap checks, retaining the raw query for explicit participant-ID matching.
+- Cached normalized episode record fields/tokens in a WeakMap keyed by private immutable-by-replacement ledger records; same-ID episode replacement obtains a new cache entry and is regression-tested.
+- Added portable TypeScript regression coverage for context-cache invalidation, public-result mutation, snapshot restoration, episode limits, knowledge/review eligibility, deterministic order, detached results, score/diagnostic stability, and same-ID episode replacement.
+- Recorded Node 22.24.0 benchmark evidence: strict episode retrieval measured 0.152 ms median at 2,500 memories/250 episodes after per-record field caching. Hosted-runner variance remains visible, so no stable percentage speedup or device-level benefit is claimed.
 # Unreleased engineering improvements
 
 - Added a manually triggered GitHub Actions performance workflow for running the full deterministic retrieval, snapshot, context-planner, and campaign-scale context benchmark harness outside normal regression CI.
