@@ -101,6 +101,7 @@ function explicitlyKnownByAll(record: EpisodicMemoryRecord, perspectiveIds: stri
 } // Ends explicitlyKnownByAll.
 
 interface EpisodeQueryContext { // Holds query-only normalization shared by every candidate event in one search.
+  rawText: string; // Preserves the exact original query for explicit participant-ID substring matching.
   normalizedText: string; // Stores the normalized full query used for exact-phrase matching.
   tokens: string[]; // Stores unique query tokens after function-word removal, preserving their deterministic order.
 } // Ends EpisodeQueryContext.
@@ -108,7 +109,7 @@ interface EpisodeQueryContext { // Holds query-only normalization shared by ever
 function createEpisodeQueryContext(query: string): EpisodeQueryContext { // Prepares the query once rather than repeating the same normalization for every episode.
   const normalizedText = normalizeEpisodeText(query); // Normalizes the caller's query once before phrase and token matching.
   const tokens = [...new Set(normalizedText.split(' ').filter(token => token.length > 1 && !episodeQueryStopWords.has(token)))]; // Removes empty, one-character, and common function words so generic phrasing cannot masquerade as an event occasion.
-  return { normalizedText, tokens }; // Returns immutable-by-convention query evidence for this one event search.
+  return { rawText: query, normalizedText, tokens }; // Returns immutable-by-convention query evidence for this one event search.
 } // Ends createEpisodeQueryContext.
 
 function scoreEpisode(record: EpisodicMemoryRecord, queryContext: EpisodeQueryContext): { score: number; matchedFields: string[] } { // Computes an explainable local score without a generative model or semantic-vector dependency.
@@ -129,7 +130,7 @@ function scoreEpisode(record: EpisodicMemoryRecord, queryContext: EpisodeQueryCo
     if (exactPhrase || overlap > 0) matchedFields.push(fieldName); // Records the field that supplied evidence for this result.
     score += (exactPhrase ? fieldWeight : 0) + overlap * fieldWeight; // Rewards exact phrases and token overlap without treating one venue as one event.
   } // Ends the event-field scoring loop.
-  const participantMatches = record.participants.filter(id => query.includes(id)).length; // Matches participant IDs only when the host query includes the explicit canonical ID.
+  const participantMatches = record.participants.filter(id => queryContext.rawText.includes(id)).length; // Matches participant IDs only when the host query includes the explicit canonical ID.
   if (participantMatches > 0) { matchedFields.push('participants'); score += Math.min(0.12, participantMatches * 0.06); } // Adds a small participant relevance lift without resolving names from arbitrary text.
   return { score: Math.max(0, Math.min(1, score)), matchedFields }; // Returns a bounded score and its exact evidence fields.
 } // Ends scoreEpisode.
