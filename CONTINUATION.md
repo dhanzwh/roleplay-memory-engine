@@ -35,18 +35,19 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 ## Downstream host application synchronization
 
 - Host app: https://github.com/dhanzwh/RoleplAI (default branch: `main`).
-- RoleplAI vendors the engine under `src/lib/memoryV4/`; `src/lib/memoryV4Integration.ts` and the Express routes are host-owned and must not be overwritten during canonical source syncs.
-- Current app checkpoint: `ca5f5c92259061b1f1818b43bd817e35e49e7b45` (2026-12-29).
-- Canonical source revision synchronized: `20b103c47161bab5bf1a3c07e8adb3921cd3e6cb`.
-- All 51 vendored implementation TypeScript files were byte-identical to canonical files. The engine package's `index.ts` export barrel is intentionally not vendored because the app imports explicit implementation modules.
-- App CI checks canonical upstream parity on every push and pull request, on a weekly schedule, and through manual dispatch. It fetches `roleplay-memory-engine/main` as a second checkout and fails on any missing, extra, or changed implementation module.
-- The app exposes `npm run test:memory-v4` for 13 deterministic vendored test programs plus host integration coverage. The private real-corpus test is intentionally excluded.
-- The app also exposes `npm run benchmark:memory-v4` and a manual `memory-v4-performance.yml` workflow. Benchmark output remains informational and is not a CI timing gate.
-- Host adapter sidecar fix commit: `cfcfee6fbe0f87401eb55ed0da2eb03a57671c09`. It invalidates vectors from the engine's exact changed-record diagnostics and atomically persists/deletes the RPMI sidecar for source edits, lorebook refresh, batch ingestion, and source deletion.
-- App CI run `52449105892` on commit `e1985af3bdbe1d8be3dce86a98181d85e2eb534f` passed upstream parity, type-check, all 16 regression cases, and application build.
-- Android APK run `52448713956` completed successfully for the adapter code change and uploaded the `RoleplAI-Android-arm64` artifact (49,047,216 bytes).
-- App CI run `52449355902` on the current app checkpoint passed source parity, type-check, all 16 tests, and the application build. Android workflow `52449355858` for the docs-only latest app head was still running at the last check; the adapter-code APK build `52448713956` already completed successfully.
-- No benchmark timings have been captured. Do not claim a measured latency, battery, or thermal improvement from this source sync alone.
+- RoleplAI vendors the engine under `src/lib/memoryV4/`; `src/lib/memoryV4Integration.ts`, Express routes, and Android host/native code are app-owned and must not be overwritten during canonical source syncs.
+- Current app `main` checkpoint: `33f96aa514818689973316cded101bc39cab7b42` (2026-12-29).
+- Canonical engine `main` checkpoint synchronized: `589fb7acbaade0973a00502268e1deb8506a2360`.
+- All 52 vendored implementation/test TypeScript files under `src/lib/memoryV4/` are byte-identical to canonical root-level engine files. The root package export barrel `index.ts` is intentionally excluded because the app imports implementation modules directly.
+- App CI run [52453633045](https://github.com/dhanzwh/RoleplAI/actions/runs/52453633045) completed successfully: canonical source parity, type-check, all 17 app test cases, and app build passed.
+- Latest Android APK run [52453632931](https://github.com/dhanzwh/RoleplAI/actions/runs/52453632931) completed successfully and uploaded `RoleplAI-Android-arm64` artifact ID `18117165594` (49,047,378 bytes).
+- The app exposes `npm run test:memory-v4`, which runs 13 existing vendored regression programs, the host semantic-sidecar lifecycle tests, and `contextAssemblyRegression.test.ts`. The private real-corpus test remains excluded.
+- The app also exposes `npm run benchmark:memory-v4` and a manual `memory-v4-performance.yml` workflow. Its CI parity check runs on pushes, PRs, weekly schedule, and manual dispatch.
+- Host semantic sidecar invalidation commit: `cfcfee6fbe0f87401eb55ed0da2eb03a57671c09`. It invalidates vectors from exact changed record IDs and atomically persists/deletes the RPMI sidecar for source edits, lorebook refresh, batch ingestion, and source deletion.
+- Context-allocation/query-reuse engine changes included in this sync: `roleplayMemoryEngine.ts` revision-scoped duplicate lookup cache, `episodicMemory.ts` bounded detached episode copies and per-search normalized query/token reuse, `lorebookSearch.demo.ts` extended benchmark, and `contextAssemblyRegression.test.ts` shared regression.
+- Engine CI run [52453176640](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52453176640) passed type-check/build and all regression suites at the implementation checkpoint. The latest engine CI run [52453391014](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52453391014) also passed on the current engine docs/source head.
+- Benchmark runs [52452818910](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52452818910) and [52453176621](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52453176621) provide repeatable strict episode/context stage measurements but demonstrate hosted-runner variance. A single before/after comparison looked promising; do not advertise a stable percentage improvement or Android device performance without repeated controlled runs/device measurements.
+- No snapshot schema change, package version bump, private lorebook data, campaign snapshot, model weights, or chat-history export was added.
 
 ## Completed optimization work to preserve
 
