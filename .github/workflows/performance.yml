@@ -8,6 +8,7 @@ on:
       - "roleplayMemoryEngine.ts"
       - "hybridRetrieval.ts"
       - "temporalWorldState.ts"
+      - "episodicMemory.ts"
       - ".github/workflows/performance.yml"
   workflow_dispatch:
 
