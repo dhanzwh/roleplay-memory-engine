@@ -1,0 +1,97 @@
+import { RoleplayMemoryEngine } from './roleplayMemoryEngine'; // Imports the full source-backed context engine used by the application.
+import { EpisodicMemoryStore } from './episodicMemory'; // Imports the event store so detached episodic results are tested independently.
+
+function assert(condition: unknown, message: string): asserts condition { // Defines a dependency-free assertion helper for the repository's compiled TypeScript test programs.
+  if (!condition) throw new Error(`FAIL: ${message}`); // Stops immediately with the failed invariant when a regression is found.
+} // Ends assert.
+
+function equal<T>(actual: T, expected: T, message: string): void { // Compares deterministic IDs, counts, and values without an external test framework.
+  if (actual !== expected) throw new Error(`FAIL: ${message}; expected=${String(expected)} actual=${String(actual)}`); // Includes expected and actual values in regression diagnostics.
+} // Ends equal.
+
+function ingestDuplicate(engine: RoleplayMemoryEngine, id: string, createdAt: number): void { // Adds one independently sourced copy of an identical public campaign statement.
+  engine.ingest({
+    id,
+    sourceType: 'manual',
+    kind: 'event',
+    reviewStatus: 'accepted',
+    access: { visibility: 'public' },
+    segmentRecords: false,
+    createdAt,
+    text: 'The Dawnbreaker expedition was confirmed at the northern archive.',
+  });
+} // Ends ingestDuplicate.
+
+function buildDuplicateContext(engine: RoleplayMemoryEngine) { // Builds a small deterministic prompt so duplicate provenance can be checked through the actual app-facing path.
+  return engine.buildContext('Dawnbreaker expedition', {
+    maxItems: 10,
+    maxEpisodes: 0,
+    includeEpisodes: false,
+    includeTimelineContext: false,
+    tokenBudget: 1200,
+    session: false,
+  });
+} // Ends buildDuplicateContext.
+
+const memoryEngine = new RoleplayMemoryEngine(); // Creates an isolated engine for revision-scoped context-cache tests.
+ingestDuplicate(memoryEngine, 'source:archive-a', 100); // Adds the first source statement.
+ingestDuplicate(memoryEngine, 'source:archive-b', 200); // Adds a second independent source with identical text.
+ingestDuplicate(memoryEngine, 'source:archive-c', 300); // Adds a third independent source with identical text.
+const firstDuplicateContext = buildDuplicateContext(memoryEngine); // Builds context and initializes the per-revision duplicate lookup cache.
+equal(firstDuplicateContext.items.length, 1, 'exact duplicate sources share one context representative'); // Confirms deduplication affects display, not the source ledger.
+equal(firstDuplicateContext.items[0].sourceRefs.length, 3, 'the context representative retains every independent source reference'); // Confirms provenance aggregation is lossless.
+
+const publicConsolidation = memoryEngine.consolidate(); // Requests the public review result, which must remain detached from internal lookup data.
+equal(publicConsolidation.exactClusters.length, 1, 'public consolidation reports one exact duplicate cluster'); // Confirms the public helper sees the cached exact duplicate group.
+publicConsolidation.exactClusters[0].memberRecordIds.pop(); // Mutates the returned member list to verify it is not the internal cache's array.
+publicConsolidation.exactClusters[0].sourceRefs.pop(); // Mutates the returned provenance list to verify the internal cache remains protected.
+const afterPublicMutation = buildDuplicateContext(memoryEngine); // Rebuilds the same context using cached internal lookups after a caller mutation.
+equal(afterPublicMutation.items[0].sourceRefs.length, 3, 'public consolidation mutation cannot corrupt cached prompt provenance'); // Confirms the cached cluster remains immutable to external callers.
+
+ingestDuplicate(memoryEngine, 'source:archive-d', 400); // Mutates the source ledger and must invalidate the cached duplicate maps.
+const afterInsert = buildDuplicateContext(memoryEngine); // Rebuilds context after an additional matching source is ingested.
+equal(afterInsert.items[0].sourceRefs.length, 4, 'a new source rebuilds duplicate membership and provenance lookups'); // Confirms cache invalidation follows the engine ledger revision.
+equal(memoryEngine.removeSource('source:archive-b').length, 1, 'source-scoped removal deletes only the selected duplicate member'); // Removes one original source through the normal lifecycle path.
+const afterRemoval = buildDuplicateContext(memoryEngine); // Rebuilds context after source removal.
+equal(afterRemoval.items[0].sourceRefs.length, 3, 'source removal rebuilds duplicate membership without losing unrelated provenance'); // Confirms the new lookup map reflects the surviving sources.
+const restoredMemoryEngine = RoleplayMemoryEngine.fromJSON(memoryEngine.toJSON()); // Restores a fresh engine from the authoritative snapshot without serializing derived lookup maps.
+const afterRestore = buildDuplicateContext(restoredMemoryEngine); // Builds context after the restore path has rebuilt its internal derived indexes.
+equal(afterRestore.items[0].sourceRefs.length, 3, 'snapshot restoration reconstructs context duplicate lookups from source records'); // Confirms cache state is derived rather than persisted.
+
+const episodeStore = new EpisodicMemoryStore(); // Creates an independent episodic ledger to verify bounded detached retrieval results.
+for (let index = 0; index < 80; index++) { // Creates enough matching events that the result limit excludes most eligible candidates.
+  episodeStore.record({
+    id: `episode:archive:${index}`,
+    kind: 'journey',
+    title: `Dawnbreaker expedition archive event ${index}`,
+    purpose: 'verify the northern expedition archive',
+    occasion: index % 2 === 0 ? 'supply inventory' : 'witness review',
+    participants: ['character:nadia'],
+    startTime: 1_800_000_000_000 + index * 1000,
+    status: 'completed',
+    reviewStatus: index % 17 === 0 ? 'candidate' : 'accepted',
+    access: { visibility: 'public' },
+    confidence: 1,
+    tags: ['Dawnbreaker', 'expedition', 'archive'],
+    sourceRefs: [`source:${index}`],
+    sourceMemoryIds: [`memory:${index}`],
+    createdAt: 1_800_000_000_000 + index,
+  });
+}
+const episodeOptions = { query: 'Dawnbreaker expedition archive', perspectiveCharacterIds: ['character:nadia'], strictKnowledge: true, limit: 7 }; // Applies the same accepted-event and NPC knowledge policy used by ordinary context assembly.
+const firstEpisodeHits = episodeStore.search(episodeOptions); // Retrieves only the bounded top event results.
+equal(firstEpisodeHits.length, 7, 'episode search respects its requested result limit'); // Confirms candidate scanning can exceed the number of returned objects.
+assert(firstEpisodeHits.every(hit => hit.episode.reviewStatus === 'accepted'), 'strict episode retrieval excludes unreviewed candidate events'); // Confirms candidate events never enter the normal NPC prompt.
+const firstEpisodeIds = firstEpisodeHits.map(hit => hit.episode.id); // Captures stable ordering before a caller mutates returned objects.
+firstEpisodeHits[0].episode.title = 'caller-mutated title'; // Mutates a detached event copy returned to the host.
+firstEpisodeHits[0].episode.tags.push('caller-only-tag'); // Mutates a nested array in the detached result.
+firstEpisodeHits[0].episode.sourceRefs.pop(); // Mutates provenance in the detached result.
+firstEpisodeHits[0].matchedFields.push('caller-only-field'); // Mutates search diagnostics in the detached result.
+const secondEpisodeHits = episodeStore.search(episodeOptions); // Repeats the query to verify internal event records were not exposed.
+assert(secondEpisodeHits.every((hit, index) => hit.episode.id === firstEpisodeIds[index]), 'episode ordering remains deterministic after callers mutate prior results'); // Confirms returned result mutation cannot alter ranking state.
+assert(secondEpisodeHits[0].episode.title !== 'caller-mutated title', 'episode records returned to callers are detached copies'); // Confirms the internal title remains unchanged.
+assert(!secondEpisodeHits[0].episode.tags.includes('caller-only-tag'), 'nested episode tags are detached from internal storage'); // Confirms nested arrays are copied as well.
+equal(secondEpisodeHits[0].episode.sourceRefs.length, 1, 'episode provenance remains intact after caller mutation'); // Confirms exact source references survive detached result handling.
+assert(!secondEpisodeHits[0].matchedFields.includes('caller-only-field'), 'episode match diagnostics are detached from subsequent searches'); // Confirms mutable score explanations are not reused between searches.
+
+console.log('All context consolidation cache and detached episode retrieval tests passed.'); // Reports successful execution of both context-assembly lifecycle regressions.
