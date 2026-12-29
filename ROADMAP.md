@@ -23,6 +23,7 @@ This roadmap tracks implementation work independently from package and feature-v
 - [x] Extend the existing deterministic large-corpus harness in `lorebookSearch.demo.ts` rather than creating a duplicate benchmark tool.
 - [x] Add repeatable context-assembly workloads at 250, 1,000, and 2,500 source memories, with 320 synthetic world facts per scale.
 - [x] Report warm-up policy, measured iteration count, median/p90 latency, corpus size, Node.js version, and optional post-GC heap delta.
+- [x] Add a deterministic context-assembly regression covering 160 source memories, 36 world facts, review-state exclusion, and shared token-budget limits.
 - [ ] Add configurable benchmark scales and repeatable query sets for structured BM25F, hybrid fusion/reranking, and permission-filtered context assembly.
 - [ ] Run and record a reproducible baseline on a documented Node.js runtime before optimizing a newly measured context-assembly hotspot.
 - Keep benchmark results informational initially; do not introduce flaky wall-clock CI thresholds.
