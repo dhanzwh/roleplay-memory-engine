@@ -1,5 +1,9 @@
 # Performance notes for RoleplAI v5.0
 
+## Context-assembly benchmark
+
+The existing `lorebookSearch.demo.ts` harness now also creates synthetic `RoleplayMemoryEngine` campaigns at 250, 1,000, and 2,500 source memories, with 32 accepted project entities and 320 accepted world facts per scale. It reports a cold context-build sample, two warm-up calls, nine measured warm calls, median and p90 latency, candidate/selected counts, token-budget checks, Node version, and an optional post-GC heap delta when run with `--expose-gc`. The benchmark uses synthetic fixture text only and keeps timing informational; it does not introduce flaky CI thresholds or claim device-level thermal/battery effects. Extend this harness with episode and knowledge-permission workloads before using it to justify deeper context-assembly changes.
+
 ## Geographic context synchronization
 
 `RoleplayMemoryEngine.buildContext()` synchronizes canonical geographic places with the temporal world-state ledger. The previous path called `geography.toJSON()` on every context build, cloning every country, location, and alias before checking which places already existed. It also called `worldState.getEntity()` for every location, cloning existing world entities merely to test membership.
