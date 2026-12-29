@@ -408,6 +408,30 @@ for (const memoryCount of benchmarkScales) {
     query => engine.buildContext(query, strictOptions),
     result => `memory candidates ${result.candidatesConsidered}; selected ${result.items.length}; episodes ${result.episodeCandidatesConsidered}/${result.episodeItems.length}; tokens ${result.tokensUsed}/${strictOptions.tokenBudget}`,
   );
+  const strictMemorySearchOptions = { strictKnowledge: true, perspectiveCharacterIds: ['character:nadia'] };
+  const strictMemoryHits = measureQuerySet(
+    'search/memory-strict',
+    memoryCount,
+    benchmarkQueries,
+    query => engine.search(query, strictMemorySearchOptions),
+    hits => `eligible hits ${hits.length}`,
+  );
+  check(`memory search benchmark ${memoryCount}: strict knowledge gate returns permitted hits only`, Boolean(strictMemoryHits && strictMemoryHits.every(hit => hit.memory.reviewStatus === 'accepted' && (hit.memory.access.visibility === 'public' || hit.memory.access.knownBy?.includes('character:nadia')))));
+
+  const strictEpisodeOptions = {
+    perspectiveCharacterIds: ['character:nadia'],
+    strictKnowledge: true,
+    limit: 12,
+  };
+  const strictEpisodeHits = measureQuerySet(
+    'search/episodes-strict',
+    memoryCount,
+    benchmarkQueries,
+    query => engine.episodes.search({ ...strictEpisodeOptions, query }),
+    hits => `eligible episodes ${hits.length}`,
+  );
+  check(`episode search benchmark ${memoryCount}: strict knowledge gate returns permitted events only`, Boolean(strictEpisodeHits && strictEpisodeHits.every(hit => hit.episode.reviewStatus === 'accepted' && (hit.episode.access.visibility === 'public' || hit.episode.access.knownBy?.includes('character:nadia')))));
+
   const selectedMemories = strictResult?.items.map(item => engine.get(item.id)).filter(Boolean) ?? [];
   const selectedEpisodes = strictResult?.episodeItems.map(item => engine.episodes.get(item.id)).filter(Boolean) ?? [];
   check(`context benchmark ${memoryCount}: strict memory gate excludes unknown/candidate records`, selectedMemories.every(record => record?.reviewStatus === 'accepted' && (record.access.visibility === 'public' || record.access.knownBy?.includes('character:nadia'))));
