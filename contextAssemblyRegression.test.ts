@@ -83,12 +83,16 @@ const firstEpisodeHits = episodeStore.search(episodeOptions); // Retrieves only 
 equal(firstEpisodeHits.length, 7, 'episode search respects its requested result limit'); // Confirms candidate scanning can exceed the number of returned objects.
 assert(firstEpisodeHits.every(hit => hit.episode.reviewStatus === 'accepted'), 'strict episode retrieval excludes unreviewed candidate events'); // Confirms candidate events never enter the normal NPC prompt.
 const firstEpisodeIds = firstEpisodeHits.map(hit => hit.episode.id); // Captures stable ordering before a caller mutates returned objects.
+const firstEpisodeScores = firstEpisodeHits.map(hit => hit.score); // Captures exact relevance scores so query-preparation reuse cannot change ranking math.
+const firstEpisodeFields = firstEpisodeHits.map(hit => hit.matchedFields.join('|')); // Captures ordered field diagnostics so query preparation preserves explainability.
 firstEpisodeHits[0].episode.title = 'caller-mutated title'; // Mutates a detached event copy returned to the host.
 firstEpisodeHits[0].episode.tags.push('caller-only-tag'); // Mutates a nested array in the detached result.
 firstEpisodeHits[0].episode.sourceRefs.pop(); // Mutates provenance in the detached result.
 firstEpisodeHits[0].matchedFields.push('caller-only-field'); // Mutates search diagnostics in the detached result.
 const secondEpisodeHits = episodeStore.search(episodeOptions); // Repeats the query to verify internal event records were not exposed.
 assert(secondEpisodeHits.every((hit, index) => hit.episode.id === firstEpisodeIds[index]), 'episode ordering remains deterministic after callers mutate prior results'); // Confirms returned result mutation cannot alter ranking state.
+assert(secondEpisodeHits.every((hit, index) => hit.score === firstEpisodeScores[index]), 'query preparation reuse preserves exact episode relevance scores'); // Confirms the refactor does not change numeric ranking output.
+assert(secondEpisodeHits.every((hit, index) => hit.matchedFields.join('|') === firstEpisodeFields[index]), 'query preparation reuse preserves ordered field diagnostics'); // Confirms explainable matched-field output remains byte-for-byte stable.
 assert(secondEpisodeHits[0].episode.title !== 'caller-mutated title', 'episode records returned to callers are detached copies'); // Confirms the internal title remains unchanged.
 assert(!secondEpisodeHits[0].episode.tags.includes('caller-only-tag'), 'nested episode tags are detached from internal storage'); // Confirms nested arrays are copied as well.
 equal(secondEpisodeHits[0].episode.sourceRefs.length, 1, 'episode provenance remains intact after caller mutation'); // Confirms exact source references survive detached result handling.
