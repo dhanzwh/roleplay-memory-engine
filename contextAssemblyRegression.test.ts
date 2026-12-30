@@ -158,14 +158,22 @@ const familyAddressPlan = planContext(new LorebookSearch(), {
   loreShare: 0.8,
   query: 'Abang Dhanendra is helping with the toy train',
   messages: [],
-  characters: [{
-    id: 'character:dhanendra',
-    name: 'Dhanendra',
-    aliases: ['Abang'],
-    age: 7,
-    relationships: ['Dan and his wife agreed to call their first son Abang Dhanendra in daily family conversation.'],
-    addressing: ['Family: Abang Dhanendra; Javanese household staff: Mas Dhanendra.'],
-  }],
+  catalog: {
+    characters: [{
+      id: 'character:dhanendra',
+      name: 'Dhanendra',
+      aliases: ['Abang'],
+      age: '7',
+      relationships: ['Dan and his wife agreed to call their first son Abang Dhanendra in daily family conversation.'],
+      addressing: ['Family: Abang Dhanendra; Javanese household staff: Mas Dhanendra.'],
+      facts: [],
+      source: 'synthetic fixture',
+      confidence: 1,
+    }],
+    assets: [],
+    warnings: [],
+    stats: { characters: 1, assets: 0, bytes: 0, lines: 1 },
+  },
 }); // Models the family's established Indonesian address and a household speaker using a Javanese honorific.
 equal(familyAddressPlan.characters.length, 1, 'Dhanendra profile activates from the established Abang Dhanendra address'); // Confirms the honorific-plus-name phrase can select the correct profile.
 assert(familyAddressPlan.characters[0].rendered.includes('Name: Dhanendra'), 'Dhanendra remains the canonical personal name'); // Prevents Abang from being mistaken for the child's given name.
