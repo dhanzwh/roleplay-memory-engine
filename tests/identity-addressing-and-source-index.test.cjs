@@ -55,14 +55,22 @@ test('Indonesian kinship honorifics remain separate from personal names and are 
     loreShare: 0.8,
     query: 'Abang Dhanendra is helping with the toy train',
     messages: [],
-    characters: [{
-      id: 'character:dhanendra',
-      name: 'Dhanendra',
-      aliases: ['Abang'],
-      age: 7,
-      relationships: ['Dan and his wife agreed to call their first son Abang Dhanendra in daily family conversation.'],
-      addressing: ['Family: Abang Dhanendra; Javanese household staff: Mas Dhanendra.'],
-    }],
+    catalog: {
+      characters: [{
+        id: 'character:dhanendra',
+        name: 'Dhanendra',
+        aliases: ['Abang'],
+        age: '7',
+        relationships: ['Dan and his wife agreed to call their first son Abang Dhanendra in daily family conversation.'],
+        addressing: ['Family: Abang Dhanendra; Javanese household staff: Mas Dhanendra.'],
+        facts: [],
+        source: 'synthetic fixture',
+        confidence: 1,
+      }],
+      assets: [],
+      warnings: [],
+      stats: { characters: 1, assets: 0, bytes: 0, lines: 1 },
+    },
   });
 
   assert.equal(plan.characters.length, 1);
