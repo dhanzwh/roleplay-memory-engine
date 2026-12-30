@@ -107,6 +107,16 @@ export class IncrementalMemoryIndex { // Maintains a local searchable index and 
     return [...this.records.values()].filter(record => !sourceId || record.sourceId === sourceId).sort((a, b) => a.id.localeCompare(b.id)).map(cloneRecord); // Filters deterministically and returns deep-enough copies.
   } // Ends listRecords.
 
+  listRecordsBySourcePrefix(sourcePrefix: string): MemoryRecord[] { // Lists records owned by any exact source ID beginning with one namespace prefix without scanning unrelated memory records.
+    if (!sourcePrefix) return []; // Fails closed for an empty prefix so callers cannot accidentally enumerate the complete index.
+    const ids = new Set<string>(); // Deduplicates record IDs defensively if a future source index representation permits overlapping buckets.
+    for (const [sourceId, sourceRecordIds] of this.recordIdsBySource) { // Visits source buckets rather than every memory record.
+      if (!sourceId.startsWith(sourcePrefix)) continue; // Preserves exact namespace-prefix boundaries and excludes similarly named namespaces.
+      for (const id of sourceRecordIds) ids.add(id); // Collects only records owned by matching source buckets.
+    }
+    return [...ids].map(id => this.records.get(id)).filter((record): record is MemoryRecord => Boolean(record)).sort((a, b) => a.id.localeCompare(b.id)).map(cloneRecord); // Returns deterministic detached records for the selected namespace only.
+  } // Ends listRecordsBySourcePrefix.
+
   upsert(record: MemoryRecord): MemoryIndexSyncResult { // Inserts or updates one memory without rebuilding unrelated postings.
     return this.sync([record], { removeMissing: false }); // Delegates validation, fingerprint comparison, and index mutation to the batch implementation.
   } // Ends upsert.
