@@ -50,7 +50,8 @@ This roadmap tracks implementation work independently from package and feature-v
 
 ### 4. Evaluate retrieval quality alongside speed
 
-- Expand synthetic labelled cases for Indonesian-English code-switching, aliases, repeated visits, temporal references, and strict NPC knowledge.
+- [x] Add labelled synthetic cases for Indonesian-English code-switching, aliases, repeated visits, exact temporal windows, and strict NPC knowledge. Keep relevance labels separate from production memory data.
+- [ ] Expand the labelled query set with more paraphrase variants and multi-speaker knowledge boundaries before tuning retrieval weights.
 - Keep relevance labels separate from production memory data.
 - Do not tune ranking weights based only on runtime speed or unlabelled model output.
 
