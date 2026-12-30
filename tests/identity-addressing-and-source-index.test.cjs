@@ -28,6 +28,52 @@ test('character prompt profiles keep canonical names primary over role and title
   assert.match(plan.characters[0].rendered, /do not use it as a repetitive stock vocative/);
 });
 
+test('namespace-prefix lookup returns only matching lorebook source buckets', () => {
+  const engine = new RoleplayMemoryEngine();
+  engine.importLorebookChunks('lorebook:family', [
+    { id: 'child', title: 'Dhanendra', text: 'Dhanendra is the first son.', keys: ['Dhanendra'], order: 1 },
+    { id: 'household', title: 'Household', text: 'Mbak Siti works in the household.', keys: ['Mbak Siti'], order: 2 },
+  ]);
+  engine.importLorebookChunks('lorebook:family-archive', [
+    { id: 'old', title: 'Old family note', text: 'An archived family note.', keys: ['archive'], order: 1 },
+  ]);
+  engine.importLorebookChunks('lorebook:unrelated', [
+    { id: 'company', title: 'Company', text: 'Dan founded the company.', keys: ['Dan'], order: 1 },
+  ]);
+
+  const family = engine.index.listRecordsBySourcePrefix('lorebook:family:');
+  assert.equal(family.length, 2);
+  assert.ok(family.every(record => record.sourceId.startsWith('lorebook:family:')));
+  assert.equal(engine.index.listRecordsBySourcePrefix('lorebook:family-archive:').length, 1);
+  assert.equal(engine.index.listRecordsBySourcePrefix('lorebook:missing:').length, 0);
+});
+
+test('Indonesian kinship honorifics remain separate from personal names and are never stacked', () => {
+  const plan = planContext(new LorebookSearch(), {
+    maxContextTokens: 4096,
+    maxOutputTokens: 512,
+    loreShare: 0.8,
+    query: 'Abang Dhanendra is helping with the toy train',
+    messages: [],
+    characters: [{
+      id: 'character:dhanendra',
+      name: 'Dhanendra',
+      aliases: ['Abang'],
+      age: 7,
+      relationships: ['Dan and his wife agreed to call their first son Abang Dhanendra in daily family conversation.'],
+      addressing: ['Family: Abang Dhanendra; Javanese household staff: Mas Dhanendra.'],
+    }],
+  });
+
+  assert.equal(plan.characters.length, 1);
+  const rendered = plan.characters[0].rendered;
+  assert.match(rendered, /Name: Dhanendra/);
+  assert.doesNotMatch(rendered, /Aliases: Abang/);
+  assert.match(rendered, /Family: Abang Dhanendra; Javanese household staff: Mas Dhanendra\./);
+  assert.match(rendered, /never stack them as "Mas Abang Dhanendra"/);
+  assert.match(rendered, /not personal names/);
+});
+
 test('incremental memory index keeps source reverse lookups correct across moves, removals, and restore', () => {
   const engine = new RoleplayMemoryEngine();
   const record = engine.ingest({
