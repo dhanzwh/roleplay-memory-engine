@@ -182,6 +182,16 @@ assert(familyAddressPlan.characters[0].rendered.includes('Family: Abang Dhanendr
 assert(familyAddressPlan.characters[0].rendered.includes('never stack them as "Mas Abang Dhanendra"'), 'synonymous Mas and Abang honorifics cannot be stacked'); // Directly guards against the user's reported error.
 assert(familyAddressPlan.characters[0].rendered.includes('not personal names'), 'Indonesian kinship terms are explicitly classified as forms of address'); // Prevents a model from treating Abang as the first name.
  
+const sceneOnlyAddressPlan = planContext(new LorebookSearch(), {
+  maxContextTokens: 4096,
+  maxOutputTokens: 512,
+  loreShare: 0.8,
+  query: 'Mas Abang Dhanendra, please wait by the kitchen.',
+  messages: [],
+  characters: [{ id: 'character:dhanendra', name: 'Dhanendra' }],
+}); // Ensures a current scene that uses the conflicting honorifics activates the correction even when stored profile metadata has no address field.
+assert(sceneOnlyAddressPlan.characters[0].rendered.includes('never use both "Mas" and "Abang" to address this same person in one sentence'), 'current scene wording activates the Indonesian no-stacking rule without dedicated profile metadata'); // Prevents the fix from depending on a manually populated addressing field.
+
 const linkStore = new EpisodicMemoryStore(); // Creates a separate event ledger to verify source-memory reverse links across multiple episodes.
 for (const id of ['episode:linked-a', 'episode:linked-b']) linkStore.record({
   id,
