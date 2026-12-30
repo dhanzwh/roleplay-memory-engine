@@ -152,4 +152,35 @@ assert(namePlan.characters[0].rendered.includes('Name: Dan'), 'character profile
 assert(namePlan.characters[0].rendered.includes('canonical personal name and the default way to refer to or address them'), 'profile prompt explicitly prioritizes the canonical name for ordinary reference and address'); // Prevents the role/title from silently becoming the character's default name.
 assert(namePlan.characters[0].rendered.includes('do not use it as a repetitive stock vocative'), 'profile prompt discourages repetitive title-based greetings'); // Targets repeated forms such as opening every line with CEO or Hero.
 
+const linkStore = new EpisodicMemoryStore(); // Creates a separate event ledger to verify source-memory reverse links across multiple episodes.
+for (const id of ['episode:linked-a', 'episode:linked-b']) linkStore.record({
+  id,
+  kind: 'visit',
+  title: id,
+  participants: [],
+  status: 'completed',
+  reviewStatus: 'accepted',
+  sourceMemoryIds: ['memory:shared', 'memory:keep'],
+  sourceRefs: [],
+  createdAt: 1,
+}); // Creates two independent events that both reference the same source memory and one unrelated memory.
+linkStore.record({
+  id: 'episode:unrelated',
+  kind: 'visit',
+  title: 'Unrelated episode',
+  participants: [],
+  status: 'completed',
+  reviewStatus: 'accepted',
+  sourceMemoryIds: ['memory:other'],
+  sourceRefs: [],
+  createdAt: 2,
+}); // Creates an event that must not be visited by targeted source cleanup.
+const detachedEpisodes = linkStore.detachMemories(['memory:shared']); // Removes one shared source link through the reverse episode lookup.
+equal(detachedEpisodes.length, 2, 'source-memory reverse lookup visits every affected episode'); // Confirms both referencing events are updated.
+assert(detachedEpisodes.includes('episode:linked-a') && detachedEpisodes.includes('episode:linked-b'), 'source-memory reverse lookup returns both affected event IDs'); // Confirms no linked event is missed.
+equal(linkStore.get('episode:linked-a')?.sourceMemoryIds.join('|'), 'memory:keep', 'unremoved episode links remain intact after targeted detach'); // Confirms unaffected memory links survive.
+equal(linkStore.get('episode:unrelated')?.sourceMemoryIds[0], 'memory:other', 'unrelated episode links remain untouched'); // Confirms cleanup does not alter events outside the reverse lookup.
+const restoredLinkStore = EpisodicMemoryStore.fromJSON(linkStore.toJSON()); // Rebuilds the derived reverse lookup from authoritative episode records.
+equal(restoredLinkStore.detachMemories(['memory:keep']).length, 2, 'episode reverse lookup is rebuilt after snapshot restoration'); // Confirms persisted records reconstruct the reverse map correctly.
+
 console.log('All context consolidation cache and detached episode retrieval tests passed.'); // Reports successful execution of both context-assembly lifecycle regressions.
