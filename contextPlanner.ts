@@ -278,7 +278,7 @@ function profileText(profile: CharacterProfile): string {
   const lines = [`[Character profile: ${profile.name}]`, `Name: ${profile.name}`];
   lines.push(`NAME AND ADDRESSING: Treat "${profile.name}" as this character's canonical personal name and the default way to refer to or address them in ordinary narration and familiar dialogue. Their role/title is descriptive status, not a replacement name. Use a title or honorific only when the speaker's relationship, established address custom, or scene formality naturally calls for it; do not use it as a repetitive stock vocative or let it crowd out the canonical name across a scene. Preserve established aliases when context supports them. An honorific or kinship term is not a given name and must not be mistaken for one.`);
   const add = (label: string, value: unknown) => {
-    if (value === undefined || value === null || value === '') return;
+    if (value === undefined || value === null || value === '' || (Array.isArray(value) && value.length === 0)) return;
     lines.push(`${label}: ${Array.isArray(value) ? value.join('; ') : String(value)}`);
   };
   add('Aliases', profile.aliases?.filter(alias => !/^(?:abang|mas)$/iu.test(alias.trim())));
@@ -288,7 +288,7 @@ function profileText(profile: CharacterProfile): string {
   add('Traits', profile.traits);
   add('Relationships', profile.relationships);
   add('Established forms of address', profile.addressing);
-  const addressEvidence = [...(profile.addressing ?? []), ...(profile.relationships ?? []), ...(profile.facts ?? []), profile.description ?? ''].join(' '); // Detects explicit Indonesian kinship-address context without treating these terms as identity aliases.
+  const addressEvidence = [...(profile.addressing ?? []), ...(profile.relationships ?? []), ...(profile.facts ?? []), ...(profile.aliases ?? []), profile.description ?? ''].join(' '); // Detects explicit Indonesian kinship-address context without treating these terms as identity aliases.
   if (/\b(?:abang|mas)\b/iu.test(addressEvidence)) lines.push(`INDONESIAN KINSHIP ADDRESS: "Abang" and "Mas" are forms of address/honorifics here, not personal names. Use at most one before the canonical personal name; never stack them as "Mas Abang ${profile.name}". Preserve the family's explicitly established form of address when speaking as family. A speaker whose established Javanese register uses "Mas" may instead say "Mas ${profile.name}". Do not treat "Abang" as this character's first or given name, and do not combine "Mas" with "Abang" in one address.`); // Prevents synonymous honorific stacking while preserving speaker-specific cultural register.
   add('Known facts', profile.facts);
   return lines.join('\n');
