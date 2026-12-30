@@ -281,7 +281,7 @@ function profileText(profile: CharacterProfile): string {
     if (value === undefined || value === null || value === '') return;
     lines.push(`${label}: ${Array.isArray(value) ? value.join('; ') : String(value)}`);
   };
-  add('Aliases', profile.aliases);
+  add('Aliases', profile.aliases?.filter(alias => !/^(?:abang|mas)$/iu.test(alias.trim())));
   add('Age', profile.age);
   add('Role', profile.role);
   add('Description', profile.description);
