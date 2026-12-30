@@ -28,6 +28,8 @@ export interface CharacterRecord {
   age?: string;
   role?: string;
   relationships: string[];
+  /** Optional speaker-specific forms of address, kept separate from aliases and personal names. */
+  addressing?: string[];
   facts: string[];
   source: string;
   confidence: number;
