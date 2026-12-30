@@ -274,6 +274,7 @@ function augmentCatalogFromKnowledgeGraph(
 
 function profileText(profile: CharacterProfile): string {
   const lines = [`[Character profile: ${profile.name}]`, `Name: ${profile.name}`];
+  lines.push(`NAME AND ADDRESSING: Treat "${profile.name}" as this character's canonical personal name and the default way to refer to or address them in ordinary narration and familiar dialogue. Their role/title is descriptive status, not a replacement name. Use a title or honorific only when the speaker's relationship, established address custom, or scene formality naturally calls for it; do not use it as a repetitive stock vocative or let it crowd out the canonical name across a scene. Preserve established aliases when context supports them.`);
   const add = (label: string, value: unknown) => {
     if (value === undefined || value === null || value === '') return;
     lines.push(`${label}: ${Array.isArray(value) ? value.join('; ') : String(value)}`);
