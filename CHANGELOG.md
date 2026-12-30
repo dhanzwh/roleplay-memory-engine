@@ -1,5 +1,10 @@
 # Unreleased
 
+- Added a reverse `sourceId → memory IDs` lookup to the incremental memory index. Source-scoped list, replacement, and removal now inspect only the owning source bucket; record moves, batch deletion, and snapshot restoration keep the derived lookup synchronized.
+- Added a reverse `memory ID → episode IDs` lookup so source-memory detachment visits only episodes that actually reference removed or replaced records. Event replacement, shared links, remaining links, and snapshot restoration rebuild the lookup safely.
+- Strengthened character profile prompt rendering: canonical personal names are explicitly the default for ordinary reference and familiar direct address, while roles/titles are descriptors and should not become repetitive stock vocatives. Added a Dan / CEO-Founder regression.
+- Added source-index lifecycle regressions for source moves, scoped deletion, snapshot restoration, multiple episodes sharing one memory link, and unrelated-event preservation.
+
 - Extended the existing synthetic benchmark to configurable memory scales and query sets, including ordinary context, strict NPC-permission context with episodes, isolated strict memory/episode retrieval, structured BM25F, and hybrid reranking. The performance workflow runs on relevant engine-source changes and uploads a report artifact.
 - Cached exact-duplicate membership and cluster-provenance lookup maps with the consolidation result for each source-ledger revision. Public `consolidate()` results remain detached from internal cache state.
 - Reduced episode-search copy work by cloning only the bounded sorted result set, while keeping returned episode objects and nested arrays detached from the internal ledger.
