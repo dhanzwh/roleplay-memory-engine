@@ -258,13 +258,14 @@ export class EpisodicMemoryStore { // Stores distinct story occurrences and inde
   } // Ends attachMemory.
 
   detachMemories(memoryIds: string[]): string[] { // Removes links to source-memory records that were replaced or deleted during source synchronization.
+    const removed = new Set(memoryIds); // Deduplicates removed source IDs and provides constant-time membership checks during link filtering.
     const affectedEpisodeIds = new Set<string>(); // Collects only episodes reachable from the source-memory IDs being removed.
-    for (const memoryId of new Set(memoryIds)) for (const episodeId of this.episodeIdsByMemory.get(memoryId) ?? []) affectedEpisodeIds.add(episodeId); // Uses reverse edges instead of scanning every stored episode.
+    for (const memoryId of removed) for (const episodeId of this.episodeIdsByMemory.get(memoryId) ?? []) affectedEpisodeIds.add(episodeId); // Uses reverse edges instead of scanning every stored episode.
     const changed: string[] = []; // Collects only event IDs whose source-memory references changed.
     for (const id of affectedEpisodeIds) { // Visits only episodes that reference at least one removed memory ID.
       const record = this.records.get(id); // Resolves the exact affected event before changing its links.
       if (!record) continue; // Skips stale reverse entries defensively.
-      const sourceMemoryIds = record.sourceMemoryIds.filter(memoryId => !memoryIds.includes(memoryId)); // Removes only the references to the supplied stale memory IDs.
+      const sourceMemoryIds = record.sourceMemoryIds.filter(memoryId => !removed.has(memoryId)); // Removes only the references to the supplied stale memory IDs.
       if (sourceMemoryIds.length === record.sourceMemoryIds.length) continue; // Skips events whose source references were unaffected.
       for (const memoryId of record.sourceMemoryIds) this.unlinkMemory(id, memoryId); // Removes the old reverse edges before replacing the event's link list.
       for (const memoryId of sourceMemoryIds) this.linkMemory(id, memoryId); // Restores reverse edges for source memories that remain attached.
