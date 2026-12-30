@@ -299,7 +299,7 @@ function activeProfiles(input: PlanInput, count: (s: string) => number, perspect
   for (const c of input.catalog?.characters ?? []) {
     profileMap.set(c.id, {
       id: c.id, name: c.name, aliases: c.aliases, age: c.age, role: c.role,
-      relationships: c.relationships, facts: c.facts, description: c.facts.slice(0, 3).join(' '),
+      relationships: c.relationships, addressing: c.addressing, facts: c.facts, description: c.facts.slice(0, 3).join(' '),
     });
   }
   for (const p of input.characters ?? []) {
