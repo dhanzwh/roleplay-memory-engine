@@ -23,6 +23,17 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 5. If CI fails, inspect the exact failing test and logs, fix the cause, and rerun. Do not report a green pipeline until the latest relevant run is completed with `conclusion: success`.
 6. Continue from the next roadmap priority when the current work is complete. Avoid repeating completed optimizations.
 
+## Current development checkpoint (2026-12-30)
+
+- Engine implementation and regression checkpoint: `82122231e073ead6dbe0869184e5a94013892cee`; the latest documentation checkpoint is tracked by the current `main` branch.
+- Engine CI [52757627732](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52757627732) completed successfully, including strict type-check, build, all Node regressions, and compiled TypeScript regression programs.
+- Source lifecycle audit added a derived `sourceId → memory IDs` reverse index to `IncrementalMemoryIndex`. Source-scoped list/replacement/removal use the owning source bucket; source ownership changes and snapshot restoration rebuild the index consistently.
+- Episodic lifecycle audit added a derived `memory ID → episode IDs` reverse index. Replacing/attaching/detaching event links updates the map; source deletion now visits only affected episodes. Shared links, unrelated episodes, and snapshot restoration are covered.
+- Character profile prompt rendering now explicitly prioritizes the canonical personal name over role/title labels for ordinary references and familiar direct address, and discourages repetitive title-based vocatives. This is a prompt instruction, not a deterministic generation guarantee.
+- The shared TypeScript regression covers Dan with the role "CEO and Founder", reverse episode links, and reverse-index restoration. A separate CJS regression covers source ownership moves and source-scoped deletion.
+- RoleplAI source sync is complete at app commit `729bde4ac3d73401218f1cf3b71c38999c72db1d`; app CI [52757662497](https://github.com/dhanzwh/RoleplAI/actions/runs/52757662497) passed live upstream parity, type-check, deterministic Memory V4 tests, and app build. The Android APK workflow [52757662541](https://github.com/dhanzwh/RoleplAI/actions/runs/52757662541) was still running when this checkpoint was written.
+- No package-version bump or snapshot-schema change. No private lorebook, campaign, or chat data was added.
+
 ## Last verified checkpoint
 
 - Engine current handoff checkpoint: `c44ba97e6ef319cdd12b7dc8a164ad3ad572cfed` (2026-12-29); implementation/test checkpoint: `97b9478875a36fdf9f0ac8ec8d04c8cb5b9185cc`.
