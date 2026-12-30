@@ -44,7 +44,9 @@ This roadmap tracks implementation work independently from package and feature-v
 - [x] Add a maintained `sourceId → memory IDs` reverse index so source-scoped reads/replacements/removals avoid scanning the complete memory ledger.
 - [x] Add a maintained `memory ID → episode IDs` reverse index so detaching source links avoids scanning unrelated episodes.
 - [x] Keep reverse indexes derived from authoritative records and rebuild them during snapshot restoration; test source moves, shared episode links, removals, and restore.
-- [ ] Audit namespace-prefix lorebook refresh (`importLorebookChunks`) and semantic-sidecar host invalidation for remaining broad scans; preserve exact namespace/source boundaries.
+- [x] Audit namespace-prefix lorebook refresh (`importLorebookChunks`) and semantic-sidecar host invalidation. Namespace refresh now resolves prior IDs through the source reverse index; host semantic sidecar invalidation already consumes exact changed/removed IDs rather than scanning all vectors. Preserve exact namespace/source boundaries.
+- [x] Add explicit Indonesian kinship-address prompt semantics: personal name remains canonical; `Mas` and `Abang` are mutually exclusive honorifics in one address; preserve speaker-specific family and Javanese usage.
+- [ ] Evaluate retrieval quality with labelled Indonesian-English code-switching, aliases, kinship terms, repeated visits, temporal references, and strict NPC knowledge.
 
 ### 4. Evaluate retrieval quality alongside speed
 
