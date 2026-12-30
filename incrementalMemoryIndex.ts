@@ -127,7 +127,12 @@ export class IncrementalMemoryIndex { // Maintains a local searchable index and 
     for (const record of records) { // Applies each validated upsert in input order.
       const fingerprint = recordFingerprint(record); // Computes the new retrieval fingerprint before touching the old record.
       const previous = this.entries.get(record.id); // Reads the existing source/index manifest row, if any.
-      if (previous?.fingerprint === fingerprint) { unchanged.push(record.id); this.records.set(record.id, cloneRecord(record)); continue; } // Skips all postings work when content and metadata are unchanged while refreshing the detached record copy.
+      if (previous?.fingerprint === fingerprint) { // Avoids rebuilding postings when indexed content is unchanged while still maintaining source ownership.
+        if (previous.sourceId !== record.sourceId) { this.unlinkSourceRecord(record.id, previous.sourceId); this.linkSourceRecord(record.id, record.sourceId); this.entries.set(record.id, { ...previous, sourceId: record.sourceId }); updated.push(record.id); changed = true; } // Moves the reverse-index edge and source manifest even when searchable text is identical.
+        else unchanged.push(record.id); // Reports a true no-op only when both indexed content and source ownership are unchanged.
+        this.records.set(record.id, cloneRecord(record)); // Refreshes the detached source-backed record copy.
+        continue; // Skips unnecessary lexical posting work.
+      }
       if (previous) { this.searchEngine.remove(record.id); this.unlinkSourceRecord(record.id, previous.sourceId); updated.push(record.id); } else added.push(record.id); // Removes old postings and prior source ownership before replacement or records the new insertion.
       this.searchEngine.add(memoryRecordToChunk(record)); // Updates only this memory's search postings and document metadata.
       this.records.set(record.id, cloneRecord(record)); // Stores a detached copy of the latest source-backed record.
