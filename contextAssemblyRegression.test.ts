@@ -152,6 +152,28 @@ assert(namePlan.characters[0].rendered.includes('Name: Dan'), 'character profile
 assert(namePlan.characters[0].rendered.includes('canonical personal name and the default way to refer to or address them'), 'profile prompt explicitly prioritizes the canonical name for ordinary reference and address'); // Prevents the role/title from silently becoming the character's default name.
 assert(namePlan.characters[0].rendered.includes('do not use it as a repetitive stock vocative'), 'profile prompt discourages repetitive title-based greetings'); // Targets repeated forms such as opening every line with CEO or Hero.
 
+const familyAddressPlan = planContext(new LorebookSearch(), {
+  maxContextTokens: 4096,
+  maxOutputTokens: 512,
+  loreShare: 0.8,
+  query: 'Abang Dhanendra is helping with the toy train',
+  messages: [],
+  characters: [{
+    id: 'character:dhanendra',
+    name: 'Dhanendra',
+    aliases: ['Abang'],
+    age: 7,
+    relationships: ['Dan and his wife agreed to call their first son Abang Dhanendra in daily family conversation.'],
+    addressing: ['Family: Abang Dhanendra; Javanese household staff: Mas Dhanendra.'],
+  }],
+}); // Models the family's established Indonesian address and a household speaker using a Javanese honorific.
+equal(familyAddressPlan.characters.length, 1, 'Dhanendra profile activates from the established Abang Dhanendra address'); // Confirms the honorific-plus-name phrase can select the correct profile.
+assert(familyAddressPlan.characters[0].rendered.includes('Name: Dhanendra'), 'Dhanendra remains the canonical personal name'); // Prevents Abang from being mistaken for the child's given name.
+assert(!familyAddressPlan.characters[0].rendered.includes('Aliases: Abang'), 'standalone Abang is not rendered as a personal-name alias'); // Keeps the kinship term separate from identity.
+assert(familyAddressPlan.characters[0].rendered.includes('Family: Abang Dhanendra; Javanese household staff: Mas Dhanendra.'), 'speaker-specific family and Javanese address conventions are preserved'); // Keeps the two legitimate alternatives distinct.
+assert(familyAddressPlan.characters[0].rendered.includes('never stack them as "Mas Abang Dhanendra"'), 'synonymous Mas and Abang honorifics cannot be stacked'); // Directly guards against the user's reported error.
+assert(familyAddressPlan.characters[0].rendered.includes('not personal names'), 'Indonesian kinship terms are explicitly classified as forms of address'); // Prevents a model from treating Abang as the first name.
+ 
 const linkStore = new EpisodicMemoryStore(); // Creates a separate event ledger to verify source-memory reverse links across multiple episodes.
 for (const id of ['episode:linked-a', 'episode:linked-b']) linkStore.record({
   id,
