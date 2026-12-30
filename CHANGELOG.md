@@ -1,5 +1,8 @@
 # Unreleased
 
+- Added optional `CharacterRecord.addressing` metadata and passed it through catalog-backed profile planning, so speaker-specific forms such as family `Abang Dhanendra` and Javanese household staff `Mas Dhanendra` reach the prompt without becoming personal-name aliases.
+- Added labelled retrieval-quality regressions for Indonesian-English code-switching, company/family fact retrieval, strict NPC knowledge, repeated visits, and exact story-day windows. These are synthetic relevance checks only; ranking weights remain unchanged.
+
 - Added `IncrementalMemoryIndex.listRecordsBySourcePrefix()` and switched complete lorebook namespace refresh to matching source buckets instead of scanning the full campaign memory ledger. Prefix matching retains namespace boundaries and returns detached records in deterministic ID order.
 - Character profiles now distinguish Indonesian kinship/honorific terms from personal names. Standalone `Abang`/`Mas` are excluded from personal-name alias activation; profiles containing these address terms receive explicit no-stacking guidance. Optional `addressing` metadata preserves speaker-specific forms such as family `Abang Dhanendra` and Javanese household staff `Mas Dhanendra` without combining them as `Mas Abang Dhanendra`.
 - Added regressions for namespace-prefix isolation, Dhanendra's canonical identity, standalone honorific aliases, and distinct family/Javanese forms of address.
