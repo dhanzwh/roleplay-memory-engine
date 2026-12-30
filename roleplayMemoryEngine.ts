@@ -265,7 +265,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
       records.push(...created.records); // Adds the new source-backed record to the pending bulk synchronization batch.
     } // Ends lorebook chunk import loop.
     const namespacePrefix = `${sourceNamespace}:`; // Defines the exact source-ID prefix used to identify old chunks from this lorebook namespace.
-    const previousIds = [...this.records.values()].filter(record => record.sourceId.startsWith(namespacePrefix)).map(record => record.id); // Finds all prior records belonging to this namespace in one linear scan.
+    const previousIds = this.index.listRecordsBySourcePrefix(namespacePrefix).map(record => record.id); // Resolves prior records from matching source buckets instead of scanning the complete campaign memory ledger.
     const incomingIds = new Set(records.map(record => record.id)); // Builds the set of new memory IDs that should remain after the source refresh.
     const removedRecordIds = previousIds.filter(id => !incomingIds.has(id)); // Detects source chunks removed from the complete new lorebook snapshot.
     for (const record of records) this.records.set(record.id, cloneRecord(record)); // Refreshes the authoritative record ledger before synchronizing search postings.
