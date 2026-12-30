@@ -56,6 +56,8 @@ export interface CharacterProfile {
   description?: string;
   traits?: string[];
   relationships?: string[];
+  /** Explicit speaker-specific forms of address; these are not aliases or personal names. */
+  addressing?: string[];
   facts?: string[];
   /** Optional ordering hint when two characters are equally active. */
   priority?: number;
@@ -274,7 +276,7 @@ function augmentCatalogFromKnowledgeGraph(
 
 function profileText(profile: CharacterProfile): string {
   const lines = [`[Character profile: ${profile.name}]`, `Name: ${profile.name}`];
-  lines.push(`NAME AND ADDRESSING: Treat "${profile.name}" as this character's canonical personal name and the default way to refer to or address them in ordinary narration and familiar dialogue. Their role/title is descriptive status, not a replacement name. Use a title or honorific only when the speaker's relationship, established address custom, or scene formality naturally calls for it; do not use it as a repetitive stock vocative or let it crowd out the canonical name across a scene. Preserve established aliases when context supports them.`);
+  lines.push(`NAME AND ADDRESSING: Treat "${profile.name}" as this character's canonical personal name and the default way to refer to or address them in ordinary narration and familiar dialogue. Their role/title is descriptive status, not a replacement name. Use a title or honorific only when the speaker's relationship, established address custom, or scene formality naturally calls for it; do not use it as a repetitive stock vocative or let it crowd out the canonical name across a scene. Preserve established aliases when context supports them. An honorific or kinship term is not a given name and must not be mistaken for one.`);
   const add = (label: string, value: unknown) => {
     if (value === undefined || value === null || value === '') return;
     lines.push(`${label}: ${Array.isArray(value) ? value.join('; ') : String(value)}`);
@@ -285,6 +287,9 @@ function profileText(profile: CharacterProfile): string {
   add('Description', profile.description);
   add('Traits', profile.traits);
   add('Relationships', profile.relationships);
+  add('Established forms of address', profile.addressing);
+  const addressEvidence = [...(profile.addressing ?? []), ...(profile.relationships ?? []), ...(profile.facts ?? []), profile.description ?? ''].join(' '); // Detects explicit Indonesian kinship-address context without treating these terms as identity aliases.
+  if (/\\b(?:abang|mas)\\b/iu.test(addressEvidence)) lines.push(`INDONESIAN KINSHIP ADDRESS: "Abang" and "Mas" are forms of address/honorifics here, not personal names. Use at most one before the canonical personal name; never stack them as "Mas Abang ${profile.name}". Preserve the family's explicitly established form of address when speaking as family. A speaker whose established Javanese register uses "Mas" may instead say "Mas ${profile.name}". Do not treat "Abang" as this character's first or given name, and do not combine "Mas" with "Abang" in one address.`); // Prevents synonymous honorific stacking while preserving speaker-specific cultural register.
   add('Known facts', profile.facts);
   return lines.join('\n');
 }
@@ -326,7 +331,7 @@ function activeProfiles(input: PlanInput, count: (s: string) => number, perspect
       input.knowledgeGraph?.canKnowCharacterIdentity(pov, canonicalId, input.recognizedCharacterIds) ??
       (pov === canonicalId || !!input.recognizedCharacterIds?.includes(canonicalId)));
     if (!identityAllowed) continue;
-    const names = [p.name, ...(p.aliases ?? [])].filter(Boolean);
+    const names = [p.name, ...(p.aliases ?? [])].filter(name => Boolean(name) && !/^(?:abang|mas)$/iu.test(name.trim())); // Prevents standalone kinship honorifics from being treated as personal-name aliases.
     const roleDescriptors = p.role ? [p.role, ...p.role.toLowerCase().replaceAll(' and ', '|').split(/[,&|]+/u)].map(value => value.trim()).filter(Boolean) : []; // Keeps complete role labels and their natural components as weaker activation cues, never as replacement identities.
     const first = fold(p.name).split(' ')[0];
     let relevance = perspectiveIds.includes(canonicalId) ? 8 : 0; // POV character always receives their own canon.
@@ -349,9 +354,10 @@ function activeProfiles(input: PlanInput, count: (s: string) => number, perspect
       age: allowField('age') ? p.age : undefined,
       role: allowField('role') ? p.role : undefined,
       relationships: allowField('relationships') ? p.relationships : [],
+      addressing: allowField('relationships') ? p.addressing : [],
       facts: allowField('facts') ? p.facts : [],
     };
-    const hasProfileFields = !!(view.age || view.role || view.relationships?.length || view.facts?.length);
+    const hasProfileFields = !!(view.age || view.role || view.relationships?.length || view.addressing?.length || view.facts?.length);
     const identityOnly = strictKnowledge && !fullProfileAllowed && !hasProfileFields;
     const rendered = identityOnly
       ? [`[Known identity: ${p.name}]`, `Name: ${p.name}`, ...(view.aliases?.length ? [`Aliases: ${view.aliases.join('; ')}`] : [])].join('\n')
