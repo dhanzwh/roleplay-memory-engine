@@ -203,6 +203,20 @@ export function suggestEpisodeCandidates(records: MemoryRecord[], geography: Geo
 
 export class EpisodicMemoryStore { // Stores distinct story occurrences and indexes them independently from people, places, and object identities.
   private records = new Map<string, EpisodicMemoryRecord>(); // Keeps each occurrence under its own unique event ID.
+  private episodeIdsByMemory = new Map<string, Set<string>>(); // Maps each source memory directly to the episodes that reference it for targeted lifecycle cleanup.
+
+  private linkMemory(episodeId: string, memoryId: string): void { // Adds one exact episode-memory edge to the reverse lookup.
+    let episodeIds = this.episodeIdsByMemory.get(memoryId); // Reads the bucket for this source memory.
+    if (!episodeIds) { episodeIds = new Set<string>(); this.episodeIdsByMemory.set(memoryId, episodeIds); } // Creates a bucket only when the first episode references this memory.
+    episodeIds.add(episodeId); // Records the episode ID without duplicating existing links.
+  } // Ends linkMemory.
+
+  private unlinkMemory(episodeId: string, memoryId: string): void { // Removes one exact episode-memory edge from the reverse lookup.
+    const episodeIds = this.episodeIdsByMemory.get(memoryId); // Reads only the bucket for this source memory.
+    if (!episodeIds) return; // Keeps repeated detach operations idempotent.
+    episodeIds.delete(episodeId); // Removes the episode from this memory's reverse references.
+    if (episodeIds.size === 0) this.episodeIdsByMemory.delete(memoryId); // Removes empty buckets to keep the derived index compact.
+  } // Ends unlinkMemory.
 
   get size(): number { // Reports how many unique episode records are stored.
     return this.records.size; // Uses event count rather than counting unique places.
@@ -214,7 +228,10 @@ export class EpisodicMemoryStore { // Stores distinct story occurrences and inde
     if (input.confidence !== undefined && (input.confidence < 0 || input.confidence > 1)) throw new Error('Episode confidence must be between zero and one.'); // Rejects invalid confidence values before mutating storage.
     if (input.startTime !== undefined && input.endTime !== undefined && input.endTime < input.startTime) throw new Error('Episode endTime cannot precede startTime.'); // Prevents impossible event intervals from entering temporal retrieval.
     const record: EpisodicMemoryRecord = { ...input, kind: input.kind, title: input.title.trim(), participants: uniqueEpisodeStrings(input.participants), tags: uniqueEpisodeStrings(input.tags), sourceMemoryIds: uniqueEpisodeStrings(input.sourceMemoryIds), sourceRefs: uniqueEpisodeStrings(input.sourceRefs), access: { visibility: input.access?.visibility, knownBy: uniqueEpisodeStrings(input.access?.knownBy), witnessedBy: uniqueEpisodeStrings(input.access?.witnessedBy), toldTo: uniqueEpisodeStrings(input.access?.toldTo), factIds: uniqueEpisodeStrings(input.access?.factIds), eventId: input.access?.eventId }, confidence: input.confidence ?? 0.65, createdAt: input.createdAt ?? Date.now(), reviewStatus: input.reviewStatus ?? 'candidate', status: input.status ?? 'unknown' }; // Builds the complete occurrence with conservative defaults instead of assuming that every imported event is accepted or completed.
+    const previous = this.records.get(record.id); // Reads the prior event so replacing an episode can update its reverse source-memory links.
+    for (const memoryId of previous?.sourceMemoryIds ?? []) this.unlinkMemory(record.id, memoryId); // Removes old reverse edges before installing the replacement record.
     this.records.set(record.id, copyEpisode(record)); // Stores a detached copy so later caller mutations cannot alter the event ledger.
+    for (const memoryId of record.sourceMemoryIds) this.linkMemory(record.id, memoryId); // Rebuilds reverse edges from the new authoritative event record.
     return copyEpisode(record); // Returns a detached copy of the newly recorded occurrence.
   } // Ends record.
 
@@ -235,19 +252,25 @@ export class EpisodicMemoryStore { // Stores distinct story occurrences and inde
     const existing = this.records.get(episodeId); // Looks up the exact event that should own the source-memory references.
     if (!existing) throw new Error(`Cannot attach memory to unknown episode: ${episodeId}`); // Refuses to create a dangling event-memory relationship.
     const updated = { ...existing, sourceMemoryIds: uniqueEpisodeStrings([...existing.sourceMemoryIds, ...memoryIds]) }; // Adds new memory references while preserving all earlier links.
+    for (const memoryId of updated.sourceMemoryIds) if (!existing.sourceMemoryIds.includes(memoryId)) this.linkMemory(episodeId, memoryId); // Adds only newly created edges to the reverse lookup.
     this.records.set(episodeId, updated); // Saves the updated event links under the same stable event ID.
     return copyEpisode(updated); // Returns the updated event without exposing internal arrays.
   } // Ends attachMemory.
 
   detachMemories(memoryIds: string[]): string[] { // Removes links to source-memory records that were replaced or deleted during source synchronization.
-    const removed = new Set(memoryIds); // Builds a lookup set so each event can test its links efficiently.
+    const affectedEpisodeIds = new Set<string>(); // Collects only episodes reachable from the source-memory IDs being removed.
+    for (const memoryId of new Set(memoryIds)) for (const episodeId of this.episodeIdsByMemory.get(memoryId) ?? []) affectedEpisodeIds.add(episodeId); // Uses reverse edges instead of scanning every stored episode.
     const changed: string[] = []; // Collects only event IDs whose source-memory references changed.
-    for (const [id, record] of this.records) { // Checks each distinct event without merging or deleting it.
-      const sourceMemoryIds = record.sourceMemoryIds.filter(memoryId => !removed.has(memoryId)); // Removes only the references to the supplied stale memory IDs.
+    for (const id of affectedEpisodeIds) { // Visits only episodes that reference at least one removed memory ID.
+      const record = this.records.get(id); // Resolves the exact affected event before changing its links.
+      if (!record) continue; // Skips stale reverse entries defensively.
+      const sourceMemoryIds = record.sourceMemoryIds.filter(memoryId => !memoryIds.includes(memoryId)); // Removes only the references to the supplied stale memory IDs.
       if (sourceMemoryIds.length === record.sourceMemoryIds.length) continue; // Skips events whose source references were unaffected.
+      for (const memoryId of record.sourceMemoryIds) this.unlinkMemory(id, memoryId); // Removes the old reverse edges before replacing the event's link list.
+      for (const memoryId of sourceMemoryIds) this.linkMemory(id, memoryId); // Restores reverse edges for source memories that remain attached.
       this.records.set(id, { ...record, sourceMemoryIds }); // Preserves the event itself while replacing only its source-memory link list.
       changed.push(id); // Reports the event whose links were updated.
-    } // Ends event-link cleanup.
+    } // Ends targeted event-link cleanup.
     return changed; // Returns affected event IDs for synchronization diagnostics.
   } // Ends detachMemories.
 
