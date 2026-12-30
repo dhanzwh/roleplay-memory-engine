@@ -10,7 +10,7 @@ test('character prompt profiles keep canonical names primary over role and title
     maxContextTokens: 4096,
     maxOutputTokens: 512,
     loreShare: 0.8,
-    query: 'Dan is joining the board meeting',
+    query: 'CEO is joining the board meeting',
     messages: [],
     characters: [{
       id: 'character:dan',
