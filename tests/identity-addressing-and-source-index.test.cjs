@@ -38,7 +38,8 @@ test('incremental memory index keeps source reverse lookups correct across moves
   }).records[0];
 
   const moved = { ...record, sourceId: 'source:beta' };
-  engine.index.syncSource('source:beta', [moved]);
+  const moveResult = engine.index.syncSource('source:beta', [moved]);
+  assert.deepEqual(moveResult.updated, [record.id]);
   assert.equal(engine.index.listRecords('source:alpha').length, 0);
   assert.deepEqual(engine.index.listRecords('source:beta').map(item => item.id), [record.id]);
 
