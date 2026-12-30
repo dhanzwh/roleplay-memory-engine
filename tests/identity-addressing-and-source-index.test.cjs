@@ -28,6 +28,20 @@ test('character prompt profiles keep canonical names primary over role and title
   assert.match(plan.characters[0].rendered, /do not use it as a repetitive stock vocative/);
 });
 
+test('current scene wording activates the Indonesian no-stacking rule without profile address metadata', () => {
+  const plan = planContext(new LorebookSearch(), {
+    maxContextTokens: 4096,
+    maxOutputTokens: 512,
+    loreShare: 0.8,
+    query: 'Mas Abang Dhanendra, please wait by the kitchen.',
+    messages: [],
+    characters: [{ id: 'character:dhanendra', name: 'Dhanendra' }],
+  });
+
+  assert.equal(plan.characters.length, 1);
+  assert.match(plan.characters[0].rendered, /never use both "Mas" and "Abang" to address this same person in one sentence/);
+});
+
 test('namespace-prefix lookup returns only matching lorebook source buckets', () => {
   const engine = new RoleplayMemoryEngine();
   engine.importLorebookChunks('lorebook:family', [
