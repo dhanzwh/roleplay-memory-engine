@@ -165,3 +165,5 @@ This file is the single path-by-path index of the repository. Each entry describ
 The catalog is intended to be updated in the same commit whenever a file is added, removed, renamed, or changes its primary responsibility. Historical files remain documented rather than being silently deleted. No file should be renamed or removed merely to make the catalog look shorter.
 
 The repository audit checks exact duplicate content and repeated substantial function bodies. It does not prove that two differently implemented functions are semantically equivalent; code review and focused tests are still required.
+
+| `tests/roleplay-retrieval-quality.test.cjs` | Labelled synthetic retrieval-quality regressions for Indonesian-English code-switching, personal-name/address aliases, strict NPC knowledge isolation, repeated visits to one place, and exact fictional story-day filtering. Uses synthetic facts only and does not tune production ranking weights. |
