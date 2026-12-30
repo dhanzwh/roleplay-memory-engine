@@ -34,6 +34,18 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 - RoleplAI source sync is complete at app code commit `6faa08a623e8ac6f2e021a88f8ed136d0e3d5cc4` (followed by sync-document updates); app CI [52758474991](https://github.com/dhanzwh/RoleplAI/actions/runs/52758474991) passed live upstream parity, type-check, deterministic Memory V4 tests, and app build. The Android APK workflow [52757662541](https://github.com/dhanzwh/RoleplAI/actions/runs/52757662541) was still running when this checkpoint was written.
 - No package-version bump or snapshot-schema change. No private lorebook, campaign, or chat data was added.
 
+## Current development checkpoint (2026-12-30, namespace and Indonesian addressing)
+
+- Latest engine implementation checkpoint: `56f136c3bba303f5b350e1f62be7078399fdf3c2`.
+- Engine CI [52759622157](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52759622157) completed successfully: type-check, build, Node regression suite, and compiled TypeScript regression programs all passed.
+- `IncrementalMemoryIndex.listRecordsBySourcePrefix()` iterates source buckets and returns only records whose exact source IDs match a namespace prefix. `RoleplayMemoryEngine.importLorebookChunks()` now uses it instead of scanning every authoritative memory record. Regression coverage checks similarly named namespaces and unrelated source isolation.
+- Host semantic-sidecar invalidation was audited: it already removes vectors using exact changed/removed record IDs and atomically persists the resulting sidecar; no broader scan was required.
+- Character profiles support optional `addressing` metadata. Prompt rendering treats Indonesian `Mas` and `Abang` as honorific/kinship address terms rather than given names, excludes standalone honorifics from personal-name alias matching, and explicitly forbids stacking them. Speaker-specific conventions can distinguish family `Abang Dhanendra` from Javanese household staff `Mas Dhanendra`.
+- Address instructions are injected when profile aliases, relationships, facts, description, or explicit addressing metadata contain `Mas` or `Abang`. Empty profile fields are omitted. This remains prompt guidance rather than a deterministic output postprocessor.
+- Shared TypeScript and CJS regressions cover the Dan CEO role-only activation, Dhanendra's canonical name, standalone honorific alias exclusion, distinct family/Javanese forms, no-stacking directive, and namespace-prefix isolation.
+- RoleplAI source sync code checkpoint: `50d94e4e6662badd96de214aa6e7fb532ef0e733`; live parity check is in progress under app CI [52759640864](https://github.com/dhanzwh/RoleplAI/actions/runs/52759640864). Android APK workflow [52759640792](https://github.com/dhanzwh/RoleplAI/actions/runs/52759640792) is building the same code checkpoint.
+- No snapshot schema or package version change. No user lorebook, chat corpus, or model weights were committed.
+
 ## Last verified checkpoint
 
 - Engine current handoff checkpoint: `c44ba97e6ef319cdd12b7dc8a164ad3ad572cfed` (2026-12-29); implementation/test checkpoint: `97b9478875a36fdf9f0ac8ec8d04c8cb5b9185cc`.
