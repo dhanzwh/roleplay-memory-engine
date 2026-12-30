@@ -1,5 +1,9 @@
 # Unreleased
 
+- Added `IncrementalMemoryIndex.listRecordsBySourcePrefix()` and switched complete lorebook namespace refresh to matching source buckets instead of scanning the full campaign memory ledger. Prefix matching retains namespace boundaries and returns detached records in deterministic ID order.
+- Character profiles now distinguish Indonesian kinship/honorific terms from personal names. Standalone `Abang`/`Mas` are excluded from personal-name alias activation; profiles containing these address terms receive explicit no-stacking guidance. Optional `addressing` metadata preserves speaker-specific forms such as family `Abang Dhanendra` and Javanese household staff `Mas Dhanendra` without combining them as `Mas Abang Dhanendra`.
+- Added regressions for namespace-prefix isolation, Dhanendra's canonical identity, standalone honorific aliases, and distinct family/Javanese forms of address.
+
 - Added a reverse `sourceId → memory IDs` lookup to the incremental memory index. Source-scoped list, replacement, and removal now inspect only the owning source bucket; record moves, batch deletion, and snapshot restoration keep the derived lookup synchronized.
 - Added a reverse `memory ID → episode IDs` lookup so source-memory detachment visits only episodes that actually reference removed or replaced records. Event replacement, shared links, remaining links, and snapshot restoration rebuild the lookup safely.
 - Strengthened character profile prompt rendering: canonical personal names are explicitly the default for ordinary reference and familiar direct address, while roles/titles are descriptors and should not become repetitive stock vocatives. Role/title cues such as `CEO` can activate the matching character profile even when the user's latest scene text omits the personal name, ensuring the guidance actually reaches the prompt. Added a Dan / CEO-Founder role-only activation regression.
