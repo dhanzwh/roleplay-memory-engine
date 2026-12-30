@@ -327,12 +327,15 @@ function activeProfiles(input: PlanInput, count: (s: string) => number, perspect
       (pov === canonicalId || !!input.recognizedCharacterIds?.includes(canonicalId)));
     if (!identityAllowed) continue;
     const names = [p.name, ...(p.aliases ?? [])].filter(Boolean);
+    const roleDescriptors = p.role ? [p.role, ...p.role.split(/(?:,|\\/|&|\\band\\b|\\|)/iu)].map(value => value.trim()).filter(Boolean) : []; // Keeps complete role labels and their natural components as weaker activation cues, never as replacement identities.
     const first = fold(p.name).split(' ')[0];
     let relevance = perspectiveIds.includes(canonicalId) ? 8 : 0; // POV character always receives their own canon.
     for (const h of haystacks) {
       const exact = names.some(name => phraseOccurs(h.text, name));
       const uniqueGiven = !!first && firstNames.get(first) === 1 && phraseOccurs(h.text, first);
+      const roleCue = roleDescriptors.some(descriptor => phraseOccurs(h.text, descriptor));
       if (exact || uniqueGiven) relevance += h.weight;
+      else if (roleCue) relevance += h.weight * 0.7; // Allows a role-only scene cue such as "CEO" to activate Dan's profile and its canonical-name guidance.
     }
     if (relevance <= 0) continue;
     const identityKnown = !strictKnowledge || perspectiveIds.every(pov =>
