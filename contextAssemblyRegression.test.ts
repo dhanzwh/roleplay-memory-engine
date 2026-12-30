@@ -1,5 +1,7 @@
 import { RoleplayMemoryEngine } from './roleplayMemoryEngine'; // Imports the full source-backed context engine used by the application.
 import { EpisodicMemoryStore } from './episodicMemory'; // Imports the event store so detached episodic results are tested independently.
+import { LorebookSearch } from './lorebookSearch'; // Supplies an empty deterministic lexical index for direct prompt-planner regression.
+import { planContext } from './contextPlanner'; // Imports the prompt planner to verify character identity guidance reaches model context.
 
 function assert(condition: unknown, message: string): asserts condition { // Defines a dependency-free assertion helper for the repository's compiled TypeScript test programs.
   if (!condition) throw new Error(`FAIL: ${message}`); // Stops immediately with the failed invariant when a regression is found.
@@ -136,5 +138,18 @@ assert(replacementStore.search({ query: 'Dawnbreaker expedition ledger', strictK
 const refreshedEpisodeHit = replacementStore.search({ query: 'Moonrise observatory archive', strictKnowledge: true, perspectiveCharacterIds: ['character:nadia'] });
 equal(refreshedEpisodeHit.length, 1, 'replacement event fields are normalized and indexed on first access'); // Confirms the new object receives its own fresh cache entry.
 equal(refreshedEpisodeHit[0].episode.title, 'Moonrise observatory archive', 'replacement search returns the latest episode contents'); // Confirms the host receives the current stored record.
+
+const namePlan = planContext(new LorebookSearch(), {
+  maxContextTokens: 4096,
+  maxOutputTokens: 512,
+  loreShare: 0.8,
+  query: 'Dan is joining the board meeting',
+  messages: [],
+  characters: [{ id: 'character:dan', name: 'Dan', role: 'CEO and Founder', description: 'A founder who grew up in a rural village.' }],
+}); // Builds a small prompt profile with a canonical personal name and role/title descriptors.
+equal(namePlan.characters.length, 1, 'the active character profile is selected for the named protagonist'); // Confirms the direct query selects Dan's profile.
+assert(namePlan.characters[0].rendered.includes('Name: Dan'), 'character profile preserves Dan as the canonical name'); // Confirms the actual rendered prompt contains the personal name.
+assert(namePlan.characters[0].rendered.includes('canonical personal name and the default way to refer to or address them'), 'profile prompt explicitly prioritizes the canonical name for ordinary reference and address'); // Prevents the role/title from silently becoming the character's default name.
+assert(namePlan.characters[0].rendered.includes('do not use it as a repetitive stock vocative'), 'profile prompt discourages repetitive title-based greetings'); // Targets repeated forms such as opening every line with CEO or Hero.
 
 console.log('All context consolidation cache and detached episode retrieval tests passed.'); // Reports successful execution of both context-assembly lifecycle regressions.
