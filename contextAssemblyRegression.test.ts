@@ -143,7 +143,7 @@ const namePlan = planContext(new LorebookSearch(), {
   maxContextTokens: 4096,
   maxOutputTokens: 512,
   loreShare: 0.8,
-  query: 'Dan is joining the board meeting',
+  query: 'CEO is joining the board meeting',
   messages: [],
   characters: [{ id: 'character:dan', name: 'Dan', role: 'CEO and Founder', description: 'A founder who grew up in a rural village.' }],
 }); // Builds a small prompt profile with a canonical personal name and role/title descriptors.
