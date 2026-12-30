@@ -327,7 +327,7 @@ function activeProfiles(input: PlanInput, count: (s: string) => number, perspect
       (pov === canonicalId || !!input.recognizedCharacterIds?.includes(canonicalId)));
     if (!identityAllowed) continue;
     const names = [p.name, ...(p.aliases ?? [])].filter(Boolean);
-    const roleDescriptors = p.role ? [p.role, ...p.role.split(/(?:,|\\/|&|\\band\\b|\\|)/iu)].map(value => value.trim()).filter(Boolean) : []; // Keeps complete role labels and their natural components as weaker activation cues, never as replacement identities.
+    const roleDescriptors = p.role ? [p.role, ...p.role.split(/[,|&]+|\\band\\b/iu)].map(value => value.trim()).filter(Boolean) : []; // Keeps complete role labels and their natural components as weaker activation cues, never as replacement identities.
     const first = fold(p.name).split(' ')[0];
     let relevance = perspectiveIds.includes(canonicalId) ? 8 : 0; // POV character always receives their own canon.
     for (const h of haystacks) {
