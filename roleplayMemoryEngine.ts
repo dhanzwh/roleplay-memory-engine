@@ -234,7 +234,8 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   } // Ends get.
 
   list(sourceId?: string): MemoryRecord[] { // Lists memories for source audits, migrations, persistence, and manual review tools.
-    return [...this.records.values()].filter(record => !sourceId || record.sourceId === sourceId).sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)).map(cloneRecord); // Applies optional source filtering and stable chronological ordering.
+    const records = sourceId ? this.index.listRecords(sourceId) : [...this.records.values()]; // Uses the incremental index's reverse source lookup for scoped reads and the authoritative ledger for complete exports.
+    return records.sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id)).map(cloneRecord); // Applies stable chronological ordering and returns detached records.
   } // Ends list.
 
   ingest(input: MemoryIngestInput): MemoryIngestResult { // Ingests one user turn, assistant turn, lorebook passage, or curated record without modifying its source.
@@ -305,7 +306,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   } // Ends remove.
 
   removeSource(sourceId: string): string[] { // Removes every derived segment for one exact source message in a single lifecycle operation.
-    const ids = [...this.records.values()].filter(record => record.sourceId === sourceId).map(record => record.id); // Selects only records owned by the requested source.
+    const ids = this.index.listRecords(sourceId).map(record => record.id); // Uses the reverse source index to select only records owned by the requested source.
     if (ids.length === 0) return []; // Keeps unknown and already-removed sources idempotent.
     for (const id of ids) this.records.delete(id); // Removes all source segments from the authoritative ledger.
     this.episodes.detachMemories(ids); // Detaches only those source segments from episodes without deleting the episodes.
