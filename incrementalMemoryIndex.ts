@@ -70,6 +70,7 @@ export class IncrementalMemoryIndex { // Maintains a local searchable index and 
   readonly searchEngine: LorebookSearch; // Exposes the existing search engine for snapshots, entity registration, and advanced host integrations.
   private records = new Map<string, MemoryRecord>(); // Retains detached source-backed memory records by stable ID.
   private entries = new Map<string, MemoryIndexEntry>(); // Tracks source IDs and fingerprints independently from the search engine's postings.
+  private recordIdsBySource = new Map<string, Set<string>>(); // Maintains a reverse source-to-record lookup so source replacement/removal does not scan the complete ledger.
   private revision = 0; // Tracks successful index-changing batches for persistence and diagnostics.
 
   constructor(searchEngine = new LorebookSearch()) { // Accepts an existing search engine or creates a self-contained local memory index.
@@ -83,6 +84,19 @@ export class IncrementalMemoryIndex { // Maintains a local searchable index and 
   get currentRevision(): number { // Reports the latest successful incremental-index revision.
     return this.revision; // Returns the monotonic local revision counter.
   } // Ends currentRevision.
+
+  private unlinkSourceRecord(id: string, sourceId: string): void { // Removes one record ID from its prior source bucket and deletes empty buckets.
+    const ids = this.recordIdsBySource.get(sourceId); // Reads only the bucket that owns this record.
+    if (!ids) return; // Keeps repeated cleanup idempotent when a record was already detached.
+    ids.delete(id); // Removes the stable memory ID from the source reverse index.
+    if (ids.size === 0) this.recordIdsBySource.delete(sourceId); // Avoids retaining empty source buckets.
+  } // Ends unlinkSourceRecord.
+
+  private linkSourceRecord(id: string, sourceId: string): void { // Adds one record ID to its current source bucket.
+    let ids = this.recordIdsBySource.get(sourceId); // Looks up the exact source bucket.
+    if (!ids) { ids = new Set<string>(); this.recordIdsBySource.set(sourceId, ids); } // Creates a bucket only when this source first gains an indexed record.
+    ids.add(id); // Stores the stable record ID exactly once.
+  } // Ends linkSourceRecord.
 
   getRecord(id: string): MemoryRecord | undefined { // Retrieves one indexed memory by stable ID.
     const record = this.records.get(id); // Looks up the source-backed record in the manifest.
@@ -114,10 +128,11 @@ export class IncrementalMemoryIndex { // Maintains a local searchable index and 
       const fingerprint = recordFingerprint(record); // Computes the new retrieval fingerprint before touching the old record.
       const previous = this.entries.get(record.id); // Reads the existing source/index manifest row, if any.
       if (previous?.fingerprint === fingerprint) { unchanged.push(record.id); this.records.set(record.id, cloneRecord(record)); continue; } // Skips all postings work when content and metadata are unchanged while refreshing the detached record copy.
-      if (previous) { this.searchEngine.remove(record.id); updated.push(record.id); } else added.push(record.id); // Removes old postings before replacement or records the new insertion.
+      if (previous) { this.searchEngine.remove(record.id); this.unlinkSourceRecord(record.id, previous.sourceId); updated.push(record.id); } else added.push(record.id); // Removes old postings and prior source ownership before replacement or records the new insertion.
       this.searchEngine.add(memoryRecordToChunk(record)); // Updates only this memory's search postings and document metadata.
       this.records.set(record.id, cloneRecord(record)); // Stores a detached copy of the latest source-backed record.
       this.entries.set(record.id, { id: record.id, sourceId: record.sourceId, fingerprint }); // Updates the source revision manifest for this memory.
+      this.linkSourceRecord(record.id, record.sourceId); // Updates the source revision manifest for this memory.
       changed = true; // Marks the batch as changed so the manifest revision increments once after all operations.
     } // Ends incremental upsert loop.
     if (options.removeMissing) { // Runs source-removal detection only when the caller declares the input to be a complete collection.
@@ -126,6 +141,8 @@ export class IncrementalMemoryIndex { // Maintains a local searchable index and 
         if (incomingIds.has(id)) continue; // Retains records that are still present in the incoming collection.
         this.searchEngine.remove(id); // Removes the deleted memory from searchable postings.
         this.records.delete(id); // Removes the corresponding source-backed record copy.
+        const previous = this.entries.get(id); // Reads the prior source owner before removing its manifest row.
+        if (previous) this.unlinkSourceRecord(id, previous.sourceId); // Keeps the reverse source lookup consistent with full-snapshot deletion.
         this.entries.delete(id); // Removes the source fingerprint manifest row.
         removed.push(id); // Reports the removed ID to the host application.
         changed = true; // Marks the batch as changed for revision accounting.
@@ -139,9 +156,9 @@ export class IncrementalMemoryIndex { // Maintains a local searchable index and 
     if (!sourceId.trim()) throw new Error('Source synchronization requires a non-empty source ID.'); // Requires a stable source identity for safe scoped deletion.
     if (records.some(record => record.sourceId !== sourceId)) throw new Error('Every record in syncSource must belong to the requested source ID.'); // Prevents an accidental cross-source delete or overwrite.
     const incoming = new Set(records.map(record => record.id)); // Builds the complete set of IDs expected for this source after synchronization.
-    const removedIds = [...this.records.values()].filter(record => record.sourceId === sourceId && !incoming.has(record.id)).map(record => record.id); // Finds only old records belonging to this source that no longer exist in the new source revision.
+    const removedIds = [...(this.recordIdsBySource.get(sourceId) ?? [])].filter(id => !incoming.has(id)); // Checks only IDs in the requested source bucket instead of scanning every indexed memory.
     const result = this.sync(records, { removeMissing: false }); // Upserts the changed records while preserving all unrelated sources.
-    for (const id of removedIds) { this.searchEngine.remove(id); this.records.delete(id); this.entries.delete(id); result.removed.push(id); } // Removes only the missing IDs owned by the specified source.
+    for (const id of removedIds) { this.searchEngine.remove(id); this.records.delete(id); this.entries.delete(id); this.unlinkSourceRecord(id, sourceId); result.removed.push(id); } // Removes only the missing IDs owned by the specified source and updates the reverse lookup.
     if (removedIds.length > 0 && result.added.length + result.updated.length === 0) this.revision++; // Counts a removal-only source update as one new manifest revision.
     result.revision = this.revision; // Returns the final revision after source-scoped deletion.
     return result; // Returns the upsert and removal diagnostics to the importer.
@@ -151,6 +168,8 @@ export class IncrementalMemoryIndex { // Maintains a local searchable index and 
     if (!this.records.has(id)) return false; // Returns false without changing revision when the memory is unknown.
     this.searchEngine.remove(id); // Removes the document from the existing search engine's postings.
     this.records.delete(id); // Removes the retained source-backed record.
+    const previous = this.entries.get(id); // Reads source ownership before removing the manifest entry.
+    if (previous) this.unlinkSourceRecord(id, previous.sourceId); // Removes the record from its exact source bucket.
     this.entries.delete(id); // Removes the corresponding fingerprint entry.
     this.revision++; // Records the successful removal as one index revision.
     return true; // Confirms that the indexed memory was removed.
@@ -162,6 +181,8 @@ export class IncrementalMemoryIndex { // Maintains a local searchable index and 
       if (!this.records.has(id)) continue; // Skips unknown IDs without changing the search engine or revision.
       this.searchEngine.remove(id); // Removes the memory from lexical and time/place postings.
       this.records.delete(id); // Removes the source-backed memory record from the wrapper.
+      const previous = this.entries.get(id); // Reads source ownership before removing the manifest row.
+      if (previous) this.unlinkSourceRecord(id, previous.sourceId); // Keeps source reverse lookup consistent during batch deletion.
       this.entries.delete(id); // Removes the matching fingerprint row from the manifest.
       removed.push(id); // Reports the successfully removed record ID.
     } // Ends the batched removal loop.
@@ -257,7 +278,7 @@ export class IncrementalMemoryIndex { // Maintains a local searchable index and 
     if (snapshot.manifest.version !== 1) throw new Error(`Unsupported memory-index manifest version: ${String(snapshot.manifest.version)}`); // Rejects unknown manifests rather than misinterpreting their fields.
     const indexed = LorebookSearch.fromSnapshot(snapshot.searchIndex, config); // Restores the optimized term/posting structures without retokenizing every record.
     const engine = new IncrementalMemoryIndex(indexed); // Creates the memory-aware wrapper around the restored search engine.
-    for (const record of records) { engine.records.set(record.id, cloneRecord(record)); engine.entries.set(record.id, { id: record.id, sourceId: record.sourceId, fingerprint: recordFingerprint(record) }); } // Rebuilds the source-backed manifest from the authoritative persisted memory records.
+    for (const record of records) { engine.records.set(record.id, cloneRecord(record)); engine.entries.set(record.id, { id: record.id, sourceId: record.sourceId, fingerprint: recordFingerprint(record) }); engine.linkSourceRecord(record.id, record.sourceId); } // Rebuilds the source-backed manifest and reverse source lookup from authoritative persisted memory records.
     const actual = JSON.stringify(engine.toManifest().entries); // Serializes the reconstructed manifest entries in deterministic ID order.
     const expectedEntries = [...snapshot.manifest.entries].sort((a, b) => a.id.localeCompare(b.id)); // Sorts the stored manifest entries for stable comparison.
     if (actual !== JSON.stringify(expectedEntries)) throw new Error('Memory-index snapshot does not match the supplied source records; rebuild the derived index instead of trusting stale postings.'); // Rejects a search snapshot if the authoritative records do not match its fingerprints.
