@@ -40,9 +40,11 @@ This roadmap tracks implementation work independently from package and feature-v
 
 ### 3. Review index lifecycle and invalidation costs
 
-- Trace source replacement/removal through the memory ledger, incremental lexical index, episode links, semantic sidecars, and derived caches.
-- Identify repeated full scans that can be replaced by maintained reverse indexes without weakening source-scoped deletion.
-- Add mutation and snapshot round-trip regressions before introducing any cache.
+- [x] Trace source replacement/removal through the memory ledger, incremental lexical index, episode links, semantic sidecars, and derived caches.
+- [x] Add a maintained `sourceId → memory IDs` reverse index so source-scoped reads/replacements/removals avoid scanning the complete memory ledger.
+- [x] Add a maintained `memory ID → episode IDs` reverse index so detaching source links avoids scanning unrelated episodes.
+- [x] Keep reverse indexes derived from authoritative records and rebuild them during snapshot restoration; test source moves, shared episode links, removals, and restore.
+- [ ] Audit namespace-prefix lorebook refresh (`importLorebookChunks`) and semantic-sidecar host invalidation for remaining broad scans; preserve exact namespace/source boundaries.
 
 ### 4. Evaluate retrieval quality alongside speed
 
