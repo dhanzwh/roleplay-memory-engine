@@ -88,6 +88,45 @@ test('strict NPC knowledge keeps private code-switched facts out of another char
   assert.ok(hits.some(hit => hit.memory.sourceId === 'source:public-company'));
 });
 
+test('temporal retrieval keeps same-place events inside the exact requested story-day window', () => {
+  const episodes = new EpisodicMemoryStore();
+  episodes.record({
+    id: 'episode:today',
+    kind: 'visit',
+    title: 'Family dinner at Kyoto today',
+    placeId: 'place:kyoto',
+    participants: ['character:dan'],
+    startTime: 50,
+    status: 'completed',
+    reviewStatus: 'accepted',
+    sourceMemoryIds: [],
+    sourceRefs: ['source:today'],
+    createdAt: 50,
+  });
+  episodes.record({
+    id: 'episode:tomorrow',
+    kind: 'visit',
+    title: 'Family breakfast at Kyoto tomorrow',
+    placeId: 'place:kyoto',
+    participants: ['character:dan'],
+    startTime: 150,
+    status: 'completed',
+    reviewStatus: 'accepted',
+    sourceMemoryIds: [],
+    sourceRefs: ['source:tomorrow'],
+    createdAt: 150,
+  });
+
+  const hits = episodes.search({
+    query: 'family Kyoto',
+    placeId: 'place:kyoto',
+    storyTimeRanges: [{ date: '2026-12-30', startInclusive: 0, endExclusive: 100 }],
+    strictKnowledge: false,
+  });
+
+  assert.deepEqual(hits.map(hit => hit.episode.id), ['episode:today']);
+});
+
 test('repeated visits remain distinct and occasion-specific retrieval does not collapse them', () => {
   const episodes = new EpisodicMemoryStore();
   episodes.record({
