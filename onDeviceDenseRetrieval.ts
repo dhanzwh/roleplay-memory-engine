@@ -41,6 +41,8 @@ function cosine(left: Float32Array, right: Float32Array): number {
 }
 
 /** Separate, disposable vector sidecar. It never mutates lorebook source records. */
+export interface DenseSemanticSnapshot { version: 1; dimension: number; documents: Array<{ id: string; vector: number[]; sourceRevision?: string }>; }
+
 export class DenseSemanticIndex {
   private readonly vectors = new Map<string, { vector: Float32Array; sourceRevision?: string }>();
 
@@ -51,6 +53,19 @@ export class DenseSemanticIndex {
   upsert(id: string, vector: number[], sourceRevision?: string): void {
     if (!id.trim()) throw new Error('Dense semantic document ID is required.');
     this.vectors.set(id, { vector: normalized(vector, this.dimension, `Document ${id}`), sourceRevision });
+  }
+
+  has(id: string): boolean { return this.vectors.has(id); }
+
+  toJSON(): DenseSemanticSnapshot {
+    return { version: 1, dimension: this.dimension, documents: [...this.vectors.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([id, entry]) => ({ id, vector: Array.from(entry.vector), sourceRevision: entry.sourceRevision })) };
+  }
+
+  static fromJSON(snapshot: DenseSemanticSnapshot): DenseSemanticIndex {
+    if (snapshot.version !== 1 || !Array.isArray(snapshot.documents)) throw new Error('Unsupported dense semantic snapshot.');
+    const index = new DenseSemanticIndex(snapshot.dimension);
+    for (const document of snapshot.documents) index.upsert(document.id, document.vector, document.sourceRevision);
+    return index;
   }
 
   remove(id: string): boolean {
