@@ -724,7 +724,7 @@ function attachExplicitBiologicalParentFacts(text: string, characters: Character
       const relationship = motherPattern.test(evidence) ? 'biological mother' : fatherPattern.test(evidence) ? 'biological father' : 'biological parent';
       const knowledgePattern = new RegExp(childName + '[^\\n.]{0,180}(?:sudah|telah|pernah)\\s+(?:diberi tahu|diberitahu|dijelaskan|tahu|memahami)|(?:diberi tahu|diberitahu|dijelaskan|told|explained to)[^\\n.]{0,180}' + childName, 'iu');
       const childKnows = knowledgePattern.test(evidence);
-      const knownByCharacterIds = childKnows ? [child.id] : undefined;
+      const knownByCharacterIds = [parent.id, ...(childKnows ? [child.id] : [])];
       child.relationshipFacts = uniqueRelationshipFacts([
         ...(child.relationshipFacts ?? []),
         {
