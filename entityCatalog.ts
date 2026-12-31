@@ -757,7 +757,7 @@ function attachExplicitBiologicalParentFacts(text: string, characters: Character
  * Adoption is a non-biological parent relationship; guardianship is a legal
  * responsibility and must never be promoted to parenthood by itself. */
 function attachExplicitAdoptionAndGuardianshipFacts(text: string, characters: CharacterRecord[]): void {
-  const evidence = text.split('\\n').map(line => line.trim().replace(/^[-*]\\s*/, '')).filter(Boolean).join('\\n');
+  const evidence = text.split('\n').map(line => line.trim().replace(/^[-*]\s*/, '')).filter(Boolean).join('\n');
   for (const child of characters) {
     for (const parent of characters) {
       if (child.id === parent.id) continue;
