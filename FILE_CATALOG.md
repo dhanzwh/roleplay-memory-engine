@@ -166,4 +166,5 @@ The catalog is intended to be updated in the same commit whenever a file is adde
 
 The repository audit checks exact duplicate content and repeated substantial function bodies. It does not prove that two differently implemented functions are semantically equivalent; code review and focused tests are still required.
 
+| `tests/identity-addressing-and-source-index.test.cjs` | Deterministic character-addressing, biological parentage, child-awareness, step-parent derivation, blended-household composition, co-residence, and NPC relationship-knowledge regressions. |
 | `tests/roleplay-retrieval-quality.test.cjs` | Labelled synthetic retrieval-quality regressions for Indonesian-English code-switching, personal-name/address aliases, strict NPC knowledge isolation, repeated visits to one place, and exact fictional story-day filtering. Uses synthetic facts only and does not tune production ranking weights. |
