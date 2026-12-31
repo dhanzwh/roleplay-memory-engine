@@ -722,7 +722,16 @@ function attachExplicitBiologicalParentFacts(text: string, characters: Character
       const motherPattern = new RegExp(parentName + '\\s+(?:(?:adalah|merupakan|ialah|is)\\s+)?(?:ibu kandung|ibu biologis|biological mother|real mother)\\s+(?:dari\\s+|of\\s+)?' + childName, 'iu');
       const fatherPattern = new RegExp(parentName + '\\s+(?:(?:adalah|merupakan|ialah|is)\\s+)?(?:ayah kandung|ayah biologis|biological father|real father)\\s+(?:dari\\s+|of\\s+)?' + childName, 'iu');
       const childPattern = new RegExp(childName + '\\s+(?:(?:adalah|merupakan|ialah|is)\\s+)?(?:anak kandung|putra kandung|putri kandung|biological child|biological son|biological daughter)\\s+(?:dari\\s+|of\\s+)?' + parentName, 'iu');
-      if (!motherPattern.test(evidence) && !fatherPattern.test(evidence) && !childPattern.test(evidence)) continue;
+      const sharedParentPattern = characters.some(otherParent => {
+        if (otherParent.id === parent.id || otherParent.id === child.id) return false;
+        const otherName = escapeRegex(otherParent.name);
+        const pair = '(?:' + parentName + '\\s+(?:dan|and)\\s+' + otherName + '|' + otherName + '\\s+(?:dan|and)\\s+' + parentName + ')';
+        const parentsHadChild = new RegExp(pair + '\\s+(?:telah\\s+|sudah\\s+)?(?:memiliki|mempunyai|punya|had|have)\\s+(?:(?:anak|a child|a son|a daughter)\\s+(?:bernama|named)\\s+)?' + childName, 'iu');
+        const parentHadChildWith = new RegExp(parentName + '\\s+(?:telah\\s+|sudah\\s+)?(?:memiliki|mempunyai|punya|had|have)\\s+' + childName + '\\s+(?:bersama|with)\\s+' + otherName, 'iu');
+        const childOfBoth = new RegExp(childName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?(?:anak kandung|putra kandung|putri kandung|biological child|biological son|biological daughter)\\s+(?:dari|of)\\s+' + pair, 'iu');
+        return parentsHadChild.test(evidence) || parentHadChildWith.test(evidence) || childOfBoth.test(evidence);
+      });
+      if (!motherPattern.test(evidence) && !fatherPattern.test(evidence) && !childPattern.test(evidence) && !sharedParentPattern) continue;
       const relationship = motherPattern.test(evidence) ? 'biological mother' : fatherPattern.test(evidence) ? 'biological father' : 'biological parent';
       const knowledgePattern = new RegExp(childName + '[^\\n.]{0,180}(?:sudah|telah|pernah)\\s+(?:diberi tahu|diberitahu|dijelaskan|tahu|memahami)|(?:diberi tahu|diberitahu|dijelaskan|told|explained to)[^\\n.]{0,180}' + childName, 'iu');
       const childKnows = knowledgePattern.test(evidence);
