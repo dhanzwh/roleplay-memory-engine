@@ -6,7 +6,8 @@ import type { MemoryIndexManifest, MemorySearchHit, MemorySearchOptions } from '
 import { buildMemoryAwareness, consolidateMemories, createMemoryRecords, renderMemoryForPrompt, scoreMemoryImportance } from './memoryIntelligence'; // Reuses deterministic parsing, awareness, consolidation, lossless rendering, and memory importance scoring.
 import type { MemoryAwarenessFrame, MemoryAwarenessInput, MemoryConsolidationResult, MemoryIngestInput, MemoryRecord } from './memoryIntelligence'; // Imports the structured memory records and ingestion result types.
 import { LorebookSearch } from './lorebookSearch'; // Constructs the existing local search engine when the host app wants custom language and indexing settings.
-import { structureLorebookEntry } from './lorebookStructure'; // Derives deterministic typed metadata and retrieval tags from every imported lorebook chunk.
+import { structureLorebookEntry } from './lorebookStructure';
+import type { StructuredLoreEntry } from './lorebookStructure'; // Derives deterministic typed metadata and retrieval tags from every imported lorebook chunk.
 import type { Chunk, Config as SearchConfig, Features } from './lorebookSearch'; // Uses existing lorebook chunk, feature-vector, and search configuration contracts.
 import { EpisodicMemoryStore, renderEpisodeForPrompt, suggestEpisodeCandidates } from './episodicMemory'; // Adds event-level memory, review-only extraction, and prompt rendering for distinct visits.
 import type { EpisodeDiscoveryOptions, EpisodicMemoryInput, EpisodicMemoryRecord, EpisodicMemorySnapshot } from './episodicMemory'; // Imports the app-facing episode creation and persistence contracts.
@@ -171,7 +172,7 @@ function storyDateFromAnchor(anchor?: StoryTimeAnchorInput): string | undefined 
     return values.year + '-' + values.month + '-' + values.day;
   } catch { return new Date(anchor.storyTime).toISOString().slice(0,10); }
 }
-const cloneRecord = (record: MemoryRecord): MemoryRecord => ({ ...record, lorebookStructure: record.lorebookStructure ? { ...record.lorebookStructure, participants: [...record.lorebookStructure.participants], fields: record.lorebookStructure.fields.map(field => ({ ...field })), searchTags: [...record.lorebookStructure.searchTags], extraction: { ...record.lorebookStructure.extraction } } : undefined, addresseeIds: [...record.addresseeIds], entityIds: [...record.entityIds], tags: [...record.tags], access: { ...record.access, knownBy: [...(record.access.knownBy ?? [])], witnessedBy: [...(record.access.witnessedBy ?? [])], toldTo: [...(record.access.toldTo ?? [])], factIds: [...(record.access.factIds ?? [])] }, sourceRefs: [...record.sourceRefs] }); // Returns an isolated record copy for callers and persistent snapshots.
+const cloneRecord = (record: MemoryRecord): MemoryRecord => ({ ...record, lorebookStructure: record.lorebookStructure ? { ...record.lorebookStructure, participants: [...record.lorebookStructure.participants], fields: record.lorebookStructure.fields.map(field => ({ ...field })), searchTags: [...record.lorebookStructure.searchTags], extraction: { ...record.lorebookStructure.extraction }, reviewedAt: record.lorebookStructure.reviewedAt, reviewedBy: record.lorebookStructure.reviewedBy } : undefined, addresseeIds: [...record.addresseeIds], entityIds: [...record.entityIds], tags: [...record.tags], access: { ...record.access, knownBy: [...(record.access.knownBy ?? [])], witnessedBy: [...(record.access.witnessedBy ?? [])], toldTo: [...(record.access.toldTo ?? [])], factIds: [...(record.access.factIds ?? [])] }, sourceRefs: [...record.sourceRefs] }); // Returns an isolated record copy for callers and persistent snapshots.
 
 export class RoleplayMemoryEngine { // Coordinates source memories, episodic memory, canonical geography, NPC identity, relationships, access control, indexing, and prompt-ready retrieval.
   readonly index: IncrementalMemoryIndex; // Exposes the derived lexical index for advanced host integration and snapshots.
@@ -287,6 +288,60 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
   replaceSource(input: MemoryIngestInput): MemoryIngestResult { // Replaces all derived segments belonging to one source message or lorebook section.
     return this.ingest(input); // Uses the normal source-scoped synchronization path, which removes stale segment IDs and inserts only changed segments.
   } // Ends replaceSource.
+
+  updateLorebookStructure(id: string, patch: Partial<StructuredLoreEntry>, reviewedBy = 'user'): MemoryRecord {
+    const existing = this.records.get(id);
+    if (!existing || existing.sourceType !== 'immutable-lorebook' || !existing.lorebookStructure) {
+      throw new Error('Only imported immutable lorebook entries have editable derived metadata.');
+    }
+    const current = existing.lorebookStructure;
+    const category = patch.category ?? current.category;
+    const allowedCategories = new Set(['character', 'relationship', 'event', 'location', 'organization', 'world-rule', 'object', 'general']);
+    if (!allowedCategories.has(category)) throw new Error('Invalid lorebook category.');
+    const title = String(patch.title ?? current.title).trim().slice(0, 120);
+    if (!title) throw new Error('Lorebook entry title cannot be empty.');
+    const isoDate = patch.isoDate === undefined ? current.isoDate : (patch.isoDate || undefined);
+    if (isoDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(isoDate)) throw new Error('Date must use YYYY-MM-DD format.');
+    const participants = (patch.participants ?? current.participants).map(value => String(value).trim()).filter(Boolean).slice(0, 40);
+    const fields = (patch.fields ?? current.fields).map(field => ({
+      key: String(field.key).trim().slice(0, 64),
+      value: String(field.value).trim().slice(0, 420),
+    })).filter(field => field.key && field.value).slice(0, 32);
+    const searchTags = [...new Set((patch.searchTags ?? current.searchTags).map(value => String(value).trim()).filter(Boolean))].slice(0, 64);
+    const next: StructuredLoreEntry = {
+      ...current,
+      ...patch,
+      schemaVersion: 1,
+      category,
+      title,
+      dateLabel: patch.dateLabel === undefined ? current.dateLabel : (patch.dateLabel || undefined),
+      isoDate,
+      timeLabel: patch.timeLabel === undefined ? current.timeLabel : (patch.timeLabel || undefined),
+      location: patch.location === undefined ? current.location : (patch.location || undefined),
+      participants,
+      fields,
+      searchTags,
+      sourceLength: current.sourceLength,
+      extraction: { ...current.extraction },
+      reviewedAt: Date.now(),
+      reviewedBy: String(reviewedBy || 'user').slice(0, 80),
+    };
+    const preservedTags = existing.tags.filter(tag => !/^(?:type|date|place|character|field):/i.test(tag));
+    const structuredTags = [
+      `type:${next.category}`,
+      ...(next.isoDate ? [`date:${next.isoDate}`] : []),
+      ...(next.location ? [`place:${next.location}`] : []),
+      ...next.participants.map(name => `character:${name}`),
+      ...next.fields.map(field => `field:${field.key}`),
+      ...next.searchTags,
+    ];
+    const updated = { ...cloneRecord(existing), title: next.title, lorebookStructure: next, tags: [...new Set([...preservedTags, ...structuredTags])] };
+    this.records.set(id, updated);
+    this.index.upsert(updated);
+    this.revision++;
+    this.consolidationCache = undefined;
+    return cloneRecord(updated);
+  }
 
   setReviewStatus(id: string, reviewStatus: MemoryRecord['reviewStatus']): MemoryRecord { // Allows a reviewer or trusted application workflow to approve, dispute, reject, or archive a memory.
     const existing = this.records.get(id); // Retrieves the current record before mutating its lifecycle.
