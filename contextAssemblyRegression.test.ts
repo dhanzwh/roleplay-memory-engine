@@ -314,7 +314,7 @@ assert(adoptionProfile?.rendered.includes('LEGAL GUARDIANSHIP: Maya'), 'legal gu
 
 const sharedParentCatalog = buildLorebookCatalog(`1. KARAKTER
 * Dhanu
-- Dhanu is the CEO and had Arkan with Vanya outside marriage.
+- Dhanu had Arkan with Vanya outside marriage. Dhanu is the father and CEO.
 * Vanya
 - Vanya is Nadia's cousin.
 * Arkan
