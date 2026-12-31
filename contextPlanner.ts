@@ -306,7 +306,21 @@ function profileText(profile: CharacterProfile, hasIndonesianAddressCue = false)
     for (const fact of paternalParents) {
       lines.push(`DIRECT PATERNAL ADDRESS: When ${profile.name} speaks directly to ${fact.relatedCharacterName}, address him as his/her father using "Ayah" or "Papa", unless a different paternal form is explicitly established. Do not replace the parent role with an uncle/courtesy-family title.`);
     }
-    const stepParents = profile.relationshipFacts.filter(fact => !fact.biological && /\b(?:stepmother|stepfather|ibu tiri|ayah tiri|father's wife|mother's husband)\b/i.test(fact.relationship));
+    const adoptiveParents = profile.relationshipFacts.filter(fact => fact.parentStatus === 'adoptive' || /\\b(?:adoptive mother|adoptive father|adoptive parent|anak angkat|ibu angkat|ayah angkat)\\b/i.test(fact.relationship));
+    for (const fact of adoptiveParents) {
+      lines.push(`ADOPTIVE PARENT BOND: ${fact.relatedCharacterName} is an explicitly established adoptive parent of ${profile.name}, not a biological parent. Preserve this meaningful parent-child bond without erasing or replacing any separately recorded biological parent. Do not describe the adoption as guardianship.`);
+      if (/\\b(?:adoptive mother|ibu angkat)\\b/i.test(fact.relationship)) {
+        lines.push(`ADOPTIVE MATERNAL ADDRESS: When ${profile.name} speaks directly to ${fact.relatedCharacterName}, use an established maternal form such as "Mama", "Ibu", or the family's explicitly recorded address. Do not claim this person is the biological mother unless a separate biological-parent fact says so.`);
+      }
+      if (/\\b(?:adoptive father|ayah angkat)\\b/i.test(fact.relationship)) {
+        lines.push(`ADOPTIVE PATERNAL ADDRESS: When ${profile.name} speaks directly to ${fact.relatedCharacterName}, use an established paternal form such as "Ayah" or "Papa". Do not claim this person is the biological father unless a separate biological-parent fact says so.`);
+      }
+    }
+    const guardians = profile.relationshipFacts.filter(fact => fact.parentStatus === 'legal-guardian' || /\\b(?:legal guardian|guardian|wali hukum|wali sah|ward)\\b/i.test(fact.relationship));
+    for (const fact of guardians) {
+      lines.push(`LEGAL GUARDIANSHIP: ${fact.relatedCharacterName} is the explicitly recorded legal guardian of ${profile.name}. Guardianship is a legal responsibility, not proof of biological or adoptive parentage; do not invent a mother/father title or replace any separately recorded parent relationship.`);
+    }
+    const stepParents = profile.relationshipFacts.filter(fact => !fact.biological && /\\b(?:stepmother|stepfather|ibu tiri|ayah tiri|father's wife|mother's husband)\\b/i.test(fact.relationship));
     for (const fact of stepParents) {
       lines.push(`STEP-PARENT BOND: ${fact.relatedCharacterName} is an established step-parent/household parent of ${profile.name}, not a biological parent. Preserve any affectionate, established form of address in the fact details (for example "Bunda"); do not flatten this relationship into a stranger or imply that a non-biological parent cannot be loved as family.`);
     }
