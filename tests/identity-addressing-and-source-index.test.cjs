@@ -81,6 +81,7 @@ test('explicit biological parentage outranks aunt/courtesy labels and stays dist
     {
       id: 'character:vanya',
       name: 'Vanya',
+      relationships: ['Vanya is Nadia’s cousin on Nadia’s father’s side. This cousin relationship does not make Vanya Arkan’s aunt.'],
       relationshipFacts: [{
         relatedCharacterId: 'character:arkan',
         relatedCharacterName: 'Arkan',
@@ -91,7 +92,7 @@ test('explicit biological parentage outranks aunt/courtesy labels and stays dist
       }],
     },
     { id: 'character:dhanu', name: 'Dhanu' },
-    { id: 'character:nadia', name: 'Nadia' },
+    { id: 'character:nadia', name: 'Nadia', relationships: ['Vanya is Nadia’s cousin on her father’s side.'] },
   ];
   const plan = planContext(new LorebookSearch(), {
     maxContextTokens: 4096,
