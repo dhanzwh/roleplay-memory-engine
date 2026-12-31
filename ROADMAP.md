@@ -57,7 +57,7 @@ This roadmap tracks implementation work independently from package and feature-v
 - [x] Extract positive co-residence links from explicit lorebook clauses while excluding names in negated clauses such as `not Vanya`; co-residence never implies biological parentage, and a parent's cousin is not promoted to the child's aunt/uncle when direct parentage is explicit.
 - [x] Derive step-parent relationships only when explicit biological parentage and an explicit marriage/spouse link identify the social parent; preserve co-residence and recorded affectionate address details without changing biological parentage.
 - [x] Keep multiple children as separate canonical identities and retain each child's distinct biological parents and household relationships.
-- [ ] Add deterministic adoption and guardianship extraction with explicit legal/social-parent distinctions and per-NPC knowledge boundaries.
+- [x] Add deterministic adoption and guardianship extraction with explicit adoptive-parent versus legal-guardian distinctions, mirrored parent/child facts, and per-character knowledge boundaries; keep adoption separate from biological parentage.
 - Keep relevance labels separate from production memory data.
 - Do not tune ranking weights based only on runtime speed or unlabelled model output.
 
