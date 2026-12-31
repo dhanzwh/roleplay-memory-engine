@@ -147,6 +147,7 @@ test('lorebook parser links an explicitly identified biological mother to her ch
   assert.ok(vanya.relationshipFacts?.some(fact =>
     fact.relatedCharacterId === arkan.id && fact.relationship === 'biological child'
   ), 'the relationship is represented in both character directions');
+  assert.ok(vanya.relationshipFacts?.find(fact => fact.relatedCharacterId === arkan.id)?.knownByCharacterIds?.includes(vanya.id), 'the biological mother retains her own knowledge of the relationship');
   const dhanu = catalog.characters.find(character => character.name === 'Dhanu');
   const nadia = catalog.characters.find(character => character.name === 'Nadia');
   assert.ok(dhanu && nadia, 'household members are parsed as characters');
