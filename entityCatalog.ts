@@ -770,19 +770,22 @@ function attachExplicitStepParentFacts(text: string, characters: CharacterRecord
         const isFather = /\b(?:father|ayah)\b/iu.test(parentFact.relationship);
         const isMother = /\b(?:mother|ibu)\b/iu.test(parentFact.relationship);
         const relationship = isFather ? 'stepmother (biological father spouse)' : isMother ? 'stepfather (biological mother spouse)' : 'step-parent (biological parent spouse)';
-        const relationshipKnownBy = unique([child.id, parent.id, spouse.id]);
+        const biologicalParentIds = (child.relationshipFacts ?? []).filter(fact => fact.biological).map(fact => fact.relatedCharacterId);
+        const relationshipKnownBy = unique([child.id, spouse.id, ...biologicalParentIds]);
         child.relationshipFacts = (child.relationshipFacts ?? []).map(fact =>
-          fact.relatedCharacterId === parent.id && fact.biological
-            ? { ...fact, knownByCharacterIds: unique([...(fact.knownByCharacterIds ?? []), spouse.id]) }
+          fact.biological
+            ? { ...fact, knownByCharacterIds: unique([...(fact.knownByCharacterIds ?? []), ...relationshipKnownBy]) }
             : fact
         );
-        parent.relationshipFacts = (parent.relationshipFacts ?? []).map(fact =>
-          fact.relatedCharacterId === child.id && fact.biological
-            ? { ...fact, knownByCharacterIds: unique([...(fact.knownByCharacterIds ?? []), spouse.id]) }
-            : fact
-        );
+        for (const biologicalParent of characters) {
+          biologicalParent.relationshipFacts = (biologicalParent.relationshipFacts ?? []).map(fact =>
+            fact.relatedCharacterId === child.id && fact.biological
+              ? { ...fact, knownByCharacterIds: unique([...(fact.knownByCharacterIds ?? []), ...relationshipKnownBy]) }
+              : fact
+          );
+        }
         const existingCoResidence = (child.relationshipFacts ?? []).some(fact => fact.relatedCharacterId === spouse.id && fact.coResident);
-        const addressPattern = new RegExp('(?:' + escapeRegex(child.name) + '[^\n.]{0,180}(?:memanggil|menyapa|calls|addresses)[^\n.]{0,100}' + escapeRegex(spouse.name) + '|' + escapeRegex(spouse.name) + '[^\n.]{0,100}(?:dipanggil|called)[^\n.]{0,100}' + escapeRegex(child.name) + ')', 'iu');
+        const addressPattern = new RegExp('(?:' + escapeRegex(child.name) + '[^\n.]{0,180}(?:memanggil|menyapa|calls|addresses)[^\n.]{0,100}' + escapeRegex(spouse.name) + '[^\\n.]{0,60}' + '|' + escapeRegex(spouse.name) + '[^\n.]{0,100}(?:dipanggil|called)[^\n.]{0,100}' + escapeRegex(child.name) + '[^\\n.]{0,60}' + ')', 'iu');
         const addressEvidence = addressPattern.exec(evidence)?.[0] ?? '';
         const addressTerm = addressEvidence.match(/\b(?:bunda|mama|ibu|mom|mum)\b/iu)?.[0];
         const addressDetail = addressTerm ? ' The child uses the explicitly recorded affectionate maternal address "' + addressTerm + '".' : '';
