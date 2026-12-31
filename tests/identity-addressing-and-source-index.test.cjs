@@ -119,10 +119,13 @@ test('lorebook parser links an explicitly identified biological mother to her ch
     '1. KARAKTER',
     '* Arkan',
     '  - Arkan adalah anak kandung Vanya. Arkan sudah diberi tahu berulang kali bahwa Vanya adalah ibu kandungnya.',
+    '  - Arkan tinggal bersama Dhanu dan Nadia, bukan Vanya.',
     '* Vanya',
     '  - Vanya adalah ibu kandung Arkan.',
     '* Nadia',
     '  - Nadia adalah istri Dhanu dan tinggal satu rumah bersama Arkan.',
+    '* Dhanu',
+    '  - Dhanu adalah ayah kandung Arkan dan CEO perusahaan.',
     '2. TEMPAT',
     '* Rumah keluarga',
   ].join('\n'));
@@ -140,6 +143,12 @@ test('lorebook parser links an explicitly identified biological mother to her ch
   assert.ok(vanya.relationshipFacts?.some(fact =>
     fact.relatedCharacterId === arkan.id && fact.relationship === 'biological child'
   ), 'the relationship is represented in both character directions');
+  const dhanu = catalog.characters.find(character => character.name === 'Dhanu');
+  const nadia = catalog.characters.find(character => character.name === 'Nadia');
+  assert.ok(dhanu && nadia, 'household members are parsed as characters');
+  assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === dhanu.id && fact.coResident), 'Arkan co-residence with Dhanu is explicit');
+  assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === nadia.id && fact.coResident), 'Arkan co-residence with Nadia is explicit');
+  assert.ok(!arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === vanya.id && fact.coResident), 'Vanya is not inferred as a co-resident from the negated clause');
 });
 
 test('NPC relationship facts respect explicit character knowledge boundaries', () => {
