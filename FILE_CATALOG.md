@@ -4,7 +4,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 
 **Repository:** `dhanzwh/roleplay-memory-engine`  
 **Catalog scope:** all tracked files present on the `main` branch when this catalog was written.  
-**Current package version:** `4.9.0`  
+**Current package version:** `0.1.0-alpha.1`  
 
 ## Repository automation and configuration
 
@@ -16,7 +16,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `.github/workflows/ci.yml` | GitHub Actions workflow for installing the declared TypeScript toolchain, running strict type-checking, and building and executing regression tests on pushes, pull requests, and manual dispatch. |
 | `.github/workflows/performance.yml` | GitHub Actions benchmark workflow for relevant engine-source pushes and manual dispatch. Runs the large-corpus retrieval, snapshot, context-planner, configurable strict/episodic context, BM25F, and hybrid retrieval workloads, then uploads a 30-day text report without adding timing thresholds to normal CI. |
 | `.gitignore` | Excludes generated build output, local dependencies, temporary files, and local-only artifacts from version control. It does not authorize ignoring or mutating the original lorebook. |
-| `package.json` | Defines the npm package metadata, v4.9.0 version, TypeScript build/check commands, repository audit command, automated test command, runtime requirement, and public package entry points. |
+| `package.json` | Defines the npm package metadata, alpha pre-release version, TypeScript build/check commands, repository audit command, automated test command, runtime requirement, and public package entry points. |
 | `tsconfig.json` | Configures strict TypeScript compilation targeting ES2022/CommonJS and emits JavaScript plus declaration files into the ignored `dist/` directory. |
 
 ## Project entry points and integration guidance
@@ -48,7 +48,7 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `MEMORY_ENGINE_DESIGN_V3.9.md` | Historical architecture specification for character voice, language competence, directed narrative causality, and guarded recall. |
 | `MEMORY_ENGINE_DESIGN_V4.0.md` | Historical architecture specification for semantic retrieval and the optional ColBERT-based retrieval path. |
 | `MODEL_LICENSE_AND_ATTRIBUTION_V4.0.md` | Model provenance and license/attribution notes for the optional semantic model artifact referenced by the v4.0 work. It is not a license for the overall repository. |
-| `CHANGELOG.md` | Chronological record of implemented project changes, modules, behavior, tests, and stated verification limits from v3.1 onward. |
+| `CHANGELOG.md` | Chronological record of implemented project changes, modules, behavior, tests, and stated verification limits across earlier development milestones. |
 | `PERFORMANCE_NOTES.md` | Records implementation-level performance changes, the work they avoid, behavior-preservation boundaries, and which performance claims remain unmeasured. |
 | `RELEASE_V3.7.md` | Historical v3.7 release summary describing memory intelligence, incremental index integration, and source-preservation guarantees. |
 | `RELEASE_V3.8.md` | Historical v3.8 release summary describing episodic memory and geographic identity improvements. |
@@ -79,6 +79,12 @@ This file is the single path-by-path index of the repository. Each entry describ
 | `roleplayInput.ts` | Parses one roleplay turn into action, dialogue, and narration segments while retaining the original source text and offsets. Exposes query views so retrieval can search distinct parts of a turn without flattening the user's intent. |
 | `scene.ts` | Shared date, time, place, scene-header, relative-time reference, planned-date, text-splitting, and token-estimation utilities used by indexing and retrieval. |
 | `lang.ts` | Shared multilingual lexical analyzer. Performs Unicode-aware tokenization and folding, Indonesian affix stemming, English light stemming, Indonesian slang/canonical expansion, sentence-level language detection, and seeded Indonesian-English synonym vocabulary. |
+| `androidNativeModelBridge.ts` | TypeScript bridge contract for Android-native EmbeddingGemma and Qwen inference over the loopback service. |
+| `androidNativeModelBridge.test.ts` | Protocol, model availability, error, and embedding payload regressions for the native bridge. |
+| `onDeviceDenseRetrieval.ts` | Optional dense semantic sidecar, EmbeddingGemma task prefixes, cosine candidate retrieval, and cross-encoder reranking orchestration. |
+| `onDeviceDenseRetrieval.test.ts` | Vector validation, allow-list, reranking order, and dense sidecar bookkeeping regressions. |
+| `onDeviceDenseEngine.test.ts` | Engine integration regressions proving externally ranked dense candidates still pass knowledge and geography gates. |
+| `lorebookMetadataReview.test.ts` | Regression coverage for human-reviewed metadata overlays and immutable source text. |
 | `lorebookStructure.ts` | Deterministically extracts typed lorebook metadata (category, explicit date/time, location, labelled participants, and labelled fields) and builds searchable metadata text/tags without rewriting source prose. |
 | `lorebookStructure.test.ts` | Dependency-free regression checks for structured lorebook extraction, missing metadata, deterministic search text, and source preservation. |
 | `lorebookSearch.ts` | Main local lexical retrieval engine. Builds an incremental inverted index, performs BM25-style scoring, entity/session/context weighting, stemming/slang/synonym/fuzzy expansion, phrase and proximity reranking, time/place relevance, optional vector fusion, MMR diversification, snapshots, and search diagnostics. v4.3 adds bounded typo recovery and auditable lexical expansion traces here. |
