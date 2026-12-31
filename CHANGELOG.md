@@ -50,16 +50,16 @@
 - Removed repeated rank-object enumeration during Reciprocal Rank Fusion by tracking each candidate's best rank directly; preserved score contributions and earliest-ranked item selection.
 - Added a deterministic regression test for structured-entity and exact-phrase ranking features. Ranking weights, candidate eligibility, permission gates, and persisted data are unchanged.
 
-# v4.9.0 — Campaign Genre, Purpose & Presentation Recognition
+# Earlier milestone: Campaign Genre, Purpose & Presentation Recognition
 
 - Added deterministic, explicit-intent genre/purpose detection and session-scoped presentation profiles.
 - Added D&D tabletop, modern simulation, mystery investigation, and general genre-narrative prompt contracts.
 - Prevented incidental in-world vocabulary from switching an active roleplay mode; added explicit mode replacement and host bootstrap.
 - Persisted the active mode in snapshot schema v6 and preserved v1-v5 migration without assigning legacy sessions an inferred mode.
 - Added regression tests for D&D/modern switching, campaign bootstrap, false-positive avoidance, and snapshot compatibility.
-- v4.9 selects presentation only; tabletop rules and action adjudication remain future work.
+- the presentation milestone selects presentation only; tabletop rules and action adjudication remain future work.
 
-# v4.8.0 — World State Grounding & Scene Causality
+# Earlier milestone: World State Grounding & Scene Causality
 
 - Added source-backed environmental activity records on the existing temporal world-state ledger; no parallel store or snapshot migration.
 - Added exact location scoping, time-valid states, review gates, and explicit observation modalities/channels.
@@ -67,7 +67,7 @@
 - Integrated fail-closed environmental grounding and added operational-district/active-expansion regressions.
 - Preserved v1-v5 snapshot compatibility and immutable lorebook storage.
 
-# v4.7.0 — World, NPC & Knowledge Evolution
+# Earlier milestone: World, NPC & Knowledge Evolution
 
 - Extended the existing temporal world-state engine with persistent entity identities for characters, organizations, projects, places, scenes, situations, assets, and events.
 - Added reviewable, time-scoped world facts for current/planned/historical state transitions. Projects and other durable entities can progress without overwriting earlier phases.
@@ -79,7 +79,7 @@
 - Added host APIs and integration docs. The lorebook remains immutable; live session entities still need to be registered by the host/agent.
 - Added v4.7 regression tests for project history, age, review gates, personality evolution, relationship lifecycle, knowledge provenance, and snapshot/context restoration.
 
-# v4.6.0 — Individual NPC Identity & Relationship Graph
+# Earlier milestone: Individual NPC Identity & Relationship Graph
 
 - Added a universal, source-backed NPC profile registry for personality, traits, values, motivations, fears, habits, emotional triggers, decision style, social behavior, boundaries, contradictions, and relationship context.
 - Added accepted-profile-only prompt rendering. Missing or candidate profiles explicitly prohibit invented stable personality facts.
@@ -87,7 +87,7 @@
 - Added backward-compatible v3.7-v4.5 snapshot migration to empty NPC profile and relationship stores.
 - Added regression tests for profile individuality, provenance, review gating, persistence, and explicit relationship direction.
 
-# v4.5.0 — Structured Memory Summaries & Reviewable Grouping
+# Earlier milestone: Structured Memory Summaries & Reviewable Grouping
 
 - Added a bounded structured-summary schema with category sections, provenance, evidence class, and review status.
 - Added stable Markdown rendering and grouping by memory kind plus review status.
@@ -102,7 +102,7 @@
 - Added parser and prompt regressions covering a child with both an adoptive mother and biological father, a separate legal guardian relationship, mirrored records, and explicit knowledge boundaries.
 - Expanded explicit shared-parent parsing for Indonesian/English sentence variants (including a parent having a child with another named parent and a child described as the biological child of both); spouse-role derivation now preserves a wife as stepmother and a husband as stepfather regardless of the biological parent's gender.
 
-## v4.4 — Host Runtime Integration & Memory Lifecycle
+## Earlier milestone: Host Runtime Integration & Memory Lifecycle
 
 - Added source-scoped `RoleplayMemoryEngine.removeSource()` for idempotent message deletion and rewind without deleting unrelated source records or episode identities.
 - Documented stable source-ID ingestion, same-ID replacement, completion-only assistant ingestion, candidate review defaults, and explicit attribution requirements.
@@ -111,7 +111,7 @@
 - Kept the existing ingestion, knowledge-isolation, episodic, timeline, and retrieval implementations as the canonical components; no parallel memory engine or retriever was introduced.
 - The original lorebook remains read-only and outside the repository.
 
-## v4.3 — Lexical Precision + Repository Integrity
+## Earlier milestone: Lexical Precision + Repository Integrity
 
 - Extended the existing multilingual analyzer so English light-stemming variants are added inside Indonesian-dominant, code-switched sentences while preserving exact surface tokens.
 - Replaced the raw-character fuzzy similarity calculation with trigram candidate generation followed by bounded optimal-string-alignment edit distance, including adjacent transpositions.
@@ -124,7 +124,7 @@
 - Updated npm package version to 4.3.0 and made the repository audit run before the build and synthetic Node tests.
 - Kept the original lorebook read-only and outside the repository; this release does not rewrite, normalize, or import the source corpus.
 
-## v3.1 — Narrative Continuity Engine
+## Earlier milestone: Narrative Continuity Engine
 
 - Added `narrativeContinuity.ts` for scene state, character presence/activity, pending intentions, explicit departures/arrivals, event persistence, and rewind/replay.
 - Added conservative roleplay turn hints while retaining the original input and action/dialogue/narration segmentation.
@@ -134,7 +134,7 @@
 - Added regression tests for intention-vs-completion, departure-vs-arrival, scene rewind, persistence, and biological-parent/in-law distinction.
 - Original lorebook remains outside the package and unchanged.
 
-## v3.2 — Temporal Intelligence + World State
+## Earlier milestone: Temporal Intelligence + World State
 
 - Added `temporalWorldState.ts` with valid-time and recorded-time tracking, provenance, confidence, planned/active/superseded/cancelled/disputed states, historical queries, event audit records, JSON persistence, and rollback/replay.
 - Added explicit plan activation so future intentions do not mutate current world truth until the host application confirms completion.
@@ -145,7 +145,7 @@
 - Kept all existing v3.1 modules unchanged; the new engine is a separate module and does not modify the immutable source lorebook.
 - Applied explanatory line comments to every executable line in the newly added TypeScript module and test file.
 
-## v3.3 — Character Mind & Social Relationship Semantics
+## Earlier milestone: Character Mind & Social Relationship Semantics
 
 - Added `characterMind.ts` for character-specific memories, beliefs, suspicions, goals, intentions, emotions, and opinions.
 - Mind records carry provenance, confidence, story-time validity, status, and rewindable source-event IDs.
@@ -156,7 +156,7 @@
 - Added explicit Dhanu/Satria/Siska canon: Satria is Dhanu's friend, CLO, trusted aide/right-hand man, and Siska's older brother; Siska is Dhanu's college friend; Satria is not Dhanu's biological brother; Dhanu addresses him as `Mas Satria`.
 - Added `characterMindSocial.test.ts` for privacy, subjective-belief semantics, address/kinship separation, persistence, and rewind behavior.
 
-## v3.4 — Advanced Entity Resolution + Speaker-Specific Addressing
+## Earlier milestone: Advanced Entity Resolution + Speaker-Specific Addressing
 
 - Added `entityResolution.ts` with canonical identity registration, explicit alias handling, honorific-aware exact matching, type constraints, confidence tracking, ambiguity reporting, and JSON persistence.
 - Added `SpeakerAddressBook` so address terms are scoped to an ordered speaker-target pair rather than becoming global aliases of a person.
@@ -170,7 +170,7 @@
 - Kept the original lorebook and all prior modules unchanged.
 
 
-## v3.4.1 — Corrected Hermawan speaker-specific family addresses
+## Earlier milestone: Corrected Hermawan speaker-specific family addresses
 
 - Updated Dhanu's Hermawan rule: `Papah Hermawan` remains preferred and `Papah` remains allowed.
 - Added Nadia-to-Hermawan `Papah` as Nadia's daughter-to-father address.
@@ -179,7 +179,7 @@
 - Added explicit Hermawan/Nadia and Citra/Nadia parent edges, Citra/Hermawan spouse edges, and Dhanu/Nadia spouse edges to the social canon.
 - Added regression coverage for Nadia and Citra target resolution, prompt rendering, and the distinction between Citra's spouse relationship and her address vocabulary.
 
-## v3.5 — Contradiction Detection & Fact Reconciliation
+## Earlier milestone: Contradiction Detection & Fact Reconciliation
 
 - Added `factReconciliation.ts` with provenance-backed claims, scoped assertions, predicate cardinality, valid-time overlap checks, open conflict records, explicit claim selection, false-positive dismissal, query filtering, prompt rendering, and JSON persistence.
 - Added conservative built-in single-valued predicate rules while requiring callers to declare unknown predicate cardinality before automatic conflict detection.
@@ -191,7 +191,7 @@
 - Kept the original lorebook immutable and outside the package.
 
 
-## v3.6 — Advanced Retrieval & Learning-to-Rank
+## Earlier milestone: Advanced Retrieval & Learning-to-Rank
 
 - Added `learningToRank.ts` with a normalized ranking feature schema, readable heuristic weights, dependency-free LambdaMART training, inference, JSON model validation/serialization, and nDCG@5/nDCG@10/MRR evaluation.
 - Added a second-stage reranker after BM25F, graph/entity expansion, roleplay facet searches, and RRF. The default heuristic mode works without labels; the LambdaMART mode requires a real trained model supplied by the app.
@@ -204,7 +204,7 @@
 - Kept the original lorebook read-only and outside the package; real-corpus evaluation was not run because the source lorebook was not included in the uploaded v3.5 archive.
 
 
-## v3.7 — Roleplay Memory Intelligence Engine
+## Earlier milestone: Roleplay Memory Intelligence Engine
 
 - Added `memoryIntelligence.ts` with exact-source memory records, roleplay-turn awareness frames, conservative bilingual memory-kind cues, deterministic importance scoring, lossless exact-duplicate grouping, review-only near-duplicate suggestions, exact-text prompt rendering, and non-cryptographic change fingerprints.
 - Added `incrementalMemoryIndex.ts` to synchronize memory records by stable source/revision fingerprints, incrementally update the existing `LorebookSearch`, remove stale records per source, enforce review lifecycle and strict per-character access, and persist/verify derived index manifests and snapshots.
@@ -219,7 +219,7 @@
 - Added explanatory comments to every executable line in all newly added/modified TypeScript modules and the new test file.
 - Verified strict TypeScript compilation and nine non-real-corpus regression test programs. The real-corpus integration test was not run because the original lorebook was not included in the uploaded v3.6 archive.
 
-## v3.8 — Episodic Memory & Geographic Identity
+## Earlier milestone: Episodic Memory & Geographic Identity
 
 - Added `episodicMemory.ts` to store one stable event record per visit, journey, celebration, milestone, or other occurrence, separate from the canonical location identity.
 - Added a conservative local candidate extractor that can split honeymoon and birthday cues into distinct candidate event IDs while preserving exact evidence text. Candidates remain unapproved and unknown until reviewed.
@@ -232,7 +232,7 @@
 - Expanded campaign snapshots to version 2 and retained compatibility with v3.7 version-1 snapshots.
 - Added agent integration and architecture documentation, including BM25 failure-mode analysis and host-app validation requirements.
 
-## v3.9 — Character Voice & Narrative Recall
+## Earlier milestone: Character Voice & Narrative Recall
 
 - Added `characterVoice.ts` for character-specific language fluency, permitted code-switching, prohibited languages, scene-sensitive register, and pair-specific pronouns/address forms.
 - Seeded the explicitly supplied Satria rules (`saya/Pak Dhanu` for professional scenes; `saya/kamu` or `Dhan` for daily scenes; no `gue/lu`) and Pak Ujang rules (Indonesian/Sundanese allowed; Javanese prohibited).
@@ -243,7 +243,7 @@
 - Advanced campaign snapshot schema to version 3 with migration support for v3.8 and v3.7 saves.
 
 
-## v4.0 — Indonesian Multilingual ColBERT Semantic Retrieval
+## Earlier milestone: Indonesian Multilingual ColBERT Semantic Retrieval
 
 - Added an optional Jina-ColBERT-v2 semantic retrieval lane with an Android ONNX Runtime bridge and a third-party dynamic-weight INT8 derivative.
 - Added exact model and tokenizer artifact hashes, a checksum-verifying downloader, and CC BY-NC 4.0 personal non-commercial attribution notes.
@@ -256,7 +256,7 @@
 - Verification: strict TypeScript compilation and 14 non-real-corpus test programs passed. The model weights were not downloaded or executed, Android/Kotlin Gradle compilation and tokenizer parity were not run, the POCO Pad was not benchmarked, and the real lorebook was not available for a corpus integration run.
 
  
-## v4.2 — Scene-Relative Timeline, Retrieval Evaluation & Observability
+## Earlier milestone: Scene-Relative Timeline, Retrieval Evaluation & Observability
 
 - Added scene-anchored relative date resolution for English and Indonesian expressions including yesterday, day before yesterday, tomorrow, day after tomorrow, kemarin lusa, lusa, and besok.
 - Added explicit calendar-label resolution such as "Sunday 12th" against the active scene month/year.
