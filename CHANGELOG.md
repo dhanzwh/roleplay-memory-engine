@@ -1,6 +1,6 @@
 # Unreleased
 
-- Added deterministic structured lorebook extraction for every imported chunk. Each record derives a conservative category, normalized explicit date/time, explicit location, explicitly labelled participants, labelled key/value fields, and typed search tags while preserving the original prose unchanged.
+- Added deterministic structured lorebook extraction for every imported chunk. Each record derives a conservative category, normalized explicit date/time, explicit location, explicitly labelled participants, labelled key/value fields, and typed search tags while preserving the original prose unchanged. The extracted structure is persisted as first-class `MemoryRecord.lorebookStructure` metadata and deeply detached through index reads and snapshots.
 - - Step-parent derivation now respects the explicit spouse role (`wife` versus `husband`) rather than assuming a biological father's spouse is always a stepmother. The step-parent's knowledge is propagated across the child's recorded biological-parent relationships, and the parser retains the actual affectionate address term from the same relationship statement.
 
 - Added explicit biological-father parsing and direct child-to-parent address guidance: a known biological mother is addressed as `Mama`/`Ibu` (or the explicitly established maternal term), not `Tante`/`Aunty`; a biological father uses an established paternal form.
