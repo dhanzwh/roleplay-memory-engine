@@ -36,11 +36,11 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 
 ## Current development checkpoint (2026-12-31, family relationship semantics and retrieval evaluation)
 
-- Engine implementation checkpoint: `b9e8f3a85991140a446e1724b0addfa41852135a`; CI [52942969178](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52942969178) passed type-check, build, and all 77 Node tests.
+- Engine implementation checkpoint: `c6fa9c2dc47a5b9b08cf51d0cc29aa1d87769e24`; CI [52943329705](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52943329705) passed type-check, build, all 77 Node tests, and 14 compiled TypeScript regression programs.
 - `CharacterRelationshipFact` adds identity-linked relationships with biological-parentage, co-residence, optional per-NPC `knownByCharacterIds`, and explanatory details. `contextPlanner` renders these as explicit facts and distinguishes biological parents from courtesy-family labels and non-biological household caregivers.
 - `buildLorebookCatalog()` now extracts unambiguous Indonesian/English biological-mother/child statements and mirrors the relationship across both character records. If the source explicitly says the child was told/understands, the child ID is retained in the knowledge boundary. This is intentionally conservative; it does not infer parentage from cousin links, shared homes, or vague prose.
 - Labelled retrieval-quality tests now include paraphrase variants and strict knowledge boundaries; no production ranking weights were tuned.
-- RoleplAI vendored source sync checkpoint: `c7f00733caeb143abdd001228a0d67aef0f7cb0a`; app CI [52942777578](https://github.com/dhanzwh/RoleplAI/actions/runs/52942777578) passed live upstream parity, type-check, Memory V4 tests, and app build. Android APK [52942777601](https://github.com/dhanzwh/RoleplAI/actions/runs/52942777601) is still building; verify artifact upload before claiming a new APK.
+- RoleplAI vendored source sync checkpoint: `52f7898ebf49229ae1300bfe86aac144928ea388`; app CI [52943360245](https://github.com/dhanzwh/RoleplAI/actions/runs/52943360245) passed live upstream parity, type-check, Memory V4 tests, and app build. Android APK workflow [52943360319](https://github.com/dhanzwh/RoleplAI/actions/runs/52943360319) is still building; verify artifact upload before claiming a new APK.
 - No package-version or snapshot-schema bump. No private lorebook or roleplay transcript was committed.
 
 ## Current development checkpoint (2026-12-30, namespace and Indonesian addressing)
