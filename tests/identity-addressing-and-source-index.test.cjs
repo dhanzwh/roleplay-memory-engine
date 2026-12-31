@@ -186,6 +186,27 @@ test('lorebook parser links an explicitly identified biological mother to her ch
   assert.ok(!arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === vanya.id && fact.coResident), 'Vanya is not inferred as a co-resident from the negated clause');
 });
 
+test('shared-parent statements link a child to both biological parents', () => {
+  const catalog = buildLorebookCatalog([
+    '1. KARAKTER',
+    '* Arkan',
+    '  - Arkan is a biological child of Dhanu and Vanya.',
+    '* Dhanu',
+    '  - Dhanu had Arkan with Vanya outside marriage. Dhanu is the father.',
+    '* Vanya',
+    '  - Vanya is Nadia’s cousin and Arkan’s mother.',
+    '2. TEMPAT',
+    '* Wedding venue',
+  ].join('\\n'));
+
+  const arkan = catalog.characters.find(character => character.name === 'Arkan');
+  const dhanu = catalog.characters.find(character => character.name === 'Dhanu');
+  const vanya = catalog.characters.find(character => character.name === 'Vanya');
+  assert.ok(arkan && dhanu && vanya, 'all three canonical family members are parsed');
+  assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === dhanu.id && fact.biological), 'shared-parent wording identifies Dhanu as a biological parent');
+  assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === vanya.id && fact.biological), 'shared-parent wording identifies Vanya as a biological parent');
+});
+
 test('NPC relationship facts respect explicit character knowledge boundaries', () => {
   const plan = planContext(new LorebookSearch(), {
     maxContextTokens: 4096,
