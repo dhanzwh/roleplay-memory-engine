@@ -312,6 +312,20 @@ assert(adoptionProfile?.rendered.includes('ADOPTIVE PARENT BOND: Maya'), 'adopti
 assert(adoptionProfile?.rendered.includes('ADOPTIVE MATERNAL ADDRESS:'), 'adoptive mother receives maternal address guidance without biological conflation');
 assert(adoptionProfile?.rendered.includes('LEGAL GUARDIANSHIP: Maya'), 'legal guardian is rendered as a legal role, not parentage');
 
+const sharedParentCatalog = buildLorebookCatalog(`1. KARAKTER
+* Dhanu
+- Dhanu is the CEO and had Arkan with Vanya outside marriage.
+* Vanya
+- Vanya is Nadia's cousin.
+* Arkan
+- Arkan is a biological child of Dhanu and Vanya.
+2. TEMPAT
+`); // Ensures both "had a child with" and "child of X and Y" phrasings preserve both biological parents.
+const sharedParentArkan = sharedParentCatalog.characters.find(character => character.name === 'Arkan');
+assert(sharedParentArkan, 'shared-parent wording retains Arkan as a canonical character');
+assert(sharedParentArkan.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Dhanu' && fact.biological), 'shared-parent wording retains Dhanu as Arkan’s biological parent');
+assert(sharedParentArkan.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Vanya' && fact.biological), 'shared-parent wording retains Vanya as Arkan’s biological parent');
+
 const linkStore = new EpisodicMemoryStore(); // Creates a separate event ledger to verify source-memory reverse links across multiple episodes.
 for (const id of ['episode:linked-a', 'episode:linked-b']) linkStore.record({
   id,
