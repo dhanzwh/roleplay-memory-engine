@@ -192,6 +192,69 @@ const sceneOnlyAddressPlan = planContext(new LorebookSearch(), {
 }); // Ensures a current scene that uses the conflicting honorifics activates the correction even when stored profile metadata has no address field.
 assert(sceneOnlyAddressPlan.characters[0].rendered.includes('never use both "Mas" and "Abang" to address this same person in one sentence'), 'current scene wording activates the Indonesian no-stacking rule without dedicated profile metadata'); // Prevents the fix from depending on a manually populated addressing field.
 
+const blendedFamilyPlan = planContext(new LorebookSearch(), {
+  maxContextTokens: 8192,
+  maxOutputTokens: 512,
+  loreShare: 0.8,
+  query: 'Arkan is speaking with Vanya at the wedding while Dhanu and Nadia are nearby.',
+  messages: [],
+  characters: [
+    {
+      id: 'character:arkan',
+      name: 'Arkan',
+      age: 4,
+      relationships: ['Vanya is Nadia’s cousin on Nadia’s father’s side.'],
+      relationshipFacts: [
+        {
+          relatedCharacterId: 'character:vanya',
+          relatedCharacterName: 'Vanya',
+          relationship: 'biological mother',
+          biological: true,
+          knownByCharacterIds: ['character:arkan', 'character:vanya', 'character:dhanu', 'character:nadia'],
+          details: 'Arkan has been told repeatedly and understands that Vanya is his biological mother.',
+        },
+        {
+          relatedCharacterId: 'character:dhanu',
+          relatedCharacterName: 'Dhanu',
+          relationship: 'biological father',
+          biological: true,
+          coResident: true,
+          knownByCharacterIds: ['character:arkan', 'character:dhanu', 'character:nadia'],
+        },
+        {
+          relatedCharacterId: 'character:nadia',
+          relatedCharacterName: 'Nadia',
+          relationship: "stepmother (biological father's wife)",
+          biological: false,
+          coResident: true,
+          knownByCharacterIds: ['character:arkan', 'character:dhanu', 'character:nadia'],
+          details: 'Arkan loves Nadia and calls her Bunda as his mother in daily family life.',
+        },
+      ],
+    },
+    {
+      id: 'character:vanya',
+      name: 'Vanya',
+      relationshipFacts: [{
+        relatedCharacterId: 'character:arkan',
+        relatedCharacterName: 'Arkan',
+        relationship: 'biological son',
+        biological: true,
+        knownByCharacterIds: ['character:arkan', 'character:vanya', 'character:dhanu', 'character:nadia'],
+      }],
+    },
+    { id: 'character:dhanu', name: 'Dhanu' },
+    { id: 'character:nadia', name: 'Nadia' },
+  ],
+}); // Models a blended household where biological parentage, step-parent care, and a cousin link must not be conflated.
+const arkanFamilyProfile = blendedFamilyPlan.characters.find(character => character.id === 'character:arkan');
+assert(arkanFamilyProfile, 'Arkan profile is active in the wedding scene');
+assert(arkanFamilyProfile.rendered.includes('DIRECT MATERNAL ADDRESS: When Arkan speaks directly to Vanya'), 'Arkan receives a direct biological-mother address rule for Vanya');
+assert(arkanFamilyProfile.rendered.includes('Never call this person "Tante" or "Aunty"'), 'the biological mother cannot be downgraded to an aunt/courtesy title');
+assert(arkanFamilyProfile.rendered.includes('STEP-PARENT BOND: Nadia is an established step-parent/household parent of Arkan'), 'Nadia remains an emotionally meaningful non-biological stepmother');
+assert(arkanFamilyProfile.rendered.includes('calls her Bunda'), 'the established Bunda address is preserved as a family bond');
+assert(arkanFamilyProfile.rendered.includes('A cousin relationship to another parent does not override'), 'Vanya’s cousin relationship to Nadia cannot override Vanya’s motherhood');
+
 const linkStore = new EpisodicMemoryStore(); // Creates a separate event ledger to verify source-memory reverse links across multiple episodes.
 for (const id of ['episode:linked-a', 'episode:linked-b']) linkStore.record({
   id,
