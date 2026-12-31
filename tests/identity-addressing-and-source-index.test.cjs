@@ -111,7 +111,7 @@ test('explicit biological parentage outranks aunt/courtesy labels and stays dist
   assert.ok(vanya, 'Vanya profile is active');
   assert.match(arkan.rendered, /Vanya: biological mother, not aunt \(biological\)/);
   assert.match(arkan.rendered, /Arkan has been told repeatedly that Vanya is his real mother and understands this/);
-  assert.match(arkan.rendered, /Nadia: father’s wife and household caregiver, not biological mother \(co-resident household\)/);
+  assert.match(arkan.rendered, /Nadia: stepmother (father's wife and household caregiver), not biological mother \(co-resident household\)/);
   assert.match(arkan.rendered, /Do not replace a biological parent with an aunt\/uncle/);
   assert.match(arkan.rendered, /DIRECT MATERNAL ADDRESS: When Arkan speaks directly to Vanya.*Mama.*Ibu.*Tante.*Aunty/);
   assert.match(arkan.rendered, /STEP-PARENT BOND: Nadia is an established step-parent.*Bunda/);
