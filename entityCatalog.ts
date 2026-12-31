@@ -727,9 +727,9 @@ function attachExplicitBiologicalParentFacts(text: string, characters: Character
         const otherName = escapeRegex(otherParent.name);
         const pair = '(?:' + parentName + '\\s+(?:dan|and)\\s+' + otherName + '|' + otherName + '\\s+(?:dan|and)\\s+' + parentName + ')';
         const parentsHadChild = new RegExp(pair + '\\s+(?:telah\\s+|sudah\\s+)?(?:memiliki|mempunyai|punya|had|have)\\s+(?:(?:anak|a child|a son|a daughter)\\s+(?:bernama|named)\\s+)?' + childName, 'iu');
-        const parentHadChildWith = new RegExp(parentName + '\\s+(?:telah\\s+|sudah\\s+)?(?:memiliki|mempunyai|punya|had|have)\\s+' + childName + '\\s+(?:bersama|with)\\s+' + otherName, 'iu');
-        const otherParentHadChildWith = new RegExp(otherName + '\\s+(?:telah\\s+|sudah\\s+)?(?:memiliki|mempunyai|punya|had|have)\\s+' + childName + '\\s+(?:bersama|with)\\s+' + parentName, 'iu');
-        const childOfBoth = new RegExp(childName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?(?:anak kandung|putra kandung|putri kandung|biological child|biological son|biological daughter)\\s+(?:dari|of)\\s+' + pair, 'iu');
+        const parentHadChildWith = new RegExp(parentName + '[^\\n.]{0,80}\\b(?:telah\\s+|sudah\\s+)?(?:memiliki|mempunyai|punya|had|have)\\s+' + childName + '\\s+(?:bersama|with)\\s+' + otherName, 'iu');
+        const otherParentHadChildWith = new RegExp(otherName + '[^\\n.]{0,80}\\b(?:telah\\s+|sudah\\s+)?(?:memiliki|mempunyai|punya|had|have)\\s+' + childName + '\\s+(?:bersama|with)\\s+' + parentName, 'iu');
+        const childOfBoth = new RegExp(childName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?(?:a|an)?\\s*(?:anak kandung|putra kandung|putri kandung|biological child|biological son|biological daughter)\\s+(?:dari|of)\\s+' + pair, 'iu');
         return parentsHadChild.test(evidence) || parentHadChildWith.test(evidence) || otherParentHadChildWith.test(evidence) || childOfBoth.test(evidence);
       });
       if (!motherPattern.test(evidence) && !fatherPattern.test(evidence) && !childPattern.test(evidence) && !sharedParentPattern) continue;
