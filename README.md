@@ -26,6 +26,7 @@ See [Campaign Genre, Purpose & Presentation Recognition](./V4.9_ROLEPLAY_MODE.md
 ## What it does
 
 - Retrieves source-backed memories with a deterministic lexical index and optional semantic retrieval.
+- Supports optional on-device EmbeddingGemma 2 dense recall and Qwen3 cross-encoder reranking through a native Android bridge; BM25F remains the no-model fallback.
 - Keeps repeated visits to the same place as separate episodic events.
 - Tracks fictional valid-time separately from database recording time.
 - Resolves relative dates against the active roleplay scene, not the computer clock.
@@ -36,15 +37,15 @@ See [Campaign Genre, Purpose & Presentation Recognition](./V4.9_ROLEPLAY_MODE.md
 - Distinguishes what each NPC witnessed, was told, heard as rumor, or inferred.
 - Exposes retrieval diagnostics and ranking metrics so failures can be measured instead of guessed.
 
-## v4.8 highlights
+## World-state grounding highlights
 
 - Environmental activities are source-backed, time-valid, review-gated, and scoped to exact scene locations.
 - Operational parent locations and child-zone construction remain independent; specific ambience requires an accepted activity and registered effect.
 - Phone-call audibility is separate from on-site perception, and unsupported machinery/sounds are not invented as canon.
 
-See [World State Grounding & Scene Causality v4.8](./V4.8_WORLD_STATE_GROUNDING.md).
+See [World State Grounding & Scene Causality](./V4.8_WORLD_STATE_GROUNDING.md).
 
-## v4.7 highlights
+## World and NPC evolution highlights
 
 - Durable world entities and time-bounded facts let projects, organizations, places, assets, situations, and characters evolve while preserving prior state.
 - Project phases and other future changes remain explicitly planned until a source-backed completion/transition is recorded.
@@ -53,21 +54,21 @@ See [World State Grounding & Scene Causality v4.8](./V4.8_WORLD_STATE_GROUNDING.
 - NPC knowledge distinguishes witnessed, told/reported, rumor, and inference, with story-time permissions and separate identity vs. knowledge perspectives.
 - Existing geography, narrative continuity, episodic memory, character mind, and social graph modules remain canonical; no duplicate place, scene, or relationship system is introduced.
 
-See [World, Character & Knowledge Evolution v4.7](./docs/WORLD_AND_NPC_EVOLUTION_V4.7.md).
+See [World, Character & Knowledge Evolution](./docs/WORLD_AND_NPC_EVOLUTION_V4.7.md).
 
-## v4.6 highlights
+## NPC identity and relationship highlights
 
 - Individual NPC profiles cover personality, traits, values, motivations, fears, habits, emotional triggers, decision style, social behavior, boundaries, and nuance.
 - The existing explicit social relationship graph is integrated into perspective-scoped context. No campaign cast is hard-coded into the universal engine.
 - Candidate profiles remain out of generation context until accepted; missing profiles do not invite invented character traits.
 
-## v4.5 highlights
+## Structured memory summaries
 
 - Structured memory summaries with category grouping, readable Markdown rendering, source references, evidence labels, and explicit review states.
 - Legacy plain-text summary compatibility and bounded malformed-output fallback.
 - Presentation grouping never merges or deletes source records.
 
-## v4.4 highlights
+## Host runtime lifecycle
 
 ### Host runtime lifecycle
 
@@ -75,9 +76,9 @@ The engine now exposes source-scoped removal for message edits, deletion, and re
 
 Host integrations must pass only authoritative fictional scene-time anchors and must not inject legacy and v4 retrieved-memory blocks together. Use shadow mode for comparison or v4 mode for the single prompt source.
 
-See [Runtime Integration v4.4](./docs/ROLEPLAY_RUNTIME_INTEGRATION_V4.4.md).
+See [Runtime Integration Guide](./docs/ROLEPLAY_RUNTIME_INTEGRATION_V4.4.md).
 
-## v4.3 highlights
+## Language and retrieval precision
 
 ### Indonesian-English code-switching and typo precision
 
@@ -85,7 +86,7 @@ The shared language analyzer now adds lightweight English morphology for eligibl
 
 Search diagnostics expose `lexicalExpansions` so the host can inspect which exact, stem, slang, synonym, and fuzzy terms were actually admitted to a query. Fuzzy matching never creates entity identities or grants character knowledge.
 
-See [Lexical Precision v4.3](./docs/LEXICAL_PRECISION_V4.3.md).
+See [Lexical Precision Guide](./docs/LEXICAL_PRECISION_V4.3.md).
 
 ### Repository integrity and file documentation
 
@@ -93,7 +94,7 @@ See [Lexical Precision v4.3](./docs/LEXICAL_PRECISION_V4.3.md).
 
 See [Repository File Catalog](./FILE_CATALOG.md).
 
-## v4.2 highlights
+## Scene-relative timeline and retrieval evaluation
 
 ### Scene-relative timeline
 
@@ -112,13 +113,13 @@ If the active scene is Tuesday 14 January 2025, an event labelled Sunday 12th is
 
 The engine also searches a bounded nearby-day window by default, so a relevant recent event can enter an NPC's context even when the latest user message does not repeat its date. Strict character-knowledge filtering still applies.
 
-See [Relative Story Time v4.2](./docs/RELATIVE_STORY_TIME_V4.2.md).
+See [Relative Story Time Guide](./docs/RELATIVE_STORY_TIME_V4.2.md).
 
 ### Retrieval evaluation
 
 The new evaluation module computes Precision@K, Recall@K, MRR, nDCG@K, first relevant rank, missed relevant IDs, and unexpected top results. Runtime diagnostics expose lexical and timeline candidate counts and the exact date windows searched.
 
-See [Retrieval Evaluation v4.2](./docs/RETRIEVAL_EVALUATION.md).
+See [Retrieval Evaluation Guide](./docs/RETRIEVAL_EVALUATION.md).
 
 ## Architecture
 
