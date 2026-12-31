@@ -10,7 +10,7 @@
     "check": "tsc --noEmit -p tsconfig.json",
     "test": "npm run audit:repo && npm run build && node --test tests/*.test.cjs && npm run test:typescript",
     "audit:repo": "node scripts/repository-audit.cjs",
-    "test:typescript": "node --test dist/androidSemanticBridge.test.js dist/characterMindSocial.test.js dist/entityResolution.test.js dist/episodicGeography.test.js dist/factReconciliation.test.js dist/learningToRank.test.js dist/lorebookStructure.test.js dist/narrativeContinuity.test.js dist/onDeviceDenseRetrieval.test.js dist/narrativeVoice.test.js dist/roleplayKnowledge.test.js dist/roleplayMemoryEngine.test.js dist/semanticEngine.test.js dist/semanticRetrieval.test.js dist/temporalWorldState.test.js dist/contextAssemblyRegression.test.js dist/androidNativeModelBridge.test.js dist/onDeviceDenseEngine.test.js"
+    "test:typescript": "node --test dist/androidSemanticBridge.test.js dist/characterMindSocial.test.js dist/entityResolution.test.js dist/episodicGeography.test.js dist/factReconciliation.test.js dist/learningToRank.test.js dist/lorebookStructure.test.js dist/narrativeContinuity.test.js dist/onDeviceDenseRetrieval.test.js dist/narrativeVoice.test.js dist/roleplayKnowledge.test.js dist/roleplayMemoryEngine.test.js dist/semanticEngine.test.js dist/semanticRetrieval.test.js dist/temporalWorldState.test.js dist/contextAssemblyRegression.test.js dist/androidNativeModelBridge.test.js dist/onDeviceDenseEngine.test.js dist/lorebookMetadataReview.test.js"
   },
   "devDependencies": {
     "typescript": "5.7.3",
