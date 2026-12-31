@@ -295,6 +295,9 @@ function profileText(profile: CharacterProfile, hasIndonesianAddressCue = false)
       return `${profile.name} → ${fact.relatedCharacterName}: ${fact.relationship}${flags ? ` (${flags})` : ''}.${fact.details ? ` ${fact.details}` : ''}`;
     });
     add('Explicit family and household relationship facts', facts);
+    if (profile.relationshipFacts.some(fact => fact.biological && /\b(?:mother|father|parent|son|daughter|child)\b/i.test(fact.relationship))) {
+      lines.push('KINSHIP IDENTITY RULE: Preserve explicitly recorded biological parent-child relationships. Do not replace a biological parent with an aunt/uncle or other courtesy-family title. A step-parent, caregiver, or co-resident household member is not automatically a biological parent. A child can know their biological parent even while living in another household.');
+    }
   }
   add('Established forms of address', profile.addressing);
   const addressEvidence = [...(profile.addressing ?? []), ...(profile.relationships ?? []), ...(profile.facts ?? []), ...(profile.aliases ?? []), profile.description ?? ''].join(' '); // Detects explicit Indonesian kinship-address context without treating these terms as identity aliases.
