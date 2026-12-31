@@ -167,7 +167,8 @@ test('lorebook parser links an explicitly identified biological mother to her ch
     fact.relatedCharacterId === vanya.id &&
     fact.relationship === 'biological mother' &&
     fact.biological === true &&
-    fact.knownByCharacterIds?.includes(arkan.id)
+    fact.knownByCharacterIds?.includes(arkan.id) &&
+    fact.knownByCharacterIds?.includes(vanya.id)
   ), 'parser creates a biological-mother edge and records that Arkan knows it');
   assert.ok(vanya.relationshipFacts?.some(fact =>
     fact.relatedCharacterId === arkan.id && fact.relationship === 'biological child'
