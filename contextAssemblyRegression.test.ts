@@ -323,7 +323,7 @@ const sharedParentCatalog = buildLorebookCatalog(`1. KARAKTER
 `); // Ensures both "had a child with" and "child of X and Y" phrasings preserve both biological parents.
 const sharedParentArkan = sharedParentCatalog.characters.find(character => character.name === 'Arkan');
 assert(sharedParentArkan, 'shared-parent wording retains Arkan as a canonical character');
-assert(sharedParentArkan.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Dhanu' && fact.biological), 'shared-parent wording retains Dhanu as Arkan’s biological parent: ' + JSON.stringify({characters: sharedParentCatalog.characters.map(character => ({id: character.id, name: character.name})), facts: sharedParentArkan.relationshipFacts}));
+assert(sharedParentArkan.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Dhanu' && fact.biological), 'shared-parent wording retains Dhanu as Arkan’s biological parent');
 assert(sharedParentArkan.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Vanya' && fact.biological), 'shared-parent wording retains Vanya as Arkan’s biological parent');
 
 const linkStore = new EpisodicMemoryStore(); // Creates a separate event ledger to verify source-memory reverse links across multiple episodes.
