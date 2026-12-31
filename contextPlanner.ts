@@ -296,7 +296,7 @@ function profileText(profile: CharacterProfile, hasIndonesianAddressCue = false)
     });
     add('Explicit family and household relationship facts', facts);
     if (profile.relationshipFacts.some(fact => fact.biological && /\b(?:mother|father|parent|son|daughter|child)\b/i.test(fact.relationship))) {
-      lines.push('KINSHIP IDENTITY RULE: Preserve explicitly recorded biological parent-child relationships. Do not replace a biological parent with an aunt/uncle or other courtesy-family title. A step-parent, caregiver, or co-resident household member is not automatically a biological parent. A parent's cousin or other relative is not automatically the child's aunt/uncle when a direct biological parent relationship is explicitly recorded. A child can know their biological parent even while living in another household.');
+      lines.push('KINSHIP IDENTITY RULE: Preserve explicitly recorded biological parent-child relationships. Do not replace a biological parent with an aunt/uncle or other courtesy-family title. A step-parent, caregiver, or co-resident household member is not automatically a biological parent. A parent cousin or other relative is not automatically the child aunt/uncle when a direct biological parent relationship is explicitly recorded. A child can know their biological parent even while living in another household.');
     }
   }
   add('Established forms of address', profile.addressing);
