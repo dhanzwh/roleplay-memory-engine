@@ -34,6 +34,17 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 - RoleplAI source sync is complete at app code commit `6faa08a623e8ac6f2e021a88f8ed136d0e3d5cc4` (followed by sync-document updates); app CI [52758474991](https://github.com/dhanzwh/RoleplAI/actions/runs/52758474991) passed live upstream parity, type-check, deterministic Memory V4 tests, and app build. The Android APK workflow [52757662541](https://github.com/dhanzwh/RoleplAI/actions/runs/52757662541) was still running when this checkpoint was written.
 - No package-version bump or snapshot-schema change. No private lorebook, campaign, or chat data was added.
 
+## Current development checkpoint (2026-12-31, blended-family address semantics)
+
+- Engine implementation/test checkpoint: `c33f9284939203b0f69203296f422fbdc0f57af1`; the immediately preceding syntax correction is `62610dc2086594abd6ff89adc08624f04a34f101`.
+- The family relationship parser now recognizes explicit biological fathers as well as mothers. When a child is explicitly recorded as knowing a biological relationship, both child and named biological parent are included in that fact's knowledge boundary.
+- Explicit marriage plus biological parentage can derive a non-biological stepmother/stepfather relationship. Co-residence remains a separate fact; no parentage is inferred from living together. Explicit affectionate address evidence such as `Bunda` is retained in the step-parent fact details.
+- Prompt planning now tells a child to address a recorded biological mother as `Mama`/`Ibu` (or an explicitly established maternal form), never `Tante`/`Aunty`; a biological father receives paternal address guidance. A parent's cousin is not promoted to the child's aunt/uncle. Step-parent bonds remain meaningful without being mislabeled as biological parentage.
+- Regression fixtures cover six separate children, Nadia's five biological children, Arkan's distinct biological parentage, Nadia's non-biological stepmother role and `Bunda` address, co-residence, and the child's/parent's knowledge boundaries. No private lorebook or roleplay transcript was committed.
+- Engine CI [52944223940](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52944223940) is verifying the current source/test batch; verify its final conclusion before reporting green.
+- RoleplAI vendored source sync includes the current `contextPlanner.ts` and `entityCatalog.ts` at app commits `18b4ae082d9c1627dc8c572a620ed9ecc6deae36` and `28f46ddccbc0452a969a7975036a10d958f07eeb`; the app parity/build workflow for the latest app head still needs verification.
+- Next relationship-model priority: adoption and guardianship with explicit social/legal parent distinctions and knowledge boundaries. Retrieval ranking weights remain unchanged.
+
 ## Current development checkpoint (2026-12-31, family relationship semantics and retrieval evaluation)
 
 - Latest engine implementation checkpoint: `7ba6388219f652a651b3a9301bfc6327f348ba5a`; CI [52943831148](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52943831148) passed type-check, build, all 77 Node tests, and 14 compiled TypeScript regression programs.
