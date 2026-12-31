@@ -1,4 +1,4 @@
-/** v3.9 Roleplay Memory Engine: the app-facing facade for low-cost memory intake, consolidation, retrieval, and prompt assembly. */ // Explains that the engine composes deterministic modules and existing indexes instead of invoking a large language model.
+/** Alpha Roleplay Memory Engine: the app-facing facade for low-cost memory intake, consolidation, retrieval, and prompt assembly. */ // Explains that the engine composes deterministic modules and existing indexes instead of invoking a large language model.
 
 import { estimateTokens } from './scene'; // Reuses the project's local token estimator when the host application does not provide its real tokenizer.
 import { IncrementalMemoryIndex } from './incrementalMemoryIndex'; // Uses the incremental index to avoid rebuilding unrelated memory postings.
@@ -35,7 +35,7 @@ import { renderRoleplayModePrompt, resolveRoleplayMode as resolveCampaignRolepla
 import type { RoleplayModeDetectionInput, RoleplayModeProfile, RoleplayModeResolution } from './roleplayMode';
 
 export interface MemoryEngineSnapshot {
-  version: 6; // Identifies the v4.9 snapshot schema with persisted campaign genre/purpose presentation state.
+  version: 6; // Identifies the current snapshot schema with persisted campaign genre/purpose presentation state.
   roleplayMode: RoleplayModeProfile | null; // Persists the active per-session genre and purpose contract without changing source memories.
   revision: number; // Stores the engine-level revision for campaign-save and incremental-sync diagnostics.
   records: MemoryRecord[]; // Stores all source-backed memories without rewriting the original lorebook or chat text.
@@ -50,12 +50,12 @@ export interface MemoryEngineSnapshot {
   knowledge: KnowledgeGraphSnapshot;
 }
 
-export type LegacyV5MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'roleplayMode'> & { version: 5 }; // Preserves v4.8 campaigns before genre/purpose metadata existed.
+export type LegacyV5MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'roleplayMode'> & { version: 5 }; // Preserves campaigns saved before genre/purpose metadata existed.
 export type LegacyV4MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'worldState' | 'knowledge' | 'roleplayMode'> & { version: 4; npcProfiles: NpcProfileSnapshot | LegacyNpcProfileSnapshot; social: SocialGraphSnapshot | LegacySocialGraphSnapshot };
-export type LegacyV3MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'npcProfiles' | 'social' | 'worldState' | 'knowledge' | 'roleplayMode'> & { version: 3 }; // Preserves the exact v4.5 snapshot shape for backward-compatible migration.
+export type LegacyV3MemoryEngineSnapshot = Omit<MemoryEngineSnapshot, 'version' | 'npcProfiles' | 'social' | 'worldState' | 'knowledge' | 'roleplayMode'> & { version: 3 }; // Preserves an earlier snapshot shape for backward-compatible migration.
 
-export interface LegacyV2MemoryEngineSnapshot { // Defines the v3.8 snapshot shape accepted for backward-compatible campaign loading.
-  version: 2; // Identifies the snapshot schema that already contains event and geographic sidecars but not v3.9 modules.
+export interface LegacyV2MemoryEngineSnapshot { // Defines an earlier snapshot shape accepted for backward-compatible campaign loading.
+  version: 2; // Identifies a legacy snapshot schema with event and geographic sidecars.
   revision: number; // Preserves the original campaign memory revision.
   records: MemoryRecord[]; // Preserves all source-backed memory records from the previous engine version.
   indexManifest: MemoryIndexManifest; // Preserves the previous derived-index fingerprint manifest.
@@ -63,8 +63,8 @@ export interface LegacyV2MemoryEngineSnapshot { // Defines the v3.8 snapshot sha
   geography: GeographicRegistrySnapshot; // Preserves existing canonical country and location identities.
 } // Ends LegacyV2MemoryEngineSnapshot.
 
-export interface LegacyMemoryEngineSnapshot { // Defines the v3.7 snapshot shape accepted for backward-compatible campaign loading.
-  version: 1; // Identifies the original snapshot schema that did not yet contain episodic or geographic sidecars.
+export interface LegacyMemoryEngineSnapshot { // Defines the original snapshot shape accepted for backward-compatible campaign loading.
+  version: 1; // Identifies the original snapshot schema before episodic and geographic sidecars.
   revision: number; // Preserves the original campaign memory revision.
   records: MemoryRecord[]; // Preserves all source-backed memory records from the old save.
   indexManifest: MemoryIndexManifest; // Preserves the old memory index fingerprint manifest.
