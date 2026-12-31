@@ -95,6 +95,11 @@
 
 # Changelog
 
+## Unreleased
+
+- Added conservative Indonesian/English extraction for explicit adoptive parent-child and legal guardian/ward relationships. Adoptive parentage is typed separately from biological parentage; legal guardianship is not promoted to parenthood. Mirrored facts retain explicit child-awareness boundaries, and prompt context gives adoptive parents appropriate maternal/paternal address guidance without inventing parentage for guardians.
+- Added parser and prompt regressions covering a child with both an adoptive mother and biological father, a separate legal guardian relationship, mirrored records, and explicit knowledge boundaries.
+
 ## v4.4 — Host Runtime Integration & Memory Lifecycle
 
 - Added source-scoped `RoleplayMemoryEngine.removeSource()` for idempotent message deletion and rewind without deleting unrelated source records or episode identities.
