@@ -753,12 +753,14 @@ function attachExplicitBiologicalParentFacts(text: string, characters: Character
 
 function attachExplicitStepParentFacts(text: string, characters: CharacterRecord[]): void {
   const evidence = text.split('\n').map(line => line.trim().replace(/^[-*]\s*/, '')).filter(Boolean).join('\n');
-  const isSpouseOf = (spouse: CharacterRecord, parent: CharacterRecord): boolean => {
+  const spouseRoleOf = (spouse: CharacterRecord, parent: CharacterRecord): 'wife' | 'husband' | undefined => {
     const spouseName = escapeRegex(spouse.name);
     const parentName = escapeRegex(parent.name);
     const wife = new RegExp('(?:' + spouseName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?istri\\s+(?:dari\\s+|of\\s+)?' + parentName + '|' + parentName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?suami\\s+(?:dari\\s+|of\\s+)?' + spouseName + ')', 'iu');
     const husband = new RegExp('(?:' + spouseName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?suami\\s+(?:dari\\s+|of\\s+)?' + parentName + '|' + parentName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?istri\\s+(?:dari\\s+|of\\s+)?' + spouseName + ')', 'iu');
-    return wife.test(evidence) || husband.test(evidence);
+    if (wife.test(evidence)) return 'wife';
+    if (husband.test(evidence)) return 'husband';
+    return undefined;
   };
   for (const child of characters) {
     const biologicalParents = (child.relationshipFacts ?? []).filter(fact => fact.biological && /\b(?:biological father|biological mother|biological parent|father|mother|ayah kandung|ibu kandung)\b/iu.test(fact.relationship));
@@ -766,10 +768,12 @@ function attachExplicitStepParentFacts(text: string, characters: CharacterRecord
       const parent = characters.find(character => character.id === parentFact.relatedCharacterId);
       if (!parent) continue;
       for (const spouse of characters) {
-        if (spouse.id === parent.id || spouse.id === child.id || !isSpouseOf(spouse, parent)) continue;
+        if (spouse.id === parent.id || spouse.id === child.id) continue;
+        const spouseRole = spouseRoleOf(spouse, parent);
+        if (!spouseRole) continue;
         const isFather = /\b(?:father|ayah)\b/iu.test(parentFact.relationship);
         const isMother = /\b(?:mother|ibu)\b/iu.test(parentFact.relationship);
-        const relationship = isFather ? 'stepmother (biological father spouse)' : isMother ? 'stepfather (biological mother spouse)' : 'step-parent (biological parent spouse)';
+        const relationship = spouseRole === 'wife' ? 'stepmother (biological parent spouse)' : spouseRole === 'husband' ? 'stepfather (biological parent spouse)' : 'step-parent (biological parent spouse)';
         const biologicalParentIds = (child.relationshipFacts ?? []).filter(fact => fact.biological).map(fact => fact.relatedCharacterId);
         const relationshipKnownBy = unique([child.id, spouse.id, ...biologicalParentIds]);
         child.relationshipFacts = (child.relationshipFacts ?? []).map(fact =>
