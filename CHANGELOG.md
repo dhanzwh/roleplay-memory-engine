@@ -1,6 +1,7 @@
 # Unreleased
 
-- Step-parent derivation now respects the explicit spouse role (`wife` versus `husband`) rather than assuming a biological father's spouse is always a stepmother. The step-parent's knowledge is propagated across the child's recorded biological-parent relationships, and the parser retains the actual affectionate address term from the same relationship statement.
+- Added deterministic structured lorebook extraction for every imported chunk. Each record derives a conservative category, normalized explicit date/time, explicit location, explicitly labelled participants, labelled key/value fields, and typed search tags while preserving the original prose unchanged.
+- - Step-parent derivation now respects the explicit spouse role (`wife` versus `husband`) rather than assuming a biological father's spouse is always a stepmother. The step-parent's knowledge is propagated across the child's recorded biological-parent relationships, and the parser retains the actual affectionate address term from the same relationship statement.
 
 - Added explicit biological-father parsing and direct child-to-parent address guidance: a known biological mother is addressed as `Mama`/`Ibu` (or the explicitly established maternal term), not `Tante`/`Aunty`; a biological father uses an established paternal form.
 - Added conservative step-parent derivation from explicit parentage plus an explicit spouse relationship. The derived social parent remains non-biological, preserves co-residence and explicit affectionate forms such as `Bunda`, and does not overwrite the biological parent.
