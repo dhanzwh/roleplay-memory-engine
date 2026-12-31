@@ -24,7 +24,7 @@ import { searchCatalogBM25F, searchRoleplayHybrid } from './hybridRetrieval'; //
 import type { RankedSearchHit } from './hybridRetrieval'; // Uses the extended hit shape only when optional ranking diagnostics are requested.
 import type { LambdaMARTModel, RankFeatureWeights } from './learningToRank'; // Defines the optional loaded model and heuristic overrides accepted by planContext().
 import type { RoleplayKnowledgeGraph } from './knowledgeGraph';
-import type { LorebookCatalog, AssetRecord, CharacterRecord } from './entityCatalog';
+import type { LorebookCatalog, AssetRecord, CharacterRecord, CharacterRelationshipFact } from './entityCatalog';
 import { parseRoleplayInput } from './roleplayInput';
 import type { RoleplayInputAnalysis } from './roleplayInput';
 
@@ -47,22 +47,6 @@ export interface ChatMessage {
 }
 
 /** Structured canonical facts for characters; missing facts are simply omitted. */
-/** Explicit relationship fact between two canonical character identities. */
-export interface CharacterRelationshipFact {
-  relatedCharacterId: string;
-  relatedCharacterName: string;
-  /** Relationship from the owning profile's perspective, e.g. "biological mother". */
-  relationship: string;
-  /** Distinguishes biological parentage from caregiving or household roles. */
-  biological?: boolean;
-  /** True when the characters currently share a household; this does not imply parentage. */
-  coResident?: boolean;
-  /** If present, only these character perspectives know this relationship fact. */
-  knownByCharacterIds?: string[];
-  /** Optional context such as "Arkan has been told and understands this". */
-  details?: string;
-}
-
 export interface CharacterProfile {
   id?: string;
   name: string;
