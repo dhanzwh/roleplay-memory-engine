@@ -29,6 +29,8 @@ export interface CharacterRelationshipFact {
   relationship: string;
   /** Distinguishes biological parentage from caregiving or household roles. */
   biological?: boolean;
+  /** Explicit non-biological legal/social parent status; never inferred from co-residence. */
+  parentStatus?: 'adoptive' | 'legal-guardian';
   /** True when the characters currently share a household; this does not imply parentage. */
   coResident?: boolean;
   /** If present, only these character perspectives know this relationship fact. */
@@ -751,6 +753,56 @@ function attachExplicitBiologicalParentFacts(text: string, characters: Character
   }
 }
 
+/** Extracts only explicitly stated adoption and legal-guardianship facts.
+ * Adoption is a non-biological parent relationship; guardianship is a legal
+ * responsibility and must never be promoted to parenthood by itself. */
+function attachExplicitAdoptionAndGuardianshipFacts(text: string, characters: CharacterRecord[]): void {
+  const evidence = text.split('\\n').map(line => line.trim().replace(/^[-*]\\s*/, '')).filter(Boolean).join('\\n');
+  for (const child of characters) {
+    for (const parent of characters) {
+      if (child.id === parent.id) continue;
+      const childName = escapeRegex(child.name);
+      const parentName = escapeRegex(parent.name);
+      const adoptiveMother = new RegExp(parentName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?(?:ibu angkat|adoptive mother)\\s+(?:dari\\s+|of\\s+)?' + childName, 'iu');
+      const adoptiveFather = new RegExp(parentName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?(?:ayah angkat|adoptive father)\\s+(?:dari\\s+|of\\s+)?' + childName, 'iu');
+      const adoptiveParent = new RegExp(parentName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?(?:orang tua angkat|adoptive parent)\\s+(?:dari\\s+|of\\s+)?' + childName, 'iu');
+      const adoptedChild = new RegExp(childName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?(?:anak angkat|adopted child|adopted son|adopted daughter)\\s+(?:dari\\s+|of\\s+)?' + parentName, 'iu');
+      const adoptionVerb = new RegExp(parentName + '\\s+(?:telah\\s+)?(?:mengadopsi|mengangkat)\\s+' + childName + '(?:\\s+sebagai\\s+anak(?:nya)?)?|'+parentName+'\\s+(?:has\\s+)?adopted\\s+'+childName, 'iu');
+      const motherMatch = adoptiveMother.test(evidence);
+      const fatherMatch = adoptiveFather.test(evidence);
+      const adoptionMatch = motherMatch || fatherMatch || adoptiveParent.test(evidence) || adoptedChild.test(evidence) || adoptionVerb.test(evidence);
+      const guardian = new RegExp(parentName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?(?:wali(?:\\s+(?:hukum|sah))?|legal guardian|guardian)\\s+(?:dari\\s+|of\\s+)?' + childName, 'iu');
+      const underGuardianship = new RegExp(childName + '\\s+(?:berada\\s+di\\s+bawah\\s+perwalian|is\\s+under\\s+(?:the\\s+)?guardianship\\s+of)\\s+' + parentName, 'iu');
+      const guardianMatch = guardian.test(evidence) || underGuardianship.test(evidence);
+      if (!adoptionMatch && !guardianMatch) continue;
+      const awarenessPattern = new RegExp(childName + '[^\\n.]{0,180}(?:sudah|telah|pernah)\\s+(?:diberi tahu|diberitahu|dijelaskan|tahu|memahami)|(?:diberi tahu|diberitahu|dijelaskan|told|explained to)[^\\n.]{0,180}' + childName, 'iu');
+      const childKnows = awarenessPattern.test(evidence);
+      const knownByCharacterIds = unique([parent.id, ...(childKnows ? [child.id] : [])]);
+      if (adoptionMatch) {
+        const relationship = motherMatch ? 'adoptive mother' : fatherMatch ? 'adoptive father' : 'adoptive parent';
+        child.relationshipFacts = uniqueRelationshipFacts([
+          ...(child.relationshipFacts ?? []),
+          { relatedCharacterId: parent.id, relatedCharacterName: parent.name, relationship, biological: false, parentStatus: 'adoptive', knownByCharacterIds, details: 'Explicit adoption establishes a non-biological parent-child relationship; do not rewrite or erase any separately recorded biological parentage.' + (childKnows ? ' The child has explicitly been told and knows about the adoption.' : '') },
+        ]);
+        parent.relationshipFacts = uniqueRelationshipFacts([
+          ...(parent.relationshipFacts ?? []),
+          { relatedCharacterId: child.id, relatedCharacterName: child.name, relationship: 'adopted child', biological: false, parentStatus: 'adoptive', knownByCharacterIds, details: 'This is an explicitly recorded adoptive parent-child relationship, distinct from biological parentage.' },
+        ]);
+      }
+      if (guardianMatch) {
+        child.relationshipFacts = uniqueRelationshipFacts([
+          ...(child.relationshipFacts ?? []),
+          { relatedCharacterId: parent.id, relatedCharacterName: parent.name, relationship: 'legal guardian', biological: false, parentStatus: 'legal-guardian', knownByCharacterIds, details: 'This character is the explicitly recorded legal guardian, not automatically a biological or adoptive parent.' + (childKnows ? ' The child has explicitly been told about the guardianship.' : '') },
+        ]);
+        parent.relationshipFacts = uniqueRelationshipFacts([
+          ...(parent.relationshipFacts ?? []),
+          { relatedCharacterId: child.id, relatedCharacterName: child.name, relationship: 'ward (legal guardianship)', biological: false, parentStatus: 'legal-guardian', knownByCharacterIds, details: 'This character is the explicitly recorded ward; guardianship does not by itself establish biological or adoptive parentage.' },
+        ]);
+      }
+    }
+  }
+}
+
 function attachExplicitStepParentFacts(text: string, characters: CharacterRecord[]): void {
   const evidence = text.split('\n').map(line => line.trim().replace(/^[-*]\s*/, '')).filter(Boolean).join('\n');
   const spouseRoleOf = (spouse: CharacterRecord, parent: CharacterRecord): 'wife' | 'husband' | undefined => {
@@ -873,6 +925,7 @@ function uniqueRelationshipFacts(facts: CharacterRelationshipFact[]): CharacterR
 export function buildLorebookCatalog(text: string): LorebookCatalog {
   const characters = dedupeCharacters([...extractCharacterCatalog(text), ...extractNarrativeCharacters(text)]);
   attachExplicitBiologicalParentFacts(text, characters);
+  attachExplicitAdoptionAndGuardianshipFacts(text, characters);
   attachExplicitCoResidenceFacts(text, characters);
   attachExplicitStepParentFacts(text, characters);
   // The source has a separate, explicitly named household-marriage section.
