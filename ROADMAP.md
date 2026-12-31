@@ -24,8 +24,8 @@ This roadmap tracks implementation work independently from package and feature-v
 - [x] Enrich every immutable lorebook import with typed search tags so metadata participates in the existing lexical index and reranking without changing ranking weights.
 - [x] Persist the extracted structure on `MemoryRecord.lorebookStructure`, deep-clone nested metadata on public reads, and round-trip it through the existing snapshot schema.
 - [x] Add regression coverage for mixed Indonesian/English event headers, missing metadata, source preservation, and automatic metadata indexing.
-- [ ] Split every dated event marker into an independent lorebook entry and expose a structured preview/management surface in RoleplAI.
-- [ ] Add safe migration/reprocessing for legacy lorebooks, then evaluate retrieval quality with labelled queries before changing ranking weights.
+- [x] Split dated event markers into independent chunks and expose structured preview and read-only entry browsing in RoleplAI.
+- [ ] Add safe migration/reprocessing for legacy lorebooks, editable metadata overlays, canonical entity resolution, and relationship/episode extraction; evaluate retrieval quality with labelled queries before changing ranking weights.
 
 ### 1. Reproducible context and retrieval benchmarks
 
@@ -73,14 +73,14 @@ This roadmap tracks implementation work independently from package and feature-v
 ## Deferred / gated
 
 - **LambdaMART training:** defer until a privacy-safe, human-labelled relevance dataset and reproducible train/validation split exist. Keep the deterministic heuristic as the baseline.
-- **Semantic model execution:** optional and outside this lightweight optimization track. Do not download or bundle large model weights, make semantic retrieval mandatory, or claim Android performance without device measurements.
+- **Semantic model execution:** optional and outside the default lightweight engine. The on-device dense retrieval contracts now support EmbeddingGemma 2 embeddings and a Qwen3 cross-encoder reranker through injected host adapters. Android model delivery/inference remains opt-in and must preserve BM25F fallback. Do not change ranking weights or claim device performance before labelled retrieval evaluation and physical-device measurements.
 - **Persistent BM25F catalog caching:** defer until catalog mutation and invalidation semantics can be made explicit. Object-identity-only caches risk stale character or asset data.
 - **Thermal and battery claims:** require measurements on the target Android device under a repeatable workload.
 
 ## Engineering invariants
 
 - TypeScript remains the canonical implementation.
-- No large ML model or heavyweight inference dependency is required for the default engine.
+- No large ML model or heavyweight inference dependency is required for the default engine; native embedding/reranking providers remain optional host adapters.
 - Keep hard knowledge, identity, geography, chronology, review, and episode eligibility checks ahead of ranking.
 - Preserve deterministic tie-breaking and source provenance.
 - Keep persisted snapshot schemas unchanged unless a separately reviewed migration is genuinely required.
