@@ -734,8 +734,8 @@ function attachExplicitBiologicalParentFacts(text: string, characters: Character
       });
       if (!motherPattern.test(evidence) && !fatherPattern.test(evidence) && !childPattern.test(evidence) && !sharedParentPattern) continue;
       const parentProfileEvidence = [parent.role ?? '', ...(parent.relationships ?? []), ...(parent.facts ?? [])].join(' ');
-      const isMother = motherPattern.test(evidence) || /\\b(?:mother|ibu kandung|ibu biologis)\\b/iu.test(parentProfileEvidence);
-      const isFather = fatherPattern.test(evidence) || /\\b(?:father|ayah kandung|ayah biologis)\\b/iu.test(parentProfileEvidence);
+      const isMother = motherPattern.test(evidence) || /\b(?:mother|ibu kandung|ibu biologis)\b/iu.test(parentProfileEvidence);
+      const isFather = fatherPattern.test(evidence) || /\b(?:father|ayah kandung|ayah biologis)\b/iu.test(parentProfileEvidence);
       const relationship = isMother ? 'biological mother' : isFather ? 'biological father' : 'biological parent';
       const knowledgePattern = new RegExp(childName + '[^\\n.]{0,180}(?:sudah|telah|pernah)\\s+(?:diberi tahu|diberitahu|dijelaskan|tahu|memahami)|(?:diberi tahu|diberitahu|dijelaskan|told|explained to)[^\\n.]{0,180}' + childName, 'iu');
       const childKnows = knowledgePattern.test(evidence);
