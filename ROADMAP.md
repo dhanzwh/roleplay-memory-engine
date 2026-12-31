@@ -18,6 +18,14 @@ This roadmap tracks implementation work independently from package and feature-v
 
 ## Next priorities
 
+### 0. Structured lorebook ingestion and management
+
+- [x] Add a deterministic, source-preserving structure extractor for lorebook category, explicit date/time, location, labelled participants, and labelled fields.
+- [x] Enrich every immutable lorebook import with typed search tags so metadata participates in the existing lexical index and reranking without changing ranking weights.
+- [x] Add regression coverage for mixed Indonesian/English event headers, missing metadata, source preservation, and automatic metadata indexing.
+- [ ] Split every dated event marker into an independent lorebook entry and expose a structured preview/management surface in RoleplAI.
+- [ ] Add safe migration/reprocessing for legacy lorebooks, then evaluate retrieval quality with labelled queries before changing ranking weights.
+
 ### 1. Reproducible context and retrieval benchmarks
 
 - [x] Extend the existing deterministic large-corpus harness rather than creating a duplicate tool.
