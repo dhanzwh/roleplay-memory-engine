@@ -750,6 +750,44 @@ function attachExplicitBiologicalParentFacts(text: string, characters: Character
   }
 }
 
+function attachExplicitCoResidenceFacts(text: string, characters: CharacterRecord[]): void {
+  const clauses = text.split('\n').flatMap(line => line.split(/[,;]|\b(?:but|however|tetapi|namun|melainkan)\b/iu)).map(value => value.trim()).filter(Boolean);
+  for (const clause of clauses) {
+    if (!/\b(?:tinggal|serumah|berdomisili|lives|resides|living)\b[^.]{0,80}\b(?:bersama|with)\b|\b(?:bersama|with)\b[^.]{0,80}\b(?:tinggal|serumah|lives|resides|living)\b/iu.test(clause)) continue;
+    const present = characters.filter(character =>
+      new RegExp('(?:^|[^\\p{L}\\p{N}])' + escapeRegex(character.name) + '(?:$|[^\\p{L}\\p{N}])', 'iu').test(clause)
+    );
+    for (let i = 0; i < present.length; i++) {
+      for (let j = i + 1; j < present.length; j++) {
+        const left = present[i];
+        const right = present[j];
+        left.relationshipFacts = uniqueRelationshipFacts([
+          ...(left.relationshipFacts ?? []),
+          {
+            relatedCharacterId: right.id,
+            relatedCharacterName: right.name,
+            relationship: 'co-resident household member',
+            biological: false,
+            coResident: true,
+            knownByCharacterIds: [left.id, right.id],
+          },
+        ]);
+        right.relationshipFacts = uniqueRelationshipFacts([
+          ...(right.relationshipFacts ?? []),
+          {
+            relatedCharacterId: left.id,
+            relatedCharacterName: left.name,
+            relationship: 'co-resident household member',
+            biological: false,
+            coResident: true,
+            knownByCharacterIds: [left.id, right.id],
+          },
+        ]);
+      }
+    }
+  }
+}
+
 function uniqueRelationshipFacts(facts: CharacterRelationshipFact[]): CharacterRelationshipFact[] {
   const seen = new Set<string>();
   return facts.filter(fact => {
@@ -763,6 +801,7 @@ function uniqueRelationshipFacts(facts: CharacterRelationshipFact[]): CharacterR
 export function buildLorebookCatalog(text: string): LorebookCatalog {
   const characters = dedupeCharacters([...extractCharacterCatalog(text), ...extractNarrativeCharacters(text)]);
   attachExplicitBiologicalParentFacts(text, characters);
+  attachExplicitCoResidenceFacts(text, characters);
   // The source has a separate, explicitly named household-marriage section.
   // Link the two canonical profiles from that evidence rather than relying on
   // pronouns or proximity between unrelated bullet points.
