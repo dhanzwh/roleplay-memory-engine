@@ -57,6 +57,49 @@ test('labelled Indonesian-English code-switching queries retrieve the intended f
   assert.equal(results[2].hits[0].id, 'company:board');
 });
 
+test('labelled paraphrase variants retain top-three recall without changing ranking weights', () => {
+  const search = new LorebookSearch();
+  search.addMany([
+    {
+      id: 'family:toy-train',
+      title: 'Dhanendra and the toy train',
+      text: 'Abang Dhanendra meminta baterai AA untuk kereta mainan (toy train). Mbak Siti mengambil obeng kecil dan gunting dari laci dapur.',
+      keys: ['Dhanendra', 'Abang Dhanendra', 'baterai AA', 'kereta mainan', 'toy train', 'obeng kecil'],
+    },
+    {
+      id: 'company:board',
+      title: 'Dan and the board',
+      text: 'Dan is the CEO and Founder, the chief executive and company founder. The board approved the annual company strategy.',
+      keys: ['Dan', 'CEO', 'Founder', 'chief executive', 'pendiri', 'board', 'strategy'],
+    },
+    {
+      id: 'family:birthday',
+      title: 'Dhanendra birthday',
+      text: 'Perayaan ulang tahun Dhanendra berlangsung bersama keluarga di rumah.',
+      keys: ['Dhanendra', 'ulang tahun', 'birthday'],
+    },
+    {
+      id: 'unrelated:travel',
+      title: 'Weekend travel',
+      text: 'The family planned a weekend trip to the mountain village.',
+      keys: ['weekend', 'travel'],
+    },
+  ]);
+
+  const cases = [
+    { query: 'Dhanendra cari baterai AA untuk kereta mainan', expected: 'family:toy-train' },
+    { query: 'Mbak Siti mengambil obeng kecil dari laci dapur', expected: 'family:toy-train' },
+    { query: 'Dan sebagai CEO dan pendiri perusahaan', expected: 'company:board' },
+    { query: 'the board approves the company strategy', expected: 'company:board' },
+    { query: 'ulang tahun Dhanendra bersama keluarga', expected: 'family:birthday' },
+  ];
+
+  for (const item of cases) {
+    const hits = search.search(item.query, { session: false, limit: 5 });
+    assert.ok(recallAt(hits, item.expected, 3), `labelled paraphrase should recall ${item.expected} in top 3: ${item.query}`);
+  }
+});
+
 test('strict NPC knowledge keeps private code-switched facts out of another character retrieval', () => {
   const engine = new RoleplayMemoryEngine();
   engine.ingest({
