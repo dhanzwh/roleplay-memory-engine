@@ -78,7 +78,9 @@ function parseDate(text: string): { label?: string; iso?: string; time?: string 
 function parseLocation(text: string): string | undefined {
   const labelled = text.match(/(?:Waktu\s*&\s*Lokasi|Lokasi|Location|Tempat)\s*:\s*([^\n]+)/i);
   if (labelled) {
-    const value = clean(labelled[1]).replace(/^.*?\|\s*/, "").trim();
+    const rawValue = clean(labelled[1]);
+    const segments = rawValue.split(/[;|]/).map(clean).filter(Boolean);
+    const value = segments[segments.length - 1] ?? rawValue;
     if (value && !/^(unknown|tidak diketahui)$/i.test(value)) return value.slice(0, 220);
   }
   const header = text.match(/\[(?:Event\s+)?[^\]]{6,90}\]\s*:\s*([^\n]+)/i);
@@ -91,7 +93,8 @@ function parseLocation(text: string): string | undefined {
 }
 
 function parseParticipants(text: string): string[] {
-  const match = text.match(/(?:Karakter\s+Terlibat|Characters\s+Involved|Participants|Tokoh\s+Terlibat)\s*:\s*([^\n]+)/i);
+  const normalized = text.replace(/\*\*/g, "");
+  const match = normalized.match(/(?:Karakter\s+Terlibat|Characters\s+Involved|Participants|Tokoh\s+Terlibat)\s*:\s*([^\n]+)/i);
   if (!match) return [];
   return unique(match[1].split(/[,;|]/).map(clean)).slice(0, 40);
 }
