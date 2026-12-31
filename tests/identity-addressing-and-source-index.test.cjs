@@ -202,7 +202,7 @@ test('shared-parent statements link a child to both biological parents', () => {
   const arkan = catalog.characters.find(character => character.name === 'Arkan');
   const dhanu = catalog.characters.find(character => character.name === 'Dhanu');
   const vanya = catalog.characters.find(character => character.name === 'Vanya');
-  assert.ok(arkan && dhanu && vanya, 'all three canonical family members are parsed');
+  assert.ok(arkan && dhanu && vanya, 'all three canonical family members are parsed: ' + catalog.characters.map(character => character.name).join('|'));
   assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === dhanu.id && fact.biological), 'shared-parent wording identifies Dhanu as a biological parent');
   assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === vanya.id && fact.biological), 'shared-parent wording identifies Vanya as a biological parent');
 });
