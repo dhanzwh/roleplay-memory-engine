@@ -298,6 +298,18 @@ function profileText(profile: CharacterProfile, hasIndonesianAddressCue = false)
     if (profile.relationshipFacts.some(fact => fact.biological && /\b(?:mother|father|parent|son|daughter|child)\b/i.test(fact.relationship))) {
       lines.push('KINSHIP IDENTITY RULE: Preserve explicitly recorded biological parent-child relationships. Do not replace a biological parent with an aunt/uncle or other courtesy-family title. A step-parent, caregiver, or co-resident household member is not automatically a biological parent. A parent cousin or other relative is not automatically the child aunt/uncle when a direct biological parent relationship is explicitly recorded. A child can know their biological parent even while living in another household.');
     }
+    const maternalParents = profile.relationshipFacts.filter(fact => fact.biological && /\\b(?:biological mother|mother|ibu kandung|ibu biologis)\\b/i.test(fact.relationship));
+    for (const fact of maternalParents) {
+      lines.push(`DIRECT MATERNAL ADDRESS: When ${profile.name} speaks directly to ${fact.relatedCharacterName}, address her as his/her mother using "Mama" or "Ibu", unless a different maternal form is explicitly established. Never call this person "Tante" or "Aunty". A cousin relationship to another parent does not override this direct biological mother-child relationship.`);
+    }
+    const paternalParents = profile.relationshipFacts.filter(fact => fact.biological && /\\b(?:biological father|father|ayah kandung|ayah biologis)\\b/i.test(fact.relationship));
+    for (const fact of paternalParents) {
+      lines.push(`DIRECT PATERNAL ADDRESS: When ${profile.name} speaks directly to ${fact.relatedCharacterName}, address him as his/her father using "Ayah" or "Papa", unless a different paternal form is explicitly established. Do not replace the parent role with an uncle/courtesy-family title.`);
+    }
+    const stepParents = profile.relationshipFacts.filter(fact => !fact.biological && /\\b(?:stepmother|stepfather|ibu tiri|ayah tiri|father's wife|mother's husband)\\b/i.test(fact.relationship));
+    for (const fact of stepParents) {
+      lines.push(`STEP-PARENT BOND: ${fact.relatedCharacterName} is an established step-parent/household parent of ${profile.name}, not a biological parent. Preserve any affectionate, established form of address in the fact details (for example "Bunda"); do not flatten this relationship into a stranger or imply that a non-biological parent cannot be loved as family.`);
+    }
   }
   add('Established forms of address', profile.addressing);
   const addressEvidence = [...(profile.addressing ?? []), ...(profile.relationships ?? []), ...(profile.facts ?? []), ...(profile.aliases ?? []), profile.description ?? ''].join(' '); // Detects explicit Indonesian kinship-address context without treating these terms as identity aliases.
