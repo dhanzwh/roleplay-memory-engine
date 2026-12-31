@@ -124,3 +124,15 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 - Snapshot schema remains v6. Do not alter persisted schemas for performance-only work.
 
 
+
+
+## Current development checkpoint (2026-12-31, adoption and guardianship semantics)
+
+- Latest engine implementation checkpoint: `6334f53873535b4ac351e735b63f37c9c2d387ca`; engine CI [52946476691](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52946476691) passed strict type-check, build, repository audit, Node regressions, and compiled TypeScript regression programs.
+- `CharacterRelationshipFact` now has an optional typed `parentStatus` distinguishing `adoptive` from `legal-guardian`, while retaining the existing `biological` flag and snapshot compatibility. Explicit adoption creates mirrored adoptive-parent/adopted-child facts; explicit guardianship creates separate legal-guardian/ward facts. Neither relationship is inferred from co-residence, and guardianship never implies parentage.
+- Adoption/guardianship extraction supports explicit Indonesian and English wording, retains explicit child-awareness boundaries, and does not overwrite separately recorded biological parents. Prompt rendering gives adoptive mothers/fathers appropriate maternal/paternal address guidance while refusing to invent parentage or parent titles for legal guardians.
+- Shared-parent parsing now accepts natural wording such as a named parent having a child with another named parent and a child being described as a biological child of both. Regression coverage verifies Dhanu and Vanya remain distinct biological parents of Arkan, and the spouse-derived step-parent fact preserves Nadia's stepmother role.
+- The blended-family regression preserves Arkan's biological mother Vanya, biological father Dhanu, Nadia's non-biological stepmother bond, her affectionate Bunda address, co-residence as a separate fact, and explicit child/NPC knowledge boundaries. No private lorebook or roleplay transcript was committed.
+- Roadmap adoption/guardianship milestone is completed. Retrieval ranking weights remain unchanged; labelled retrieval-quality evaluation remains the next open evaluation priority.
+- RoleplAI vendored source sync checkpoint: engine `6334f53873535b4ac351e735b63f37c9c2d387ca`, app code commit `e18045a75848312ef1f951a0b7f604945c4a04ec`; synchronized `entityCatalog.ts`, `contextPlanner.ts`, and `contextAssemblyRegression.test.ts`. App parity/type-check/test/build CI and Android APK workflows are running for this source sync; refresh this note with their final results once completed.
+- No package version bump or snapshot schema change. No large model weights, private lorebook, or campaign transcript were added.
