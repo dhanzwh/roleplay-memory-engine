@@ -1,5 +1,9 @@
 # Unreleased
 
+- Added typed `CharacterRelationshipFact` records to character profiles/catalogues, including biological parentage, co-resident household status, and optional `knownByCharacterIds` boundaries. Prompt rendering explicitly distinguishes a biological parent from an aunt/courtesy title or a non-biological household caregiver.
+- The lorebook catalogue now extracts clear Indonesian/English biological mother/child statements and links both canonical character records; explicit wording that a child has been told/understands the relationship is preserved as a knowledge boundary.
+- Added regressions for Arkan/Vanya-style biological parentage, Nadia-style non-biological co-resident caregiving, NPC knowledge isolation, and labelled retrieval paraphrases. Ranking weights were not changed.
+
 - Added optional `CharacterRecord.addressing` metadata and passed it through catalog-backed profile planning, so speaker-specific forms such as family `Abang Dhanendra` and Javanese household staff `Mas Dhanendra` reach the prompt without becoming personal-name aliases.
 - Added labelled retrieval-quality regressions for Indonesian-English code-switching, company/family fact retrieval, strict NPC knowledge, repeated visits, and exact story-day windows. These are synthetic relevance checks only; ranking weights remain unchanged.
 
