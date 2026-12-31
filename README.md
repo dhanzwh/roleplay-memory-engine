@@ -4,17 +4,17 @@
 
 A modular, source-preserving memory and retrieval engine for long-running AI roleplay. It is designed to keep events, people, places, chronology, character knowledge, and narrative continuity distinct instead of flattening a campaign into one vague summary.
 
-**Current development line: v4.9**  
+**Development channel: Alpha (pre-release)**  
 **Primary language: TypeScript**  
 **Runtime target: Node.js 20+ for the test/build toolchain; engine modules are designed for embedding in a host roleplay application.**
 
-## v4.9 highlights
+## Current alpha highlights
 
 - Recognizes explicit roleplay genre and purpose requests and selects a matching presentation contract, including D&D tabletop RPG and modern CEO simulation.
 - Keeps the active mode per session, ignores incidental in-world words, and supports explicit switching between formats.
 - Persists the mode in snapshot schema v6 while migrating v1-v5 saves without inventing a genre.
 
-See [Campaign Genre, Purpose & Presentation Recognition v4.9](./V4.9_ROLEPLAY_MODE.md).
+See [Campaign Genre, Purpose & Presentation Recognition](./V4.9_ROLEPLAY_MODE.md).
 
 ### Performance maintenance
 
@@ -212,7 +212,7 @@ This repository contains implementation modules and integration specifications. 
 
 The repository's synthetic regression suite and strict TypeScript build are exercised by GitHub Actions on pushes and pull requests. CI does not include the user's original lorebook, private roleplay corpus, Android device, or on-device model benchmark; those verification boundaries must remain explicit.
 
-The v4.0 semantic retrieval lane is optional. Model-weight execution, Android/Kotlin build integration, tokenizer parity, and device performance must be verified separately before claiming production readiness.
+The optional ColBERT semantic retrieval lane remains separate from the default engine. Model-weight execution, Android/Kotlin build integration, tokenizer parity, and device performance must be verified separately before claiming production readiness.
 
 ## Non-negotiable source rule
 
