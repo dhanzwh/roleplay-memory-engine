@@ -299,9 +299,10 @@ assert(parsedMaya.relationshipFacts?.some(fact => fact.relatedCharacterName === 
 assert(parsedMaya.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Raka' && fact.parentStatus === 'legal-guardian'), 'guardian-to-ward facts are mirrored onto the guardian profile');
 
 const adoptionPlan = planContext(new LorebookSearch(), {
-  maxContextTokens: 4096,
+  maxContextTokens: 8192,
   maxOutputTokens: 512,
   loreShare: 0.8,
+  characterBudgetTokens: 1200,
   query: 'Raka is speaking with Maya.',
   messages: [],
   characters: [{ ...parsedRaka, canonicalId: parsedRaka.id }],
