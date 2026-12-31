@@ -27,6 +27,8 @@ export interface StructuredLoreEntry {
   fields: Array<{ key: string; value: string }>;
   searchTags: string[];
   sourceLength: number;
+  reviewedAt?: number;
+  reviewedBy?: string;
   extraction: {
     date: "explicit" | "missing";
     location: "explicit" | "missing";
