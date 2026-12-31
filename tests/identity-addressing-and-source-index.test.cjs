@@ -99,6 +99,7 @@ test('explicit biological parentage outranks aunt/courtesy labels and stays dist
     loreShare: 0.8,
     query: 'Arkan meets Vanya at the wedding with Dhanu and Nadia.',
     messages: [],
+    characterBudgetTokens: 1200,
     characters,
   });
 
@@ -124,7 +125,7 @@ test('lorebook parser links an explicitly identified biological mother to her ch
     '  - Nadia adalah istri Dhanu dan tinggal satu rumah bersama Arkan.',
     '2. TEMPAT',
     '* Rumah keluarga',
-  ].join('\\n'));
+  ].join('\n'));
 
   const arkan = catalog.characters.find(character => character.name === 'Arkan');
   const vanya = catalog.characters.find(character => character.name === 'Vanya');
