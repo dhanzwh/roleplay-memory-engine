@@ -141,7 +141,7 @@ function looksLikePerson(heading: string, body: string): boolean {
   // mention a profession, so the heading must pass a plausibility check too.
   if (/^(?:dinamika hubungan|instagram profil|rechecked npc source|direktori tambahan|source \d|[a-e]\]|kuliner|makanan|minuman|kendaraan operasional|perangkat &|pusaka,|perhiasan,|kasur &|perawatan medis)/i.test(heading.trim())) return false;
   const s = `${heading}\n${body}`;
-  if (/\b(?:ceo|cfo|coo|cto|clo|direktur|dokter|perawat|pengemudi|supir|guru|teman|putri|putra|istri|suami|ayah|ibunda|ibu|sepupu|kakak|adik|usia|mahasiswa|mahasiswi|founder|chairman|manager|managing partner|head of|partner|operator|mandor|kasir|wali kelas|sekretaris|psikolog|insinyur|chief|sultan|monarch|bapak|tante|oma|om |housekeeper|pengasuh|personal assistant|pengacara|petani|pedagang|bidan|residen|kasir|pemilik usaha|kepala sekolah)\b/i.test(s)) return true;
+  if (/\b(?:ceo|cfo|coo|cto|clo|direktur|dokter|perawat|pengemudi|supir|guru|teman|putri|putra|anak kandung|anak biologis|biological child|biological son|biological daughter|istri|suami|ayah|ibunda|ibu|sepupu|kakak|adik|usia|mahasiswa|mahasiswi|founder|chairman|manager|managing partner|head of|partner|operator|mandor|kasir|wali kelas|sekretaris|psikolog|insinyur|chief|sultan|monarch|bapak|tante|oma|om |housekeeper|pengasuh|personal assistant|pengacara|petani|pedagang|bidan|residen|kasir|pemilik usaha|kepala sekolah)\b/i.test(s)) return true;
   return false;
 }
 
