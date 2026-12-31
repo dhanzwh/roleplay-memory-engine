@@ -5,12 +5,12 @@ import { RoleplayMemoryEngine } from './roleplayMemoryEngine';
 test('external dense hits join BM25F only after the engine applies its knowledge allowlist', () => {
   const engine = new RoleplayMemoryEngine();
   const imported = engine.importLorebookChunks('lorebook:immutable', [
-    { id: 'public', title: 'Secret garden meeting', text: 'Nadia met Dhanu in the garden.', order: 1 },
+    { id: 'public', title: 'Secret garden meeting', text: 'Nadia met Dhanu in the garden.', order: 1, knowledge: { visibility: 'public' } },
     { id: 'private', title: 'Private diary', text: 'Dhanu privately wrote about the garden.', order: 2,
       knowledge: { visibility: 'private', knownBy: ['character:dhanu'] } },
   ]);
-  const publicId = imported.records.find(record => record.title?.includes('Secret garden'))!.id;
-  const privateId = imported.records.find(record => record.title?.includes('Private diary'))!.id;
+  const publicId = imported.records.find(record => record.text.includes('Nadia met Dhanu'))!.id;
+  const privateId = imported.records.find(record => record.text.includes('Dhanu privately'))!.id;
   const unrestricted = engine.searchWithExternalSemantic('unmatched phrase', [
     { id: publicId, score: 0.99 },
     { id: privateId, score: 1.0 },
