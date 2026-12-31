@@ -21,6 +21,22 @@ export type AssetScope =
   | 'rental' | 'project-equipment' | 'bulk-procurement' | 'unknown';
 export type OwnerKind = 'character' | 'organization' | 'household' | 'location' | 'unknown';
 
+/** Explicit relationship fact between two canonical character identities. */
+export interface CharacterRelationshipFact {
+  relatedCharacterId: string;
+  relatedCharacterName: string;
+  /** Relationship from the owning profile's perspective, e.g. "biological mother". */
+  relationship: string;
+  /** Distinguishes biological parentage from caregiving or household roles. */
+  biological?: boolean;
+  /** True when the characters currently share a household; this does not imply parentage. */
+  coResident?: boolean;
+  /** If present, only these character perspectives know this relationship fact. */
+  knownByCharacterIds?: string[];
+  /** Optional context such as "Arkan has been told and understands this". */
+  details?: string;
+}
+
 export interface CharacterRecord {
   id: string;
   name: string;
@@ -28,6 +44,8 @@ export interface CharacterRecord {
   age?: string;
   role?: string;
   relationships: string[];
+  /** Structured, identity-linked family/household relationships with optional NPC knowledge boundaries. */
+  relationshipFacts?: CharacterRelationshipFact[];
   /** Optional speaker-specific forms of address, kept separate from aliases and personal names. */
   addressing?: string[];
   facts: string[];
