@@ -258,11 +258,11 @@ assert(arkanFamilyProfile.rendered.includes('A cousin relationship to another pa
 
 const familySource = `1. KARAKTER
 * Dhanu
-- Ayah kandung Arkan.
+- Dhanu adalah ayah kandung Arkan.
 * Nadia
 - Istri Dhanu.
 * Vanya
-- Ibu kandung Arkan.
+- Vanya adalah ibu kandung Arkan.
 * Arkan
 - Anak kandung Dhanu.
 - Arkan sudah diberi tahu dan memahami bahwa Vanya adalah ibu kandungnya.
@@ -277,12 +277,12 @@ assert(parsedArkan.relationshipFacts?.find(fact => fact.relatedCharacterName ===
 
 const adoptionSource = `1. KARAKTER
 * Maya
-- Ibu angkat Raka dan wali hukum Raka.
+- Maya adalah ibu angkat Raka dan wali hukum Raka.
 * Raka
-- Anak angkat Maya.
+- Raka adalah anak angkat Maya.
 - Raka sudah diberi tahu dan memahami bahwa Maya adalah ibu angkatnya.
 * Bima
-- Ayah kandung Raka.
+- Bima adalah ayah kandung Raka.
 2. TEMPAT
 `;
 const adoptionCatalog = buildLorebookCatalog(adoptionSource);
