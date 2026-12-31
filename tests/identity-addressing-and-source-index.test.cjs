@@ -42,6 +42,106 @@ test('current scene wording activates the Indonesian no-stacking rule without pr
   assert.match(plan.characters[0].rendered, /never use both "Mas" and "Abang" to address this same person in one sentence/);
 });
 
+test('explicit biological parentage outranks aunt/courtesy labels and stays distinct from household caregiving', () => {
+  const knownBy = ['character:arkan', 'character:dhanu', 'character:nadia', 'character:vanya'];
+  const characters = [
+    {
+      id: 'character:arkan',
+      name: 'Arkan',
+      age: 4,
+      relationshipFacts: [
+        {
+          relatedCharacterId: 'character:vanya',
+          relatedCharacterName: 'Vanya',
+          relationship: 'biological mother, not aunt',
+          biological: true,
+          coResident: false,
+          knownByCharacterIds: knownBy,
+          details: 'Arkan has been told repeatedly that Vanya is his real mother and understands this.',
+        },
+        {
+          relatedCharacterId: 'character:dhanu',
+          relatedCharacterName: 'Dhanu',
+          relationship: 'biological father',
+          biological: true,
+          coResident: true,
+          knownByCharacterIds: knownBy,
+        },
+        {
+          relatedCharacterId: 'character:nadia',
+          relatedCharacterName: 'Nadia',
+          relationship: 'father’s wife and household caregiver, not biological mother',
+          biological: false,
+          coResident: true,
+          knownByCharacterIds: knownBy,
+        },
+      ],
+    },
+    {
+      id: 'character:vanya',
+      name: 'Vanya',
+      relationshipFacts: [{
+        relatedCharacterId: 'character:arkan',
+        relatedCharacterName: 'Arkan',
+        relationship: 'biological son',
+        biological: true,
+        knownByCharacterIds: knownBy,
+        details: 'Vanya is Arkan’s real mother.',
+      }],
+    },
+    { id: 'character:dhanu', name: 'Dhanu' },
+    { id: 'character:nadia', name: 'Nadia' },
+  ];
+  const plan = planContext(new LorebookSearch(), {
+    maxContextTokens: 4096,
+    maxOutputTokens: 512,
+    loreShare: 0.8,
+    query: 'Arkan meets Vanya at the wedding with Dhanu and Nadia.',
+    messages: [],
+    characters,
+  });
+
+  const arkan = plan.characters.find(character => character.id === 'character:arkan');
+  const vanya = plan.characters.find(character => character.id === 'character:vanya');
+  assert.ok(arkan, 'Arkan profile is active');
+  assert.ok(vanya, 'Vanya profile is active');
+  assert.match(arkan.rendered, /Vanya: biological mother, not aunt \(biological\)/);
+  assert.match(arkan.rendered, /Arkan has been told repeatedly that Vanya is his real mother and understands this/);
+  assert.match(arkan.rendered, /Nadia: father’s wife and household caregiver, not biological mother \(co-resident household\)/);
+  assert.match(arkan.rendered, /Do not replace a biological parent with an aunt\/uncle/);
+  assert.match(vanya.rendered, /Arkan: biological son \(biological\)/);
+});
+
+test('NPC relationship facts respect explicit character knowledge boundaries', () => {
+  const plan = planContext(new LorebookSearch(), {
+    maxContextTokens: 4096,
+    maxOutputTokens: 512,
+    loreShare: 0.8,
+    query: 'Arkan meets Vanya at the wedding.',
+    messages: [],
+    perspectiveCharacterId: 'character:staff',
+    recognizedCharacterIds: ['character:arkan', 'character:vanya'],
+    characters: [{
+      id: 'character:arkan',
+      name: 'Arkan',
+      relationshipFacts: [{
+        relatedCharacterId: 'character:vanya',
+        relatedCharacterName: 'Vanya',
+        relationship: 'biological mother',
+        biological: true,
+        knownByCharacterIds: ['character:arkan', 'character:dhanu'],
+      }],
+    }, {
+      id: 'character:vanya',
+      name: 'Vanya',
+    }],
+  });
+
+  const arkan = plan.characters.find(character => character.id === 'character:arkan');
+  assert.ok(arkan, 'recognized identity can be included without revealing private relationship facts');
+  assert.doesNotMatch(arkan.rendered, /biological mother/);
+});
+
 test('namespace-prefix lookup returns only matching lorebook source buckets', () => {
   const engine = new RoleplayMemoryEngine();
   engine.importLorebookChunks('lorebook:family', [
