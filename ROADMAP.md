@@ -51,7 +51,10 @@ This roadmap tracks implementation work independently from package and feature-v
 ### 4. Evaluate retrieval quality alongside speed
 
 - [x] Add labelled synthetic cases for Indonesian-English code-switching, aliases, repeated visits, exact temporal windows, and strict NPC knowledge. Keep relevance labels separate from production memory data.
-- [ ] Expand the labelled query set with more paraphrase variants and multi-speaker knowledge boundaries before tuning retrieval weights.
+- [x] Expand labelled Indonesian-English query paraphrases and multi-speaker knowledge-boundary cases without tuning ranking weights.
+- [x] Add typed, identity-linked character relationship facts that distinguish biological parentage from co-resident caregivers and can be restricted to NPCs who know the fact.
+- [x] Extract explicit biological mother/child links from clear lorebook statements and preserve explicit child-awareness wording.
+- [ ] Extend deterministic extraction to more family structures and language variants, including adoption, guardianship, step-parent relations, and negated/co-residence clauses.
 - Keep relevance labels separate from production memory data.
 - Do not tune ranking weights based only on runtime speed or unlabelled model output.
 
