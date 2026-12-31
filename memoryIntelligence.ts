@@ -3,7 +3,8 @@
 import { parseRoleplayInput } from './roleplayInput'; // Reuses the existing parser so action, dialogue, and narration retain their original boundaries.
 import type { RoleplayInputAnalysis, RoleplaySegment, RoleplaySegmentKind } from './roleplayInput'; // Imports parser types without adding runtime dependencies.
 import type { Chunk, ChunkKnowledgeMetadata } from './lorebookSearch'; // Uses the existing search-index contract when memories are converted into searchable chunks.
-import type { EntityIdentityRegistry, MentionResolution } from './entityResolution'; // Reuses curated identities and explicit aliases without asking a large model to guess names.\nimport type { StructuredLoreEntry } from './lorebookStructure'; // Stores deterministic lorebook structure as first-class source metadata.
+import type { EntityIdentityRegistry, MentionResolution } from './entityResolution'; // Reuses curated identities and explicit aliases without asking a large model to guess names.
+import type { StructuredLoreEntry } from './lorebookStructure'; // Stores deterministic lorebook structure as first-class source metadata.
 
 export type MemoryKind = 'canon' | 'profile' | 'relationship' | 'event' | 'state' | 'preference' | 'action' | 'dialogue' | 'plan' | 'observation' | 'correction' | 'unknown'; // Separates stable facts, events, mental preferences, plans, and unclassified text.
 export type MemorySourceType = 'immutable-lorebook' | 'user-turn' | 'assistant-turn' | 'manual' | 'derived'; // Identifies where a memory originated without changing its source.
@@ -36,7 +37,8 @@ export interface MemoryRecord { // Defines one source-backed memory without rewr
   speakerId?: string; // Stores a speaker only when the host application explicitly identifies one.
   addresseeIds: string[]; // Stores only explicitly resolved addressees; a name mention is not automatically a listener.
   entityIds: string[]; // Stores entity IDs explicitly resolved by the host or a trusted extractor.
-  tags: string[]; // Stores curated search/filter tags without changing source wording.\n  lorebookStructure?: StructuredLoreEntry; // Stores typed, source-derived lorebook metadata independently from the original prose.
+  tags: string[]; // Stores curated search/filter tags without changing source wording.
+  lorebookStructure?: StructuredLoreEntry; // Stores typed, source-derived lorebook metadata independently from the original prose.
   access: MemoryAccess; // Stores per-character access metadata; missing grants remain unknown in strict mode.
   reviewStatus: MemoryReviewStatus; // Records whether the content is accepted, still a candidate, disputed, rejected, or archived.
   confidence: number; // Records confidence in the source/evidence separately from importance.
@@ -66,7 +68,8 @@ export interface MemoryIngestInput { // Defines the explicit metadata accepted w
   addresseeIds?: string[]; // Supplies explicitly resolved targets of dialogue or messages.
   entityIds?: string[]; // Supplies entity IDs explicitly linked to the memory by the app's entity-resolution stage.
   recognizedEntityIds?: string[]; // Supplies only entities the active character is explicitly known to recognize; mention detection is not enough.
-  tags?: string[]; // Supplies curated tags for filtering and memory grouping.\n  lorebookStructure?: StructuredLoreEntry; // Supplies deterministic structure extracted from an immutable lorebook entry.
+  tags?: string[]; // Supplies curated tags for filtering and memory grouping.
+  lorebookStructure?: StructuredLoreEntry; // Supplies deterministic structure extracted from an immutable lorebook entry.
   access?: MemoryAccess; // Supplies exact witness, recipient, public, or private metadata from the app's knowledge layer.
   reviewStatus?: MemoryReviewStatus; // Allows the host app to approve, dispute, reject, or archive a record explicitly.
   confidence?: number; // Allows the host app to provide source confidence independently of importance.
