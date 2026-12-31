@@ -25,7 +25,8 @@ This roadmap tracks implementation work independently from package and feature-v
 - [x] Persist the extracted structure on `MemoryRecord.lorebookStructure`, deep-clone nested metadata on public reads, and round-trip it through the existing snapshot schema.
 - [x] Add regression coverage for mixed Indonesian/English event headers, missing metadata, source preservation, and automatic metadata indexing.
 - [x] Split dated event markers into independent chunks and expose structured preview and read-only entry browsing in RoleplAI.
-- [ ] Add safe migration/reprocessing for legacy lorebooks, editable metadata overlays, canonical entity resolution, and relationship/episode extraction; evaluate retrieval quality with labelled queries before changing ranking weights.
+- [x] Add validated, source-preserving metadata overlays with rollback backups and dense/ColBERT sidecar invalidation.
+- [ ] Add safe migration/reprocessing for legacy lorebooks, canonical entity/alias resolution, and relationship/episode extraction; evaluate retrieval quality with labelled queries before changing ranking weights.
 
 ### 1. Reproducible context and retrieval benchmarks
 
