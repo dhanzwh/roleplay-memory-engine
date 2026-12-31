@@ -277,7 +277,8 @@ assert(parsedArkan.relationshipFacts?.find(fact => fact.relatedCharacterName ===
 
 const adoptionSource = `1. KARAKTER
 * Maya
-- Maya adalah ibu angkat Raka dan wali hukum Raka.
+- Maya adalah ibu angkat Raka.
+- Maya adalah wali hukum Raka.
 * Raka
 - Raka adalah anak angkat Maya.
 - Raka sudah diberi tahu dan memahami bahwa Maya adalah ibu angkatnya.
