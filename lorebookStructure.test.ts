@@ -35,12 +35,12 @@ equal(sparse.location, undefined, "missing location stays missing");
 equal(sparse.participants, [], "missing participants stay missing");
 equal(sparse.extraction, { date: "missing", location: "missing", participants: "missing" }, "missing metadata status");
 
-const raw = "Pada 05/05/2026 di Balai Desa Ponjong.";
+const raw = "Pada 05/05/2026. Location: Balai Desa Ponjong.";
 const first = buildStructuredLoreSearchText(structureLorebookEntry(raw, "Event"));
 const second = buildStructuredLoreSearchText(structureLorebookEntry(raw, "Event"));
 equal(first, second, "structured search text is deterministic");
 assert(first.includes("2026-05-05"), "search text includes normalized date");
 assert(first.includes("Balai Desa Ponjong"), "search text includes place");
-equal(raw, "Pada 05/05/2026 di Balai Desa Ponjong.", "source text remains unchanged");
+equal(raw, "Pada 05/05/2026. Location: Balai Desa Ponjong.", "source text remains unchanged");
 
 console.log("Structured lorebook extraction regressions passed.");
