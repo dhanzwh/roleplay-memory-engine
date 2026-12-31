@@ -179,7 +179,7 @@ test('lorebook parser links an explicitly identified biological mother to her ch
   assert.ok(dhanu && nadia, 'household members are parsed as characters');
   assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === dhanu.id && fact.coResident), 'Arkan co-residence with Dhanu is explicit');
   assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === nadia.id && fact.coResident), 'Arkan co-residence with Nadia is explicit');
-  assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === nadia.id && /stepmother/.test(fact.relationship) && !fact.biological && /Bunda/.test(fact.details ?? '')), 'Nadia is derived as Arkan’s non-biological stepmother with the established Bunda address preserved');
+  assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === nadia.id && /stepmother/.test(fact.relationship) && !fact.biological && /Bunda/.test(fact.details ?? '')), 'Nadia is derived as Arkan’s non-biological stepmother with the established Bunda address preserved: ' + JSON.stringify(arkan.relationshipFacts));
   assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === dhanu.id && fact.biological && /father/.test(fact.relationship)), 'Dhanu is parsed as Arkan’s biological father');
   assert.ok(!arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === vanya.id && fact.coResident), 'Vanya is not inferred as a co-resident from the negated clause');
 });
