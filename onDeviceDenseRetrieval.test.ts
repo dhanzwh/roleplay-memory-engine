@@ -26,7 +26,7 @@ test('dense retrieval filters unauthorized memories before ranking and reranks o
   const index = new DenseSemanticIndex(3);
   const embedding = {
     embedQuery: async () => [1, 0, 0],
-    embedDocument: async (_title: string | undefined, text: string) =>
+    embedDocument: async (text: string) =>
       text.includes('first') ? [1, 0, 0] : [0.8, 0.2, 0],
   };
   const reranker = { score: async (_query: string, document: string) => document.includes('second') ? 0.99 : 0.2 };
