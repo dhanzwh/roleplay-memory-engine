@@ -1,7 +1,7 @@
 /** Optional dense retrieval contracts for native on-device embedding and cross-encoder reranking. */
 export interface DenseEmbeddingProvider {
   embedQuery(text: string): Promise<number[]>;
-  embedDocument(title: string | undefined, text: string): Promise<number[]>;
+  embedDocument(text: string): Promise<number[]>;
 }
 
 export interface CrossEncoderReranker {
@@ -110,10 +110,7 @@ export class OnDeviceDenseRetrieval {
   ) {}
 
   async indexDocument(document: DenseMemoryDocument): Promise<void> {
-    const vector = await this.embeddings.embedDocument(
-      document.title,
-      embeddingGemmaDocumentInput(document.title, document.text),
-    );
+    const vector = await this.embeddings.embedDocument(embeddingGemmaDocumentInput(document.title, document.text));
     this.index.upsert(document.id, vector, document.sourceRevision);
   }
 
