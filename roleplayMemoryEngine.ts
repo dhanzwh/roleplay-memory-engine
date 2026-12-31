@@ -301,7 +301,7 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     const title = String(patch.title ?? current.title).trim().slice(0, 120);
     if (!title) throw new Error('Lorebook entry title cannot be empty.');
     const isoDate = patch.isoDate === undefined ? current.isoDate : (patch.isoDate || undefined);
-    if (isoDate && !/^\\d{4}-\\d{2}-\\d{2}$/.test(isoDate)) throw new Error('Date must use YYYY-MM-DD format.');
+    if (isoDate && !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) throw new Error('Date must use YYYY-MM-DD format.');
     const participants = (patch.participants ?? current.participants).map(value => String(value).trim()).filter(Boolean).slice(0, 40);
     const fields = (patch.fields ?? current.fields).map(field => ({
       key: String(field.key).trim().slice(0, 64),
