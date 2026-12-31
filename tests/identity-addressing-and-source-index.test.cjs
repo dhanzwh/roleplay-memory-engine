@@ -121,6 +121,21 @@ test('explicit biological parentage outranks aunt/courtesy labels and stays dist
 test('lorebook parser links an explicitly identified biological mother to her child', () => {
   const catalog = buildLorebookCatalog([
     '1. KARAKTER',
+    '* Dhanendra',
+    '  - Dhanendra adalah anak kandung Dhanu.',
+    '  - Nadia adalah ibu kandung Dhanendra.',
+    '* Dhania',
+    '  - Dhania adalah anak kandung Dhanu.',
+    '  - Nadia adalah ibu kandung Dhania.',
+    '* Dhattan',
+    '  - Dhattan adalah anak kandung Dhanu.',
+    '  - Nadia adalah ibu kandung Dhattan.',
+    '* Nareswari',
+    '  - Nareswari adalah anak kandung Dhanu.',
+    '  - Nadia adalah ibu kandung Nareswari.',
+    '* Kira',
+    '  - Kira adalah anak kandung Dhanu.',
+    '  - Nadia adalah ibu kandung Kira.',
     '* Arkan',
     '  - Arkan adalah anak kandung Vanya. Arkan sudah diberi tahu berulang kali bahwa Vanya adalah ibu kandungnya.',
     '  - Arkan tinggal bersama Dhanu dan Nadia, bukan Vanya.',
@@ -139,6 +154,14 @@ test('lorebook parser links an explicitly identified biological mother to her ch
   const arkan = catalog.characters.find(character => character.name === 'Arkan');
   const vanya = catalog.characters.find(character => character.name === 'Vanya');
   assert.ok(arkan, 'Arkan is parsed as a character');
+  const familyChildren = ['Dhanendra', 'Dhania', 'Dhattan', 'Nareswari', 'Kira', 'Arkan'].map(name => catalog.characters.find(character => character.name === name));
+  assert.ok(familyChildren.every(Boolean), 'all six children remain separate canonical character records');
+  assert.equal(familyChildren.length, 6, 'Dhanu has six distinct children in the household model');
+  for (const child of familyChildren.slice(0, 5)) {
+    assert.ok(child?.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Nadia' && fact.biological), 'Nadia is the biological mother of each of her five children');
+    assert.ok(child?.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Dhanu' && fact.biological), 'Dhanu is the biological father of each of Nadia’s five children');
+  }
+
   assert.ok(vanya, 'Vanya is parsed as a character');
   assert.ok(arkan.relationshipFacts?.some(fact =>
     fact.relatedCharacterId === vanya.id &&
