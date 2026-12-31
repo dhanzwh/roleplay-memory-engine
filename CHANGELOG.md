@@ -1,5 +1,9 @@
 # Unreleased
 
+- Added explicit biological-father parsing and direct child-to-parent address guidance: a known biological mother is addressed as `Mama`/`Ibu` (or the explicitly established maternal term), not `Tante`/`Aunty`; a biological father uses an established paternal form.
+- Added conservative step-parent derivation from explicit parentage plus an explicit spouse relationship. The derived social parent remains non-biological, preserves co-residence and explicit affectionate forms such as `Bunda`, and does not overwrite the biological parent.
+- Expanded blended-family regressions to keep six children distinct, preserve Nadia's five biological child relationships, identify Arkan's biological parents separately, and ensure the stepmother bond is not flattened. Parent and child are both included in the knowledge boundary when the child is explicitly told.
+
 - Added typed `CharacterRelationshipFact` records to character profiles/catalogues, including biological parentage, co-resident household status, and optional `knownByCharacterIds` boundaries. Prompt rendering explicitly distinguishes a biological parent from an aunt/courtesy title or a non-biological household caregiver.
 - The lorebook catalogue now extracts clear Indonesian/English biological mother/child statements and links both canonical character records; explicit wording that a child has been told/understands the relationship is preserved as a knowledge boundary.
 - Added regressions for Arkan/Vanya-style biological parentage, Nadia-style non-biological co-resident caregiving, NPC knowledge isolation, and labelled retrieval paraphrases. Ranking weights were not changed.
