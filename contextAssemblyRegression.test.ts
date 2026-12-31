@@ -2,6 +2,7 @@ import { RoleplayMemoryEngine } from './roleplayMemoryEngine'; // Imports the fu
 import { EpisodicMemoryStore } from './episodicMemory'; // Imports the event store so detached episodic results are tested independently.
 import { LorebookSearch } from './lorebookSearch'; // Supplies an empty deterministic lexical index for direct prompt-planner regression.
 import { planContext } from './contextPlanner'; // Imports the prompt planner to verify character identity guidance reaches model context.
+import { buildLorebookCatalog } from './entityCatalog'; // Exercises deterministic adoption and guardianship extraction from explicit source wording.
 
 function assert(condition: unknown, message: string): asserts condition { // Defines a dependency-free assertion helper for the repository's compiled TypeScript test programs.
   if (!condition) throw new Error(`FAIL: ${message}`); // Stops immediately with the failed invariant when a regression is found.
@@ -254,6 +255,60 @@ assert(arkanFamilyProfile.rendered.includes('Never call this person "Tante" or "
 assert(arkanFamilyProfile.rendered.includes('STEP-PARENT BOND: Nadia is an established step-parent/household parent of Arkan'), 'Nadia remains an emotionally meaningful non-biological stepmother');
 assert(arkanFamilyProfile.rendered.includes('calls her Bunda'), 'the established Bunda address is preserved as a family bond');
 assert(arkanFamilyProfile.rendered.includes('A cousin relationship to another parent does not override'), 'Vanya’s cousin relationship to Nadia cannot override Vanya’s motherhood');
+
+const familySource = `1. KARAKTER
+* Dhanu
+- Ayah kandung Arkan.
+* Nadia
+- Istri Dhanu.
+* Vanya
+- Ibu kandung Arkan.
+* Arkan
+- Anak kandung Dhanu.
+- Arkan sudah diberi tahu dan memahami bahwa Vanya adalah ibu kandungnya.
+2. TEMPAT
+`;
+const familyCatalog = buildLorebookCatalog(familySource);
+const parsedArkan = familyCatalog.characters.find(character => character.name === 'Arkan');
+assert(parsedArkan, 'the family parser retains Arkan as a canonical character');
+assert(parsedArkan.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Vanya' && fact.biological && /biological mother/i.test(fact.relationship)), 'explicit biological motherhood is retained');
+assert(parsedArkan.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Dhanu' && fact.biological && /biological father/i.test(fact.relationship)), 'explicit biological fatherhood is retained');
+assert(parsedArkan.relationshipFacts?.find(fact => fact.relatedCharacterName === 'Vanya')?.knownByCharacterIds?.includes(parsedArkan.id), 'explicit child awareness grants Arkan knowledge of his biological mother');
+
+const adoptionSource = `1. KARAKTER
+* Maya
+- Ibu angkat Raka dan wali hukum Raka.
+* Raka
+- Anak angkat Maya.
+- Raka sudah diberi tahu dan memahami bahwa Maya adalah ibu angkatnya.
+* Bima
+- Ayah kandung Raka.
+2. TEMPAT
+`;
+const adoptionCatalog = buildLorebookCatalog(adoptionSource);
+const parsedRaka = adoptionCatalog.characters.find(character => character.name === 'Raka');
+const parsedMaya = adoptionCatalog.characters.find(character => character.name === 'Maya');
+assert(parsedRaka && parsedMaya, 'adoptive parent, child, and guardian identities are extracted');
+const adoptiveFact = parsedRaka.relationshipFacts?.find(fact => fact.relatedCharacterName === 'Maya' && fact.parentStatus === 'adoptive');
+assert(adoptiveFact && !adoptiveFact.biological && /adoptive mother/i.test(adoptiveFact.relationship), 'adoption creates a non-biological adoptive-mother fact');
+assert(adoptiveFact?.knownByCharacterIds?.includes(parsedRaka.id), 'explicit adoption awareness is scoped to the child who knows');
+assert(parsedRaka.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Maya' && fact.parentStatus === 'legal-guardian'), 'legal guardianship remains a separate typed relationship');
+assert(parsedRaka.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Bima' && fact.biological), 'adoption does not erase separately recorded biological parentage');
+assert(parsedMaya.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Raka' && fact.parentStatus === 'adoptive'), 'adoptive parent-child facts are mirrored onto the parent profile');
+assert(parsedMaya.relationshipFacts?.some(fact => fact.relatedCharacterName === 'Raka' && fact.parentStatus === 'legal-guardian'), 'guardian-to-ward facts are mirrored onto the guardian profile');
+
+const adoptionPlan = planContext(new LorebookSearch(), {
+  maxContextTokens: 4096,
+  maxOutputTokens: 512,
+  loreShare: 0.8,
+  query: 'Raka is speaking with Maya.',
+  messages: [],
+  characters: [{ ...parsedRaka, canonicalId: parsedRaka.id }],
+});
+const adoptionProfile = adoptionPlan.characters.find(character => character.id === parsedRaka.id);
+assert(adoptionProfile?.rendered.includes('ADOPTIVE PARENT BOND: Maya'), 'adoptive parent bond is explicitly rendered');
+assert(adoptionProfile?.rendered.includes('ADOPTIVE MATERNAL ADDRESS:'), 'adoptive mother receives maternal address guidance without biological conflation');
+assert(adoptionProfile?.rendered.includes('LEGAL GUARDIANSHIP: Maya'), 'legal guardian is rendered as a legal role, not parentage');
 
 const linkStore = new EpisodicMemoryStore(); // Creates a separate event ledger to verify source-memory reverse links across multiple episodes.
 for (const id of ['episode:linked-a', 'episode:linked-b']) linkStore.record({
