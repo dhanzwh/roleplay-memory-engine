@@ -4,6 +4,7 @@ const { RoleplayMemoryEngine } = require('../dist/roleplayMemoryEngine.js');
 const { IncrementalMemoryIndex } = require('../dist/incrementalMemoryIndex.js');
 const { LorebookSearch } = require('../dist/lorebookSearch.js');
 const { planContext } = require('../dist/contextPlanner.js');
+const { buildLorebookCatalog } = require('../dist/entityCatalog.js');
 
 test('character prompt profiles keep canonical names primary over role and title labels', () => {
   const plan = planContext(new LorebookSearch(), {
@@ -110,6 +111,34 @@ test('explicit biological parentage outranks aunt/courtesy labels and stays dist
   assert.match(arkan.rendered, /Nadia: father’s wife and household caregiver, not biological mother \(co-resident household\)/);
   assert.match(arkan.rendered, /Do not replace a biological parent with an aunt\/uncle/);
   assert.match(vanya.rendered, /Arkan: biological son \(biological\)/);
+});
+
+test('lorebook parser links an explicitly identified biological mother to her child', () => {
+  const catalog = buildLorebookCatalog([
+    '1. KARAKTER',
+    '* Arkan',
+    '  - Arkan adalah anak kandung Vanya. Arkan sudah diberi tahu berulang kali bahwa Vanya adalah ibu kandungnya.',
+    '* Vanya',
+    '  - Vanya adalah ibu kandung Arkan.',
+    '* Nadia',
+    '  - Nadia adalah istri Dhanu dan tinggal satu rumah bersama Arkan.',
+    '2. TEMPAT',
+    '* Rumah keluarga',
+  ].join('\\n'));
+
+  const arkan = catalog.characters.find(character => character.name === 'Arkan');
+  const vanya = catalog.characters.find(character => character.name === 'Vanya');
+  assert.ok(arkan, 'Arkan is parsed as a character');
+  assert.ok(vanya, 'Vanya is parsed as a character');
+  assert.ok(arkan.relationshipFacts?.some(fact =>
+    fact.relatedCharacterId === vanya.id &&
+    fact.relationship === 'biological mother' &&
+    fact.biological === true &&
+    fact.knownByCharacterIds?.includes(arkan.id)
+  ), 'parser creates a biological-mother edge and records that Arkan knows it');
+  assert.ok(vanya.relationshipFacts?.some(fact =>
+    fact.relatedCharacterId === arkan.id && fact.relationship === 'biological child'
+  ), 'the relationship is represented in both character directions');
 });
 
 test('NPC relationship facts respect explicit character knowledge boundaries', () => {
