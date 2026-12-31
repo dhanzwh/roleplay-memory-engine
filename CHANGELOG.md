@@ -99,6 +99,7 @@
 
 - Added conservative Indonesian/English extraction for explicit adoptive parent-child and legal guardian/ward relationships. Adoptive parentage is typed separately from biological parentage; legal guardianship is not promoted to parenthood. Mirrored facts retain explicit child-awareness boundaries, and prompt context gives adoptive parents appropriate maternal/paternal address guidance without inventing parentage for guardians.
 - Added parser and prompt regressions covering a child with both an adoptive mother and biological father, a separate legal guardian relationship, mirrored records, and explicit knowledge boundaries.
+- Expanded explicit shared-parent parsing for Indonesian/English sentence variants (including a parent having a child with another named parent and a child described as the biological child of both); spouse-role derivation now preserves a wife as stepmother and a husband as stepfather regardless of the biological parent's gender.
 
 ## v4.4 — Host Runtime Integration & Memory Lifecycle
 
