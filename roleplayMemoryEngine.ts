@@ -83,6 +83,7 @@ export interface MemoryContextOptions extends MemorySearchOptions { // Extends r
   semanticIndex?: SemanticRetrievalIndex; // Supplies the optional locally loaded ColBERT index; it remains outside the campaign JSON snapshot because it is a derived artifact.
   semanticQueryVectors?: SemanticQueryVectors; // Supplies query token vectors produced by the Android ONNX query encoder for this turn.
   semanticSearchOptions?: Omit<SemanticSearchOptions, 'allowedDocumentIds'>; // Tunes shortlist and result limits while preventing callers from supplying or weakening the engine's privacy allowlist.
+  externalSemanticHits?: Array<{ id: string; score: number }>; // Supplies optional host-computed dense/reranked IDs; the engine still reapplies its own allowlist and geographic hard gates.
   storyTimeAnchor?: StoryTimeAnchorInput; // Supplies the active scene's fictional date/time; never substitute Date.now() or the computer's current date.
   includeTimelineContext?: boolean; // Includes nearby dated episodes when an active scene date exists, even if the user's latest line does not repeat the date.
   timelineOffsets?: number[]; // Defaults to -2,-1,0,+1,+2,+3 for day-before-yesterday through the next day after tomorrow.
@@ -487,6 +488,44 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     return fused.flatMap(item => { const memory = this.get(item.id); if (!memory || !allowedDocumentIds.has(item.id) || !this.matchesCountryScope(memory, queryCountryIds)) return []; const lexical = lexicalById.get(item.id); const semantic = semanticById.get(item.id); const importanceScore = lexical?.importanceScore ?? scoreMemoryImportance(memory, { activeEntityIds: options.activeEntityIds, now: options.wallClockNow }); const finalScore = item.rrfScore + importanceScore * 0.0001; return [{ id: item.id, score: item.rrfScore, features: lexical?.features ?? emptyFeatures, fusion: { rrfScore: item.rrfScore, sources: item.sources, ranks: item.ranks }, memory, importanceScore, finalScore }]; }).sort((left, right) => right.finalScore - left.finalScore || left.id.localeCompare(right.id)); // Returns detached source records ordered by fused rank, with importance used only as a tiny stable tie-break rather than overriding retrieval relevance.
   } // Ends searchWithSemantic.
 
+  searchWithExternalSemantic(query: string, externalHits: Array<{ id: string; score: number }>, options: MemorySearchOptions = {}): MemorySearchHit[] {
+    const safeOptions = { ...options, knowledgeGraph: options.knowledgeGraph ?? this.knowledge };
+    const allowedDocumentIds = this.index.getEligibleRecordIds(safeOptions);
+    if (allowedDocumentIds.size === 0 || externalHits.length === 0) return [];
+    const locationMentions = this.geography.findLocationMention(query);
+    const queryCountryIds = uniqueGeoStrings([...this.geography.findCountryMentions(query).map(mention => mention.countryId), ...locationMentions.map(location => location.countryId)]);
+    const lexicalHits = this.search(query, safeOptions).filter(hit => this.matchesCountryScope(hit.memory, queryCountryIds));
+    const safeExternalHits = externalHits
+      .filter(hit => allowedDocumentIds.has(hit.id) && Number.isFinite(hit.score))
+      .filter(hit => { const record = this.get(hit.id); return Boolean(record && this.matchesCountryScope(record, queryCountryIds)); })
+      .sort((left, right) => right.score - left.score || left.id.localeCompare(right.id));
+    const fused = reciprocalRankFuseSources([
+      { source: 'bm25f', hits: lexicalHits.map(hit => ({ id: hit.id, score: hit.score })) },
+      { source: 'embeddinggemma-qwen', hits: safeExternalHits.map(hit => ({ id: hit.id, score: hit.score })) },
+    ]);
+    const lexicalById = new Map(lexicalHits.map(hit => [hit.id, hit]));
+    const emptyFeatures: Features = { lex: 0, vec: 0, ent: 0, key: 0, phrase: 0, prox: 0, rec: 0, cont: 0, place: 0, tprox: 0, age: 0, future: 0, kind: 0 };
+    return fused.flatMap(item => {
+      const memory = this.get(item.id);
+      if (!memory || !allowedDocumentIds.has(item.id) || !this.matchesCountryScope(memory, queryCountryIds)) return [];
+      const lexical = lexicalById.get(item.id);
+      const importanceScore = lexical?.importanceScore ?? scoreMemoryImportance(memory, { activeEntityIds: options.activeEntityIds, now: options.wallClockNow });
+      return [{
+        id: item.id,
+        score: item.rrfScore,
+        features: lexical?.features ?? emptyFeatures,
+        fusion: { rrfScore: item.rrfScore, sources: item.sources, ranks: item.ranks },
+        memory,
+        importanceScore,
+        finalScore: item.rrfScore + importanceScore * 0.0001,
+      }];
+    }).sort((left, right) => right.finalScore - left.finalScore || left.id.localeCompare(right.id));
+  }
+
+  getEligibleMemoryIds(options: MemorySearchOptions = {}): Set<string> {
+    return this.index.getEligibleRecordIds({ ...options, knowledgeGraph: options.knowledgeGraph ?? this.knowledge });
+  }
+
   private matchesCountryScope(record: MemoryRecord, allowedCountryIds: string[]): boolean { // Prevents a memory about another country from entering a prompt that explicitly names one destination.
     if (!allowedCountryIds.length) return true; // Leaves ordinary retrieval unchanged when the current query does not establish a country.
     const textToCheck = [record.title ?? '', record.text, record.tags.join(' ')].join(' '); // Checks the memory's own title, exact content, and curated tags without reading unrelated source sections.
@@ -512,8 +551,9 @@ export class RoleplayMemoryEngine { // Coordinates source memories, episodic mem
     const allowedEpisodePlaceIds = this.geography.expandLocationDescendants(queryLocationIds); // Includes trusted child locations so a query for Bali can retrieve an event recorded at a villa inside Bali.
     const queryCountryIds = uniqueGeoStrings([...this.geography.findCountryMentions(query).map(mention => mention.countryId), ...queryLocationMentions.map(location => location.countryId)]); // Locks both explicitly named countries and the countries of exact registered query locations.
     const retrievalOptions = { ...options, knowledgeGraph:options.knowledgeGraph ?? this.knowledge, knowledgeAsOf:storyTimestamp };
-    const hasSemanticInput = Boolean(options.semanticIndex && options.semanticQueryVectors); // Checks that both a loaded semantic index and current-turn query vectors are available before enabling hybrid retrieval.
-    const retrievedHits = hasSemanticInput ? this.searchWithSemantic(query, options.semanticQueryVectors!, options.semanticIndex!, retrievalOptions, options.semanticSearchOptions) : this.search(query, retrievalOptions); // Uses BM25F plus ColBERT when fully configured and falls back to the original lexical path otherwise.
+    const hasExternalSemanticInput = Boolean(options.externalSemanticHits?.length); // Checks for host-generated EmbeddingGemma/Qwen candidate scores without making the native runtime mandatory.
+    const hasSemanticInput = Boolean(options.semanticIndex && options.semanticQueryVectors); // Checks that both a loaded ColBERT index and current-turn query vectors are available before enabling that optional path.
+    const retrievedHits = hasExternalSemanticInput ? this.searchWithExternalSemantic(query, options.externalSemanticHits!, retrievalOptions) : hasSemanticInput ? this.searchWithSemantic(query, options.semanticQueryVectors!, options.semanticIndex!, retrievalOptions, options.semanticSearchOptions) : this.search(query, retrievalOptions); // Uses the selected optional on-device semantic lane, while every lane shares the same lexical and hard-permission checks.
     const hits = queryCountryIds.length ? retrievedHits.filter(hit => this.matchesCountryScope(hit.memory, queryCountryIds)) : retrievedHits; // Applies a second hard country-identity filter after BM25/semantic retrieval so a Switzerland memory cannot accompany a Sweden query.
     const { result: consolidation, duplicateByMember, clusterById } = this.getConsolidationContext(); // Reuses revision-scoped duplicate membership and provenance lookups without cloning or rebuilding them on every turn.
     const bestByGroup = new Map<string, MemorySearchHit>(); // Stores the highest-ranked allowed source memory for each exact duplicate group.
