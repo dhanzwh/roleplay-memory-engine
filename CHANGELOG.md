@@ -1,5 +1,8 @@
 # Unreleased
 
+- Added optional EmbeddingGemma 2 + Qwen3-Reranker on-device retrieval contracts and Android native bridge. Dense candidates are fused only after the engine reapplies knowledge and geography gates; BM25F remains the fallback. Android weights are pinned, verified, downloaded on demand, and excluded from the default APK/Git history.
+- Added human-reviewed lorebook metadata overlays with backup-before-edit, validation, derived-index refresh, and source-prose immutability. Metadata changes invalidate dense/ColBERT vectors for incremental re-embedding.
+
 - Added deterministic structured lorebook extraction for every imported chunk. Each record derives a conservative category, normalized explicit date/time, explicit location, explicitly labelled participants, labelled key/value fields, and typed search tags while preserving the original prose unchanged. The extracted structure is persisted as first-class `MemoryRecord.lorebookStructure` metadata and deeply detached through index reads and snapshots.
 - - Step-parent derivation now respects the explicit spouse role (`wife` versus `husband`) rather than assuming a biological father's spouse is always a stepmother. The step-parent's knowledge is propagated across the child's recorded biological-parent relationships, and the parser retains the actual affectionate address term from the same relationship statement.
 
