@@ -34,9 +34,18 @@ This file is the durable handoff for future ChatGPT sessions. Read it before mak
 - RoleplAI source sync is complete at app code commit `6faa08a623e8ac6f2e021a88f8ed136d0e3d5cc4` (followed by sync-document updates); app CI [52758474991](https://github.com/dhanzwh/RoleplAI/actions/runs/52758474991) passed live upstream parity, type-check, deterministic Memory V4 tests, and app build. The Android APK workflow [52757662541](https://github.com/dhanzwh/RoleplAI/actions/runs/52757662541) was still running when this checkpoint was written.
 - No package-version bump or snapshot-schema change. No private lorebook, campaign, or chat data was added.
 
+## Current development checkpoint (2026-12-31, family relationship semantics and retrieval evaluation)
+
+- Engine implementation checkpoint: `b9e8f3a85991140a446e1724b0addfa41852135a`; CI [52942969178](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52942969178) passed type-check, build, and all 77 Node tests.
+- `CharacterRelationshipFact` adds identity-linked relationships with biological-parentage, co-residence, optional per-NPC `knownByCharacterIds`, and explanatory details. `contextPlanner` renders these as explicit facts and distinguishes biological parents from courtesy-family labels and non-biological household caregivers.
+- `buildLorebookCatalog()` now extracts unambiguous Indonesian/English biological-mother/child statements and mirrors the relationship across both character records. If the source explicitly says the child was told/understands, the child ID is retained in the knowledge boundary. This is intentionally conservative; it does not infer parentage from cousin links, shared homes, or vague prose.
+- Labelled retrieval-quality tests now include paraphrase variants and strict knowledge boundaries; no production ranking weights were tuned.
+- RoleplAI vendored source sync checkpoint: `c7f00733caeb143abdd001228a0d67aef0f7cb0a`; app CI [52942777578](https://github.com/dhanzwh/RoleplAI/actions/runs/52942777578) passed live upstream parity, type-check, Memory V4 tests, and app build. Android APK [52942777601](https://github.com/dhanzwh/RoleplAI/actions/runs/52942777601) is still building; verify artifact upload before claiming a new APK.
+- No package-version or snapshot-schema bump. No private lorebook or roleplay transcript was committed.
+
 ## Current development checkpoint (2026-12-30, namespace and Indonesian addressing)
 
-- Latest engine implementation and labelled retrieval regression checkpoint: `0c72706f5eb58f8e714e5da645f2f57b165759c7` (latest prompt implementation `e93c7d82cea44d301155a86f5235e314fe8a49c9`).
+- Latest engine implementation and labelled retrieval regression checkpoint: `b9e8f3a85991140a446e1724b0addfa41852135a`.
 - Engine CI [52760665634](https://github.com/dhanzwh/roleplay-memory-engine/actions/runs/52760665634) completed successfully: type-check, build, Node regression suite, and compiled TypeScript regression programs all passed.
 - `IncrementalMemoryIndex.listRecordsBySourcePrefix()` iterates source buckets and returns only records whose exact source IDs match a namespace prefix. `RoleplayMemoryEngine.importLorebookChunks()` now uses it instead of scanning every authoritative memory record. Regression coverage checks similarly named namespaces and unrelated source isolation.
 - Host semantic-sidecar invalidation was audited: it already removes vectors using exact changed/removed record IDs and atomically persists the resulting sidecar; no broader scan was required.
