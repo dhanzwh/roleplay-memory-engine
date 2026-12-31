@@ -6,6 +6,8 @@
  * modules.
  */
 export { RoleplayMemoryEngine } from './roleplayMemoryEngine';
+export { DenseSemanticIndex, OnDeviceDenseRetrieval, embeddingGemmaDocumentInput, embeddingGemmaQueryInput } from './onDeviceDenseRetrieval';
+export type { DenseEmbeddingProvider, CrossEncoderReranker, DenseMemoryDocument, DenseSearchHit, OnDeviceRetrievalOptions } from './onDeviceDenseRetrieval';
 export type {
   EpisodicContextItem,
   MemoryContextItem,
