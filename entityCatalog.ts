@@ -718,9 +718,10 @@ function attachExplicitBiologicalParentFacts(text: string, characters: Character
       const childName = escapeRegex(child.name);
       const parentName = escapeRegex(parent.name);
       const motherPattern = new RegExp(parentName + '\\s+(?:(?:adalah|merupakan|ialah|is)\\s+)?(?:ibu kandung|ibu biologis|biological mother|real mother)\\s+(?:dari\\s+|of\\s+)?' + childName, 'iu');
+      const fatherPattern = new RegExp(parentName + '\\s+(?:(?:adalah|merupakan|ialah|is)\\s+)?(?:ayah kandung|ayah biologis|biological father|real father)\\s+(?:dari\\s+|of\\s+)?' + childName, 'iu');
       const childPattern = new RegExp(childName + '\\s+(?:(?:adalah|merupakan|ialah|is)\\s+)?(?:anak kandung|putra kandung|putri kandung|biological child|biological son|biological daughter)\\s+(?:dari\\s+|of\\s+)?' + parentName, 'iu');
-      if (!motherPattern.test(evidence) && !childPattern.test(evidence)) continue;
-      const relationship = motherPattern.test(evidence) ? 'biological mother' : 'biological parent';
+      if (!motherPattern.test(evidence) && !fatherPattern.test(evidence) && !childPattern.test(evidence)) continue;
+      const relationship = motherPattern.test(evidence) ? 'biological mother' : fatherPattern.test(evidence) ? 'biological father' : 'biological parent';
       const knowledgePattern = new RegExp(childName + '[^\\n.]{0,180}(?:sudah|telah|pernah)\\s+(?:diberi tahu|diberitahu|dijelaskan|tahu|memahami)|(?:diberi tahu|diberitahu|dijelaskan|told|explained to)[^\\n.]{0,180}' + childName, 'iu');
       const childKnows = knowledgePattern.test(evidence);
       const knownByCharacterIds = childKnows ? [child.id] : undefined;
@@ -746,6 +747,45 @@ function attachExplicitBiologicalParentFacts(text: string, characters: Character
           details: childKnows ? `${child.name} has been explicitly told and knows this biological relationship.` : undefined,
         },
       ]);
+    }
+  }
+}
+
+function attachExplicitStepParentFacts(text: string, characters: CharacterRecord[]): void {
+  const evidence = text.split('\n').map(line => line.trim().replace(/^[-*]\s*/, '')).filter(Boolean).join('\n');
+  const isSpouseOf = (spouse: CharacterRecord, parent: CharacterRecord): boolean => {
+    const spouseName = escapeRegex(spouse.name);
+    const parentName = escapeRegex(parent.name);
+    const wife = new RegExp('(?:' + spouseName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?istri\\s+(?:dari\\s+|of\\s+)?' + parentName + '|' + parentName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?suami\\s+(?:dari\\s+|of\\s+)?' + spouseName + ')', 'iu');
+    const husband = new RegExp('(?:' + spouseName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?suami\\s+(?:dari\\s+|of\\s+)?' + parentName + '|' + parentName + '\\s+(?:(?:adalah|merupakan|is)\\s+)?istri\\s+(?:dari\\s+|of\\s+)?' + spouseName + ')', 'iu');
+    return wife.test(evidence) || husband.test(evidence);
+  };
+  for (const child of characters) {
+    const biologicalParents = (child.relationshipFacts ?? []).filter(fact => fact.biological && /\b(?:biological father|biological mother|biological parent|father|mother|ayah kandung|ibu kandung)\b/iu.test(fact.relationship));
+    for (const parentFact of biologicalParents) {
+      const parent = characters.find(character => character.id === parentFact.relatedCharacterId);
+      if (!parent) continue;
+      for (const spouse of characters) {
+        if (spouse.id === parent.id || spouse.id === child.id || !isSpouseOf(spouse, parent)) continue;
+        const isFather = /\b(?:father|ayah)\b/iu.test(parentFact.relationship);
+        const isMother = /\b(?:mother|ibu)\b/iu.test(parentFact.relationship);
+        const relationship = isFather ? 'stepmother (biological father spouse)' : isMother ? 'stepfather (biological mother spouse)' : 'step-parent (biological parent spouse)';
+        const existingCoResidence = (child.relationshipFacts ?? []).some(fact => fact.relatedCharacterId === spouse.id && fact.coResident);
+        const childAndSpouseMentioned = new RegExp(escapeRegex(child.name) + '[^\n.]{0,180}' + escapeRegex(spouse.name) + '|' + escapeRegex(spouse.name) + '[^\n.]{0,180}' + escapeRegex(child.name), 'iu').test(evidence);
+        const hasMaternalAddress = childAndSpouseMentioned && /\b(?:bunda|mama|ibu|mom|mum)\b/iu.test(evidence);
+        const addressDetail = hasMaternalAddress ? ' The child uses an established affectionate maternal address such as Bunda.' : '';
+        child.relationshipFacts = uniqueRelationshipFacts([
+          ...(child.relationshipFacts ?? []),
+          {
+            relatedCharacterId: spouse.id,
+            relatedCharacterName: spouse.name,
+            relationship,
+            biological: false,
+            coResident: existingCoResidence,
+            details: 'This is a social step-parent relationship through ' + parent.name + ', distinct from biological parentage.' + addressDetail,
+          },
+        ]);
+      }
     }
   }
 }
@@ -802,6 +842,7 @@ export function buildLorebookCatalog(text: string): LorebookCatalog {
   const characters = dedupeCharacters([...extractCharacterCatalog(text), ...extractNarrativeCharacters(text)]);
   attachExplicitBiologicalParentFacts(text, characters);
   attachExplicitCoResidenceFacts(text, characters);
+  attachExplicitStepParentFacts(text, characters);
   // The source has a separate, explicitly named household-marriage section.
   // Link the two canonical profiles from that evidence rather than relying on
   // pronouns or proximity between unrelated bullet points.
