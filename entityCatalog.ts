@@ -771,9 +771,10 @@ function attachExplicitStepParentFacts(text: string, characters: CharacterRecord
         const isMother = /\b(?:mother|ibu)\b/iu.test(parentFact.relationship);
         const relationship = isFather ? 'stepmother (biological father spouse)' : isMother ? 'stepfather (biological mother spouse)' : 'step-parent (biological parent spouse)';
         const existingCoResidence = (child.relationshipFacts ?? []).some(fact => fact.relatedCharacterId === spouse.id && fact.coResident);
-        const childAndSpouseMentioned = new RegExp(escapeRegex(child.name) + '[^\n.]{0,180}' + escapeRegex(spouse.name) + '|' + escapeRegex(spouse.name) + '[^\n.]{0,180}' + escapeRegex(child.name), 'iu').test(evidence);
-        const hasMaternalAddress = childAndSpouseMentioned && /\b(?:bunda|mama|ibu|mom|mum)\b/iu.test(evidence);
-        const addressDetail = hasMaternalAddress ? ' The child uses an established affectionate maternal address such as Bunda.' : '';
+        const addressPattern = new RegExp('(?:' + escapeRegex(child.name) + '[^\n.]{0,180}(?:memanggil|menyapa|calls|addresses)[^\n.]{0,100}' + escapeRegex(spouse.name) + '|' + escapeRegex(spouse.name) + '[^\n.]{0,100}(?:dipanggil|called)[^\n.]{0,100}' + escapeRegex(child.name) + ')', 'iu');
+        const addressEvidence = addressPattern.exec(evidence)?.[0] ?? '';
+        const addressTerm = addressEvidence.match(/\b(?:bunda|mama|ibu|mom|mum)\b/iu)?.[0];
+        const addressDetail = addressTerm ? ' The child uses the explicitly recorded affectionate maternal address "' + addressTerm + '".' : '';
         child.relationshipFacts = uniqueRelationshipFacts([
           ...(child.relationshipFacts ?? []),
           {
