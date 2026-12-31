@@ -54,6 +54,7 @@ This roadmap tracks implementation work independently from package and feature-v
 - [x] Expand labelled Indonesian-English query paraphrases and multi-speaker knowledge-boundary cases without tuning ranking weights.
 - [x] Add typed, identity-linked character relationship facts that distinguish biological parentage from co-resident caregivers and can be restricted to NPCs who know the fact.
 - [x] Extract explicit biological mother/child links from clear lorebook statements and preserve explicit child-awareness wording.
+- [x] Extract positive co-residence links from explicit lorebook clauses while excluding names in negated clauses such as `not Vanya`; co-residence never implies biological parentage.
 - [ ] Extend deterministic extraction to more family structures and language variants, including adoption, guardianship, step-parent relations, and negated/co-residence clauses.
 - Keep relevance labels separate from production memory data.
 - Do not tune ranking weights based only on runtime speed or unlabelled model output.
