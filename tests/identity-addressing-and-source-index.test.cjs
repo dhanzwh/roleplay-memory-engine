@@ -197,7 +197,7 @@ test('shared-parent statements link a child to both biological parents', () => {
     '  - Vanya is Nadia’s cousin and Arkan’s real mother.',
     '2. TEMPAT',
     '* Wedding venue',
-  ].join('\\n'));
+  ].join('\n'));
 
   const arkan = catalog.characters.find(character => character.name === 'Arkan');
   const dhanu = catalog.characters.find(character => character.name === 'Dhanu');
