@@ -37,6 +37,14 @@ export function createAndroidNativeModelBridge(
     return body;
   }
 
+  async function embed(input: string): Promise<number[]> {
+    const body = await post('/embedding', { input });
+    if (!Array.isArray(body.embedding) || !body.embedding.every(value => typeof value === 'number' && Number.isFinite(value))) {
+      throw new Error('EmbeddingGemma returned an invalid embedding payload.');
+    }
+    return body.embedding as number[];
+  }
+
   return {
     async health() {
       const response = await fetcher(`${base}/health`);
@@ -48,20 +56,8 @@ export function createAndroidNativeModelBridge(
         qwenRerankerInstalled: body.qwenRerankerInstalled === true,
       };
     },
-    async embedQuery(text: string) {
-      const body = await post('/embedding', { input: text });
-      if (!Array.isArray(body.embedding) || !body.embedding.every(value => typeof value === 'number' && Number.isFinite(value))) {
-        throw new Error('EmbeddingGemma returned an invalid embedding payload.');
-      }
-      return body.embedding as number[];
-    },
-    async embedDocument(text: string) {
-      const body = await post('/embedding', { input: text });
-      if (!Array.isArray(body.embedding) || !body.embedding.every(value => typeof value === 'number' && Number.isFinite(value))) {
-        throw new Error('EmbeddingGemma returned an invalid embedding payload.');
-      }
-      return body.embedding as number[];
-    },
+    embedQuery: embed,
+    embedDocument: embed,
     async score(query: string, document: string) {
       const body = await post('/rerank', { query, document });
       if (typeof body.score !== 'number' || !Number.isFinite(body.score) || body.score < 0 || body.score > 1) {
