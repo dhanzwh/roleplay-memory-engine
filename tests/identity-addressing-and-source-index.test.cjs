@@ -194,7 +194,7 @@ test('shared-parent statements link a child to both biological parents', () => {
     '* Dhanu',
     '  - Dhanu had Arkan with Vanya outside marriage. Dhanu is the father.',
     '* Vanya',
-    '  - Vanya is Nadia’s cousin and Arkan’s mother.',
+    '  - Vanya is Nadia’s cousin and Arkan’s real mother.',
     '2. TEMPAT',
     '* Wedding venue',
   ].join('\\n'));
