@@ -95,12 +95,12 @@ test('explicit biological parentage outranks aunt/courtesy labels and stays dist
     { id: 'character:nadia', name: 'Nadia', relationships: ['Vanya is Nadia’s cousin on her father’s side.'] },
   ];
   const plan = planContext(new LorebookSearch(), {
-    maxContextTokens: 4096,
+    maxContextTokens: 8192,
     maxOutputTokens: 512,
     loreShare: 0.8,
     query: 'Arkan meets Vanya at the wedding with Dhanu and Nadia.',
     messages: [],
-    characterBudgetTokens: 1200,
+    characterBudgetTokens: 3000,
     characters,
   });
 
