@@ -55,7 +55,8 @@ This roadmap tracks implementation work independently from package and feature-v
 - [x] Add typed, identity-linked character relationship facts that distinguish biological parentage from co-resident caregivers and can be restricted to NPCs who know the fact.
 - [x] Extract explicit biological mother/child links from clear lorebook statements and preserve explicit child-awareness wording.
 - [x] Extract positive co-residence links from explicit lorebook clauses while excluding names in negated clauses such as `not Vanya`; co-residence never implies biological parentage, and a parent's cousin is not promoted to the child's aunt/uncle when direct parentage is explicit.
-- [ ] Extend deterministic extraction to more family structures and language variants, including adoption, guardianship, step-parent relations, and negated/co-residence clauses.
+- [x] Derive step-parent relationships only when explicit biological parentage and an explicit marriage/spouse link identify the social parent; preserve co-residence and recorded affectionate address details without changing biological parentage.
+- [ ] Add deterministic adoption and guardianship extraction with explicit legal/social-parent distinctions and per-NPC knowledge boundaries.
 - Keep relevance labels separate from production memory data.
 - Do not tune ranking weights based only on runtime speed or unlabelled model output.
 
