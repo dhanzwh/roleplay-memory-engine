@@ -71,10 +71,11 @@ test('explicit biological parentage outranks aunt/courtesy labels and stays dist
         {
           relatedCharacterId: 'character:nadia',
           relatedCharacterName: 'Nadia',
-          relationship: 'father’s wife and household caregiver, not biological mother',
+          relationship: "stepmother (father's wife and household caregiver), not biological mother",
           biological: false,
           coResident: true,
           knownByCharacterIds: knownBy,
+          details: 'Arkan loves Nadia and calls her Bunda as his mother in daily family life.',
         },
       ],
     },
@@ -121,8 +122,10 @@ test('lorebook parser links an explicitly identified biological mother to her ch
     '* Arkan',
     '  - Arkan adalah anak kandung Vanya. Arkan sudah diberi tahu berulang kali bahwa Vanya adalah ibu kandungnya.',
     '  - Arkan tinggal bersama Dhanu dan Nadia, bukan Vanya.',
+    '  - Arkan memanggil Nadia Bunda dan menyayanginya seperti ibu.',
     '* Vanya',
     '  - Vanya adalah ibu kandung Arkan.',
+    '  - Dhanu adalah ayah kandung Arkan.',
     '* Nadia',
     '  - Nadia adalah istri Dhanu dan tinggal satu rumah bersama Arkan.',
     '* Dhanu',
@@ -149,6 +152,8 @@ test('lorebook parser links an explicitly identified biological mother to her ch
   assert.ok(dhanu && nadia, 'household members are parsed as characters');
   assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === dhanu.id && fact.coResident), 'Arkan co-residence with Dhanu is explicit');
   assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === nadia.id && fact.coResident), 'Arkan co-residence with Nadia is explicit');
+  assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === nadia.id && /stepmother/.test(fact.relationship) && !fact.biological && /Bunda/.test(fact.details ?? '')), 'Nadia is derived as Arkan’s non-biological stepmother with the established Bunda address preserved');
+  assert.ok(arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === dhanu.id && fact.biological && /father/.test(fact.relationship)), 'Dhanu is parsed as Arkan’s biological father');
   assert.ok(!arkan.relationshipFacts?.some(fact => fact.relatedCharacterId === vanya.id && fact.coResident), 'Vanya is not inferred as a co-resident from the negated clause');
 });
 
