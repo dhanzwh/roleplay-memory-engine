@@ -770,6 +770,17 @@ function attachExplicitStepParentFacts(text: string, characters: CharacterRecord
         const isFather = /\b(?:father|ayah)\b/iu.test(parentFact.relationship);
         const isMother = /\b(?:mother|ibu)\b/iu.test(parentFact.relationship);
         const relationship = isFather ? 'stepmother (biological father spouse)' : isMother ? 'stepfather (biological mother spouse)' : 'step-parent (biological parent spouse)';
+        const relationshipKnownBy = unique([child.id, parent.id, spouse.id]);
+        child.relationshipFacts = (child.relationshipFacts ?? []).map(fact =>
+          fact.relatedCharacterId === parent.id && fact.biological
+            ? { ...fact, knownByCharacterIds: unique([...(fact.knownByCharacterIds ?? []), spouse.id]) }
+            : fact
+        );
+        parent.relationshipFacts = (parent.relationshipFacts ?? []).map(fact =>
+          fact.relatedCharacterId === child.id && fact.biological
+            ? { ...fact, knownByCharacterIds: unique([...(fact.knownByCharacterIds ?? []), spouse.id]) }
+            : fact
+        );
         const existingCoResidence = (child.relationshipFacts ?? []).some(fact => fact.relatedCharacterId === spouse.id && fact.coResident);
         const addressPattern = new RegExp('(?:' + escapeRegex(child.name) + '[^\n.]{0,180}(?:memanggil|menyapa|calls|addresses)[^\n.]{0,100}' + escapeRegex(spouse.name) + '|' + escapeRegex(spouse.name) + '[^\n.]{0,100}(?:dipanggil|called)[^\n.]{0,100}' + escapeRegex(child.name) + ')', 'iu');
         const addressEvidence = addressPattern.exec(evidence)?.[0] ?? '';
@@ -783,7 +794,20 @@ function attachExplicitStepParentFacts(text: string, characters: CharacterRecord
             relationship,
             biological: false,
             coResident: existingCoResidence,
+            knownByCharacterIds: relationshipKnownBy,
             details: 'This is a social step-parent relationship through ' + parent.name + ', distinct from biological parentage.' + addressDetail,
+          },
+        ]);
+        spouse.relationshipFacts = uniqueRelationshipFacts([
+          ...(spouse.relationshipFacts ?? []),
+          {
+            relatedCharacterId: child.id,
+            relatedCharacterName: child.name,
+            relationship: isFather ? 'stepchild (spouse is biological father)' : 'stepchild (spouse is biological mother)',
+            biological: false,
+            coResident: existingCoResidence,
+            knownByCharacterIds: relationshipKnownBy,
+            details: 'The child is the biological child of ' + parent.name + '; this character is the child’s step-parent through their explicit marriage.',
           },
         ]);
       }
